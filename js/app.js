@@ -77,7 +77,7 @@
     document.documentElement.setAttribute('data-theme', state.theme);
     const btn = $('#themeToggle');
     if (btn) {
-      btn.textContent = state.theme === 'dark' ? '☀️' : '🌙';
+      btn.textContent = state.theme === 'dark' ? '☀' : '☾';
       btn.setAttribute('aria-label', state.theme === 'dark' ? '라이트(양피지) 모드로 전환' : '다크(밤) 모드로 전환');
       btn.title = state.theme === 'dark' ? '양피지 테마로' : '밤 테마로';
     }
@@ -108,105 +108,27 @@
     return { text: `D-${days}`, soon: days <= 3, days };
   }
 
-  // ── 히어로 배너 (햇살 가득한 숲 그라데이션 · 100% 자작 SVG) ──
+  // ── 히어로 배너 (손그림 수채화 숲 일러스트 이미지 + 보랏빛 START 버튼) ──
   function renderHomeHero() {
     const hero = $('#homeHero');
     if (!hero) return;
     hero.innerHTML = `
     <div class="hero-banner">
       <div class="hero-bg" aria-hidden="true">
-        <svg viewBox="0 0 1180 270" preserveAspectRatio="xMidYMid slice">
-          <defs>
-            <linearGradient id="hSky" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#e8f690"/><stop offset=".22" stop-color="#a9da50"/>
-              <stop offset=".48" stop-color="#6eb42d"/><stop offset=".78" stop-color="#4a8522"/><stop offset="1" stop-color="#2d5816"/>
-            </linearGradient>
-            <radialGradient id="hSun" cx=".5" cy=".5" r=".5">
-              <stop offset="0" stop-color="#fffde2" stop-opacity=".95"/><stop offset=".35" stop-color="#ffe98f" stop-opacity=".72"/><stop offset="1" stop-color="#ffe27a" stop-opacity="0"/>
-            </radialGradient>
-            <linearGradient id="hShade" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0" stop-color="#15360a" stop-opacity=".74"/><stop offset=".42" stop-color="#1c4510" stop-opacity=".32"/><stop offset=".74" stop-color="#1c4510" stop-opacity="0"/>
-            </linearGradient>
-            <linearGradient id="hHill1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd044"/><stop offset="1" stop-color="#5aa52a"/></linearGradient>
-            <linearGradient id="hHill2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ea82c"/><stop offset="1" stop-color="#2f6518"/></linearGradient>
-            <linearGradient id="hGrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a5a15"/><stop offset="1" stop-color="#1b3d0c"/></linearGradient>
-            <g id="hTree"><path d="M0 -44 L13 -22 L7 -22 L18 -2 L8 -2 L20 18 L-20 18 L-8 -2 L-18 -2 L-7 -22 L-13 -22 Z"/></g>
-            <g id="hLeaf"><path d="M0 0 C14 -18 34 -18 46 0 C34 18 14 18 0 0 Z"/></g>
-          </defs>
-          <rect width="1180" height="270" fill="url(#hSky)"/>
-          <circle cx="892" cy="58" r="172" fill="url(#hSun)"/>
-          <circle cx="892" cy="58" r="32" fill="#fffbe2" opacity=".95"/>
-          <g fill="#fffde0" opacity=".15">
-            <path d="M892 58 L560 270 L668 270 Z"/><path d="M892 58 L716 270 L786 270 Z"/><path d="M892 58 L1010 270 L1070 270 Z"/>
-          </g>
-          <path d="M0 176 L110 122 L205 166 L320 104 L432 170 L540 118 L654 172 L770 110 L886 168 L992 124 L1094 166 L1180 132 V270 H0 Z" fill="#9ad553" opacity=".45"/>
-          <path d="M0 206 Q130 158 290 198 T588 196 T880 190 T1180 202 V270 H0 Z" fill="url(#hHill1)" opacity=".8"/>
-          <g fill="#3c7a1f">
-            <use href="#hTree" transform="translate(26 216) scale(1.15)"/><use href="#hTree" transform="translate(62 224) scale(.9)"/>
-            <use href="#hTree" transform="translate(108 214) scale(1.05)"/><use href="#hTree" transform="translate(168 226) scale(.8)"/>
-            <use href="#hTree" transform="translate(236 220) scale(1)"/><use href="#hTree" transform="translate(300 226) scale(.85)"/>
-            <use href="#hTree" transform="translate(372 216) scale(1.1)"/><use href="#hTree" transform="translate(452 224) scale(.9)"/>
-            <use href="#hTree" transform="translate(530 218) scale(1)"/><use href="#hTree" transform="translate(604 226) scale(.8)"/>
-            <use href="#hTree" transform="translate(690 216) scale(1.05)"/><use href="#hTree" transform="translate(762 224) scale(.9)"/>
-            <use href="#hTree" transform="translate(838 220) scale(.95)"/><use href="#hTree" transform="translate(1108 218) scale(1.05)"/>
-            <use href="#hTree" transform="translate(1160 224) scale(.9)"/>
-          </g>
-          <g fill="#2c6116">
-            <use href="#hTree" transform="translate(10 232) scale(1)"/><use href="#hTree" transform="translate(88 236) scale(.8)"/>
-            <use href="#hTree" transform="translate(140 232) scale(1.05)"/><use href="#hTree" transform="translate(212 238) scale(.85)"/>
-            <use href="#hTree" transform="translate(280 234) scale(1)"/><use href="#hTree" transform="translate(346 238) scale(.8)"/>
-            <use href="#hTree" transform="translate(420 234) scale(1)"/><use href="#hTree" transform="translate(496 238) scale(.85)"/>
-            <use href="#hTree" transform="translate(574 234) scale(1)"/><use href="#hTree" transform="translate(650 238) scale(.8)"/>
-            <use href="#hTree" transform="translate(730 234) scale(1)"/><use href="#hTree" transform="translate(806 238) scale(.8)"/>
-            <use href="#hTree" transform="translate(1038 236) scale(.85)"/><use href="#hTree" transform="translate(1130 234) scale(1)"/>
-          </g>
-          <g transform="translate(930 108)">
-            <path d="M-150 90 Q-60 40 40 52 Q130 62 190 90 Z" fill="#3c7a1f"/>
-            <path d="M-22 88 V44 h20 v-8 h14 v8 h20 v-10 h14 v10 h20 v-8 h14 v8 h20 V88 Z" fill="#ece4bd"/>
-            <path d="M-22 88 V44 h20 v-8 h14 v8 h20 v-10 h14 v10 h20 v-8 h14 v8 h20 V88" fill="none" stroke="#8f7a42" stroke-width="1.6"/>
-            <rect x="-52" y="30" width="26" height="58" fill="#e3d9ab" stroke="#8f7a42" stroke-width="1.6"/>
-            <path d="M-58 30 L-39 6 L-20 30 Z" fill="#b4482b"/>
-            <line x1="-39" y1="6" x2="-39" y2="-12" stroke="#6b4a1c" stroke-width="2"/><path d="M-39 -12 L-22 -7 L-39 -2 Z" fill="#ffd35c"/>
-            <rect x="28" y="18" width="30" height="70" fill="#e3d9ab" stroke="#8f7a42" stroke-width="1.6"/>
-            <path d="M21 18 L43 -10 L65 18 Z" fill="#b4482b"/>
-            <line x1="43" y1="-10" x2="43" y2="-28" stroke="#6b4a1c" stroke-width="2"/><path d="M43 -28 L60 -23 L43 -18 Z" fill="#ffd35c"/>
-            <rect x="-6" y="8" width="16" height="34" fill="#efe7c4" stroke="#8f7a42" stroke-width="1.4"/>
-            <path d="M-11 8 L2 -16 L15 8 Z" fill="#c2552f"/>
-            <line x1="2" y1="-16" x2="2" y2="-32" stroke="#6b4a1c" stroke-width="2"/><path d="M2 -32 L17 -27 L2 -22 Z" fill="#ffd35c"/>
-            <g fill="#6b5a2a"><rect x="-46" y="44" width="6" height="12" rx="3"/><rect x="-33" y="44" width="6" height="12" rx="3"/><rect x="36" y="34" width="6" height="12" rx="3"/><rect x="46" y="34" width="6" height="12" rx="3"/><rect x="-2" y="56" width="8" height="14" rx="4"/></g>
-          </g>
-          <path d="M0 232 Q150 216 300 230 T600 228 T900 226 T1180 232 V270 H0 Z" fill="url(#hHill2)"/>
-          <path d="M0 270 L0 260 L11 266 L11 257 L25 266 L25 263 L42 266 L42 256 L53 266 L53 262 L67 266 L67 251 L84 266 L84 261 L95 266 L95 254 L109 266 L109 260 L126 266 L126 253 L137 266 L137 255 L151 266 L151 252 L168 266 L168 258 L179 266 L179 264 L193 266 L193 257 L210 266 L210 259 L221 266 L221 256 L235 266 L235 262 L252 266 L252 255 L263 266 L263 261 L277 266 L277 250 L294 266 L294 260 L305 266 L305 253 L319 266 L319 259 L336 266 L336 252 L347 266 L347 254 L361 266 L361 264 L378 266 L378 257 L389 266 L389 263 L403 266 L403 256 L420 266 L420 258 L431 266 L431 255 L445 266 L445 261 L462 266 L462 254 L473 266 L473 260 L487 266 L487 249 L504 266 L504 259 L515 266 L515 252 L529 266 L529 258 L546 266 L546 264 L557 266 L557 253 L571 266 L571 263 L588 266 L588 256 L599 266 L599 262 L613 266 L613 255 L630 266 L630 257 L641 266 L641 254 L655 266 L655 260 L672 266 L672 253 L683 266 L683 259 L697 266 L697 248 L714 266 L714 258 L725 266 L725 264 L739 266 L739 257 L756 266 L756 263 L767 266 L767 252 L781 266 L781 262 L798 266 L798 255 L809 266 L809 261 L823 266 L823 254 L840 266 L840 256 L851 266 L851 253 L865 266 L865 259 L882 266 L882 252 L893 266 L893 258 L907 266 L907 260 L924 266 L924 257 L935 266 L935 263 L949 266 L949 256 L966 266 L966 262 L977 266 L977 251 L991 266 L991 261 L1008 266 L1008 254 L1019 266 L1019 260 L1033 266 L1033 253 L1050 266 L1050 255 L1061 266 L1061 252 L1075 266 L1075 258 L1092 266 L1092 264 L1103 266 L1103 257 L1117 266 L1117 259 L1134 266 L1134 256 L1145 266 L1145 262 L1159 266 L1159 255 L1176 266 L1176 261 L1187 266 L1180 268 L1180 270 Z" fill="url(#hGrass)"/>
-          <g fill="#2f6a18" opacity=".9">
-            <use href="#hLeaf" transform="translate(-20 -8) rotate(32) scale(3.2)"/><use href="#hLeaf" transform="translate(60 -30) rotate(58) scale(2.4)"/>
-            <use href="#hLeaf" transform="translate(150 -44) rotate(36) scale(1.9)"/><use href="#hLeaf" transform="translate(1180 -10) rotate(148) scale(3.2)"/>
-            <use href="#hLeaf" transform="translate(1110 -34) rotate(122) scale(2.3)"/><use href="#hLeaf" transform="translate(1030 -46) rotate(146) scale(1.8)"/>
-          </g>
-          <g fill="#8fd63f" opacity=".55"><use href="#hLeaf" transform="translate(20 8) rotate(24) scale(1.6)"/><use href="#hLeaf" transform="translate(1150 10) rotate(154) scale(1.6)"/></g>
-          <g fill="#fffbd0" opacity=".55"><circle cx="236" cy="58" r="2"/><circle cx="410" cy="36" r="1.5"/><circle cx="706" cy="50" r="2"/><circle cx="622" cy="96" r="1.3"/><circle cx="1012" cy="78" r="1.7"/><circle cx="520" cy="70" r="1.2"/></g>
-          <rect width="1180" height="270" fill="url(#hShade)"/>
-        </svg>
+        <img src="./images/hero-forest.jpg" width="1400" height="467" alt="" draggable="false">
       </div>
       <div class="hero-content">
         <div class="hero-start-box">
           <button type="button" class="hero-start" data-quick-tab="sim" aria-label="숙련 시뮬레이터 시작하기 — START">
             <span class="hs-ring"><span class="hs-core">START<small>시작하기</small></span></span>
           </button>
-          <span class="hs-cap">시뮬 열기</span>
         </div>
         <div class="hero-copy">
-          <p class="hero-kicker">CLASSIC FANTASY PORTAL · UNOFFICIAL FAN GUIDE</p>
-          <h2 class="hero-title">동서양이 만난 판타지 월드<br><span>· 일랜시아</span> 모바일</h2>
-          <p class="hero-sub">v1.2.6 — 세 번째 대륙 <b>세르니카</b> 오픈. 3대륙 실제 지도, 히든·쪽지 39건, 직업 숙련 시뮬레이터, 하루 숙제와 소야 계산기까지 한곳에.</p>
-          <div class="hero-badges">
-            <span class="hero-badge gold">v1.2.6 · 2026-12-29 세르니카</span>
-            <span class="hero-badge">필드 보스 10종</span>
-            <span class="hero-badge">숨은 퀘스트 39건</span>
-            <span class="hero-badge">6월드 24서버</span>
-          </div>
+          <h2 class="hero-title">일랜시아 모바일</h2>
+          <p class="hero-sub">동서양이 만난 판타지 월드 · 비공식 팬 포털</p>
+          <p class="hero-ver">v1.2.6</p>
         </div>
       </div>
-      <div class="hero-ribbon"><span>🏰 CLASSIC PORTAL · OFFLINE-FIRST · ZERO LOGIN</span><span>기준 v1.2.6 · 최종 확인 2026-12-30</span></div>
     </div>`;
   }
 
@@ -278,7 +200,7 @@
       <div class="coupon-name">${esc(c.name)}</div>
       <div class="coupon-rewards">${esc(c.rewards)}</div>
       <div class="coupon-actions">
-        <button type="button" class="btn primary" data-copy="${esc(c.code)}">📋 코드 복사</button>
+        <button type="button" class="btn primary" data-copy="${esc(c.code)}">코드 복사</button>
         <a class="btn ghost small" href="${esc(D.META.hubUrl)}" target="_blank" rel="noopener">공식 게임 허브 코드 교환 ↗</a>
         <span class="coupon-exp">${esc(c.expiresLabel)}</span>
       </div>
@@ -290,43 +212,41 @@
     if (!el) return;
     el.innerHTML = `
     <div class="paper-head">
-      <h3>🎟️ 유효 쿠폰</h3>
+      <h3>유효 쿠폰</h3>
       <span class="paper-badge">확인 2026-12-30</span>
     </div>
     <div class="coupon-stack">${D.COUPONS.map((c) => couponHTML(c, false)).join('')}</div>
-    <p class="coupon-warn">⚠️ 출처 불명 블로그 코드와 기한이 지난 출시 쿠폰은 모두 제외했어요. 공식 게임 허브(<a href="${esc(D.META.hubUrl)}" target="_blank" rel="noopener">hub.el.gameduo.net/ko</a>)의 <b>코드 교환</b>에 입력하고, 받을 서버·캐릭터를 정확히 고르세요.</p>`;
+    <p class="coupon-warn">출처 불명 블로그 코드와 기한이 지난 출시 쿠폰은 모두 제외했어요. 공식 게임 허브(<a href="${esc(D.META.hubUrl)}" target="_blank" rel="noopener">hub.el.gameduo.net/ko</a>)의 <b>코드 교환</b>에 입력하고, 받을 서버·캐릭터를 정확히 고르세요.</p>`;
   }
 
-  // ── 왼쪽 레일: 내 서버(6월드 × 4서버 = 24칩) ──
+  // ── 왼쪽 레일: 내 서버 (컴팩트 <select> — 6월드 × 4서버 = 24개) ──
   function renderHomeServers() {
     const el = $('#homeServers');
     if (!el) return;
     el.innerHTML = `<div class="srv-mini" role="group" aria-label="내 서버 선택 — 6월드 × 4서버">
-      ${D.WORLDS.map((w) => `
-        <div class="srv-world" data-world-box="${esc(w.id)}">
-          <div class="srv-world-name"><b>${esc(w.name)}</b>${w.id === 'ktuga' ? '<span class="world-tag-new">NEW</span>' : `<small>${esc(w.note)}</small>`}</div>
-          <div class="server-chips">
-            ${[1, 2, 3, 4].map((n) => { const id = `${w.name} ${n}`; return `<button type="button" class="server-chip${state.server === id ? ' mine' : ''}" data-server="${esc(id)}" title="${esc(id)} 서버">${esc(w.name)} ${n}</button>`; }).join('')}
-          </div>
-        </div>`).join('')}
-    </div>
-    <p class="paper-foot">6월드 × 4서버 = 24개 · <b>크투가</b>는 12/8 오픈 신규 월드. 점검·혼잡도는 공식 카카오 채널·게임 허브 공지가 우선이에요. 생성 제한(생제)은 서버 단위로 걸려요.</p>`;
+      <label class="srv-select-row" for="homeServer"><span>내 서버</span>
+        <select id="homeServer" aria-label="내 서버 선택">
+          <option value="">서버를 고르세요</option>
+          ${D.WORLDS.map((w) => `<optgroup label="${esc(w.name)}${w.id === 'ktuga' ? ' · NEW' : ''}">${[1, 2, 3, 4].map((n) => { const id = `${w.name} ${n}`; return `<option value="${esc(id)}"${state.server === id ? ' selected' : ''}>${esc(id)}서버</option>`; }).join('')}</optgroup>`).join('')}
+        </select>
+      </label>
+    </div>`;
   }
 
   function renderHomeQuick() {
     const el = $('#homeQuick');
     if (!el) return;
     const tiles = [
-      { ico: '🗺️', label: '3대륙 실제 지도', sub: '사냥터 · 보스 · 퀘스트 핀', tab: 'map' },
-      { ico: '📜', label: '퀘스트 검색기', sub: '쪽지·히든·시간·해금', tab: 'quests' },
-      { ico: '📋', label: '하루 숙제 체크', sub: '초기화 카운트다운', tab: 'daily' },
-      { ico: '⚔️', label: '숙련 시뮬레이터', sub: '7직업 × 12숙련', tab: 'sim' },
-      { ico: '💰', label: '소야 수수료 계산', sub: '5% · 묶음 단가', tab: 'tools', anchor: 'toolSoya' },
-      { ico: '⛏️', label: '채광 · 낚시 가이드', sub: '광맥 6 · 낚시터 22', tab: 'tools', anchor: 'toolGather' },
-      { ico: '🛡️', label: '직업 도감 · 성향 퀴즈', sub: '전투 7 · 생활 8', tab: 'tools', anchor: 'toolJobs' },
-      { ico: '💾', label: '백업 · 복원', sub: 'PC↔모바일 JSON', tab: 'tools', anchor: 'toolBackup' }
+      { label: '3대륙 실제 지도', sub: '사냥터 · 보스 · 퀘스트 핀', tab: 'map' },
+      { label: '퀘스트 검색기', sub: '쪽지·히든·시간·해금', tab: 'quests' },
+      { label: '하루 숙제 체크', sub: '초기화 카운트다운', tab: 'daily' },
+      { label: '숙련 시뮬레이터', sub: '7직업 × 12숙련', tab: 'sim' },
+      { label: '소야 수수료 계산', sub: '5% · 묶음 단가', tab: 'tools', anchor: 'toolSoya' },
+      { label: '채광 · 낚시 가이드', sub: '광맥 6 · 낚시터 22', tab: 'tools', anchor: 'toolGather' },
+      { label: '직업 도감 · 성향 퀴즈', sub: '전투 7 · 생활 8', tab: 'tools', anchor: 'toolJobs' },
+      { label: '백업 · 복원', sub: 'PC↔모바일 JSON', tab: 'tools', anchor: 'toolBackup' }
     ];
-    el.innerHTML = `<div class="card quick-card"><h3 class="card-title">⚡ 바로가기</h3><div class="quick-grid">${tiles.map((t) => `<button type="button" class="quick-tile" data-quick-tab="${t.tab}"${t.anchor ? ` data-quick-anchor="${t.anchor}"` : ''}><span class="qi">${t.ico}</span><span>${t.label}<small>${t.sub}</small></span></button>`).join('')}</div></div>`;
+    el.innerHTML = `<div class="card quick-card"><h3 class="card-title">바로가기</h3><div class="quick-grid">${tiles.map((t) => `<button type="button" class="quick-tile" data-quick-tab="${t.tab}"${t.anchor ? ` data-quick-anchor="${t.anchor}"` : ''}><span class="qi" aria-hidden="true"></span><span>${t.label}<small>${t.sub}</small></span></button>`).join('')}</div></div>`;
   }
 
   function renderRailOfficial() {
@@ -340,12 +260,6 @@
     const inp = $('#homeCp'), st = $('#homeCpState');
     if (inp && document.activeElement !== inp) inp.value = state.map.cp == null ? '' : state.map.cp;
     if (st) st.textContent = state.map.cp == null ? '아직 저장된 투력이 없어요.' : `저장된 내 투력: ${fmtNum(state.map.cp)} · 지도 사냥터에 권장 투력과 비교해 표시돼요.`;
-  }
-
-  function renderTickerBossQuick() {
-    const el = $('#bossQuick');
-    if (!el) return;
-    el.innerHTML = D.BOSSES.map((b) => `<button type="button" class="ticker-boss-chip${b.cycleH ? '' : ' new'}" data-boss-jump="${esc(b.id)}" title="${esc(WORLD_NAME[b.world])} · ${esc(b.zone)} · ${esc(b.schedule)}">${esc(b.name)}</button>`).join('');
   }
 
   // ════════════════════ 지도 (실제 게임 화면 지도) ════════════════════
@@ -418,14 +332,14 @@
   function updateMapBest() {
     if (!mapBest) return;
     if (state.map.cp == null) {
-      mapBest.textContent = '💪 내 투력을 입력하면 맞는 사냥터를 알려드려요';
+      mapBest.textContent = '내 투력을 입력하면 맞는 사냥터를 알려드려요';
       return;
     }
     const hunts = basePins().filter((p) => p.k === 'h' && p.v != null);
     const fit = hunts.filter((p) => p.v <= state.map.cp).sort((a, b) => b.v - a.v);
     if (fit.length) {
       const b = fit[0];
-      mapBest.innerHTML = `🎯 맞는 곳: <b>${esc(b.n)}</b> <small>(${esc(CNAME[b.c])} · 권장 투력 ${fmtNum(b.v)})</small>`;
+      mapBest.innerHTML = `맞는 곳: <b>${esc(b.n)}</b> <small>(${esc(CNAME[b.c])} · 권장 투력 ${fmtNum(b.v)})</small>`;
     } else {
       const low = Math.min.apply(null, hunts.map((p) => p.v));
       mapBest.innerHTML = `아직 추천 사냥터가 없어요 · 최저 권장 투력은 ${fmtNum(low)}이에요`;
@@ -477,7 +391,7 @@
     const cnt = $('#mapCount');
     if (cnt) cnt.textContent = `${list.length}개`;
     if (!list.length) {
-      mapList.innerHTML = '<p class="map-list-empty">🔎 맞는 항목이 없어요. 다른 말로 찾아보거나 위 종류 버튼을 켜 보세요.</p>';
+      mapList.innerHTML = '<p class="map-list-empty">맞는 항목이 없어요. 다른 말로 찾아보거나 위 종류 버튼을 켜 보세요.</p>';
       return;
     }
     mapList.innerHTML = list.map((p) => {
@@ -523,7 +437,7 @@
     parts.push(`<div class="map-detail-head"><div><div class="map-detail-title">${esc(p.n)}</div><div class="map-detail-badges"><span class="badge kind-${esc(p.k)}">${esc(k.name)}</span><span class="badge">${esc(cname)}</span>${p.l != null ? `<span class="badge">Lv.${p.l}</span>` : ''}${p.v != null ? `<span class="badge">권장 투력 ${fmtNum(p.v)}</span>` : ''}</div></div><button type="button" class="map-detail-close" data-detail-close aria-label="닫기">×</button></div>`);
     if (p.k === 'h') {
       if (state.map.cp == null) parts.push(`<p>권장 투력 <b>${fmtNum(p.v)}</b> · 내 투력을 입력하면 지금 갈 수 있는지 알려드려요.</p>`);
-      else if (isHi(p)) parts.push(`<p class="cp-warn">⚠️ 권장 투력 ${fmtNum(p.v)} — 내 투력보다 ${fmtNum(p.v - state.map.cp)} 높아요.</p>`);
+      else if (isHi(p)) parts.push(`<p class="cp-warn">권장 투력 ${fmtNum(p.v)} — 내 투력보다 ${fmtNum(p.v - state.map.cp)} 높아요.</p>`);
       else parts.push(`<p class="cp-ok">✔ 권장 투력 ${fmtNum(p.v)} — 지금 투력으로 갈 수 있어요.</p>`);
       if (p.m) parts.push(`<p>몬스터: ${esc(p.m)}</p>`);
       else parts.push('<p class="muted">레벨과 몬스터 자료는 아직 없어요.</p>');
@@ -560,10 +474,10 @@
     if (p.k === 'q' || p.k === 'n' || p.k === 'b') {
       acts.push(`<button type="button" class="btn small${done ? '' : ' primary'}" data-map-done="${esc(p.id)}" aria-pressed="${done}">${done ? '✔ 완료함 (해제)' : '✔ 완료 체크'}</button>`);
     }
-    if (p.g) acts.push(`<button type="button" class="btn small" data-copy="${esc(p.g)}">📋 좌표 복사</button>`);
-    if (p.qid) acts.push(`<button type="button" class="btn small ghost" data-goto-quest="${esc(p.qid)}">📜 퀘스트 카드로</button>`);
-    if (p.k === 'b' && p.bossId) acts.push(`<button type="button" class="btn small ghost" data-boss-goto="${esc(p.bossId)}">⏱️ 숙제 탭 보스 타이머</button>`);
-    if (p.k === 'p') acts.push(`<button type="button" class="btn small danger" data-pin-del="${esc(p.id)}">🗑️ 핀 지우기</button>`);
+    if (p.g) acts.push(`<button type="button" class="btn small" data-copy="${esc(p.g)}">좌표 복사</button>`);
+    if (p.qid) acts.push(`<button type="button" class="btn small ghost" data-goto-quest="${esc(p.qid)}">퀘스트 카드로</button>`);
+    if (p.k === 'b' && p.bossId) acts.push(`<button type="button" class="btn small ghost" data-boss-goto="${esc(p.bossId)}">숙제 탭 보스 타이머</button>`);
+    if (p.k === 'p') acts.push(`<button type="button" class="btn small danger" data-pin-del="${esc(p.id)}">핀 지우기</button>`);
     acts.push('<button type="button" class="btn small ghost" data-detail-close>닫기</button>');
     parts.push(`<div class="map-detail-actions">${acts.join('')}</div>`);
     mapDetail.innerHTML = parts.join('');
@@ -764,7 +678,7 @@
   function renderIndoorList() {
     $('#mapIndoor').innerHTML = `
     <div class="card">
-      <h3 class="card-title">🏛️ 실내 · 동굴 메아리돌 입구 요약 <span class="badge">로랜시아 6곳 · 에필로리아 3곳</span></h3>
+      <h3 class="card-title">실내 · 동굴 메아리돌 입구 요약 <span class="badge">로랜시아 6곳 · 에필로리아 3곳</span></h3>
       <p class="card-desc">야외만 돌고 9개가 모자라면 건물·지하 통로·동굴 안을 확인하세요. 실내 메아리돌은 로랜시아 6곳(서쪽 지하 통로 2 · 해저 동굴 1 · 공용 스킬북 상점 1 · 신전 1 · 은행 1), 에필로리아 3곳(여관 · 보석+잡화 상점 · 요새 본부)이에요. 위치는 대략적인 자리예요.</p>
       <div class="indoor-list">
         ${D.INDOOR.map((i) => `<button type="button" class="indoor-item" data-indoor-pin="in-${esc(i.id)}" data-indoor-world="${esc(i.world)}"><span>${esc(i.name)}<small>${esc(i.count)} · ${esc(i.note)}</small></span><span class="badge">${esc(WORLD_NAME[i.world])} ↗</span></button>`).join('')}
@@ -946,7 +860,7 @@
     $$('#questFilters .chip').forEach((c) => c.classList.toggle('is-active', c.dataset.qfilter === state.quests.filter));
     updateQuestProgress();
     if (!items.length) {
-      list.innerHTML = '<div class="quest-empty">🔎 조건에 맞는 퀘스트가 없어요. 검색어나 필터를 바꿔 보세요.</div>';
+      list.innerHTML = '<div class="quest-empty">조건에 맞는 퀘스트가 없어요. 검색어나 필터를 바꿔 보세요.</div>';
       return;
     }
     list.innerHTML = items.map((q) => {
@@ -956,7 +870,7 @@
           <input type="checkbox" class="quest-check" data-qcheck="${esc(q.id)}" ${done ? 'checked' : ''} aria-label="${esc(q.title)} 완료 체크">
           <div class="quest-main">
             <div class="quest-title-line"><span class="quest-title">${esc(q.title)}</span>${catBadge(q.cat)}<span class="quest-step">${esc(q.step)} · Lv.${q.lv}</span></div>
-            <div class="quest-meta"><span>📍 ${esc(q.place)} (${q.x}, ${q.y})</span><span>🌍 ${esc(WORLD_NAME[q.world])}</span></div>
+            <div class="quest-meta"><span>${esc(q.place)} (${q.x}, ${q.y})</span><span>${esc(WORLD_NAME[q.world])}</span></div>
             <div class="quest-body">
               <div><b>단서</b> · ${esc(q.clue)}</div>
               <div><b>정답</b> · <span class="ans">${esc(q.answer)}</span></div>
@@ -964,8 +878,8 @@
               <div><b>보상</b> · ${esc(q.reward)}</div>
             </div>
             <div class="quest-actions">
-              <button type="button" class="btn small primary" data-quest-map="${esc(q.id)}">🗺️ 지도에서 보기</button>
-              <button type="button" class="btn small ghost" data-copy="${q.x}, ${q.y}">📋 좌표 복사</button>
+              <button type="button" class="btn small primary" data-quest-map="${esc(q.id)}">지도에서 보기</button>
+              <button type="button" class="btn small ghost" data-copy="${q.x}, ${q.y}">좌표 복사</button>
             </div>
           </div>
         </div>
@@ -1066,9 +980,9 @@
 
   function renderResetCards() {
     $('#resetGrid').innerHTML = `
-      <div class="reset-card"><h3>📅 매일 05:00 초기화</h3><div class="cd" id="cd-d05">--:--:--</div><div class="cd-next">길드·일일 시간제(각 1h)·설산 던전·일일 상점·AI 복구(09시)</div></div>
-      <div class="reset-card"><h3>📜 매일 09:00 의뢰판</h3><div class="cd" id="cd-d09">--:--:--</div><div class="cd-next">일일 의뢰판 3회 · 무료 갱신 2회 · AI 유료 복구 한도</div></div>
-      <div class="reset-card"><h3>🗓️ 매주 월 05:00 주간</h3><div class="cd" id="cd-w">--:--:--</div><div class="cd-next">광산·동굴 7h·주간 상점 4종·길드 미궁</div></div>`;
+      <div class="reset-card"><h3>매일 05:00 초기화</h3><div class="cd" id="cd-d05">--:--:--</div><div class="cd-next">길드·일일 시간제(각 1h)·설산 던전·일일 상점·AI 복구(09시)</div></div>
+      <div class="reset-card"><h3>매일 09:00 의뢰판</h3><div class="cd" id="cd-d09">--:--:--</div><div class="cd-next">일일 의뢰판 3회 · 무료 갱신 2회 · AI 유료 복구 한도</div></div>
+      <div class="reset-card"><h3>매주 월 05:00 주간</h3><div class="cd" id="cd-w">--:--:--</div><div class="cd-next">광산·동굴 7h·주간 상점 4종·길드 미궁</div></div>`;
   }
 
   function renderChecklist() {
@@ -1131,15 +1045,15 @@
       }
       return `<div class="boss-row${soon ? ' soon' : ''}" data-boss-row="${esc(b.id)}">
         <div>
-          <div class="boss-name-line"><span class="boss-name">👹 ${esc(b.name)}</span>${b.cycleH == null ? '<span class="badge" style="background:#6d3f8c;color:#fff">세르니카 NEW</span>' : ''}<span class="badge">${esc(WORLD_NAME[b.world])} · ${esc(b.zone)}</span></div>
+          <div class="boss-name-line"><span class="boss-name">${esc(b.name)}</span>${b.cycleH == null ? '<span class="badge" style="background:#6d3f8c;color:#fff">세르니카 NEW</span>' : ''}<span class="badge">${esc(WORLD_NAME[b.world])} · ${esc(b.zone)}</span></div>
           <div class="boss-sub">${esc(b.schedule)}${cyc ? ` · ${cyc}시간 주기` : ''}${rec ? ` · 마지막 처치 ${fmtKST(rec.t)}` : ''}</div>
           <div class="boss-next${unknown ? ' unknown' : ''}" data-boss-next="${esc(b.id)}">${nextText}</div>
         </div>
         <div class="boss-actions">
           ${b.cycleH == null ? `<input type="number" class="boss-cycle-input" min="1" max="336" step="1" inputmode="numeric" placeholder="주기(h)" data-boss-cycle-input="${esc(b.id)}" value="${rec && rec.cycle != null ? rec.cycle : ''}" aria-label="${esc(b.name)} 주기 시간 입력"><button type="button" class="btn small ghost" data-boss-cycle-save="${esc(b.id)}">주기 저장</button>` : ''}
-          <button type="button" class="btn small primary" data-boss-record="${esc(b.id)}">👹 처치 기록(방금 잡음)</button>
+          <button type="button" class="btn small primary" data-boss-record="${esc(b.id)}">처치 기록(방금 잡음)</button>
           ${rec ? `<button type="button" class="btn small ghost" data-boss-clear="${esc(b.id)}">기록 지우기</button>` : ''}
-          <button type="button" class="btn small ghost" data-boss-map="${esc(b.id)}">🗺️ 지도</button>
+          <button type="button" class="btn small ghost" data-boss-map="${esc(b.id)}">지도</button>
         </div>
       </div>`;
     }).join('');
@@ -1148,7 +1062,7 @@
   function renderNotifyUI() {
     $$('.js-notify').forEach((b) => {
       b.setAttribute('aria-pressed', String(state.notify));
-      b.textContent = `🔔 5분 전 알림 ${state.notify ? '켜짐' : '꺼짐'}`;
+      b.textContent = `5분 전 알림 ${state.notify ? '켜짐' : '꺼짐'}`;
     });
     const st = $('#notifyState');
     if (st) {
@@ -1410,17 +1324,17 @@
   function renderGather() {
     const M = D.MINING;
     $('#miningBox').innerHTML = `
-      <h4 class="tool-subhead">⛏️ 광산 · 광맥 6종 (주간 7시간 공유 · 매주 월 05:00)</h4>
+      <h4 class="tool-subhead">광산 · 광맥 6종 (주간 7시간 공유 · 매주 월 05:00)</h4>
       <p class="card-desc">로랜시아 광산과 에필로리아 광산은 주간 7시간을 공유해요. 픽액스를 무기 칸에 장착해야 발굴이 열려요.</p>
       <div class="table-scroll"><table class="data-table"><thead><tr><th>광산</th><th>광맥</th><th>HP</th><th>발굴 EXP</th><th>드롭</th></tr></thead><tbody>
         ${M.veins.map((v) => `<tr><td>${esc(v.mine)}</td><td><b>${esc(v.name)}</b></td><td>${v.hp}</td><td>+${v.exp}</td><td>${esc(v.drop)}</td></tr>`).join('')}
       </tbody></table></div>
-      <h4 class="tool-subhead">⛏️ 곡괭이(픽액스) 4종</h4>
+      <h4 class="tool-subhead">곡괭이(픽액스) 4종</h4>
       <div class="table-scroll"><table class="data-table"><thead><tr><th>곡괭이</th><th>등급</th><th>광물 추가대미지</th><th>획득처 · 제작</th></tr></thead><tbody>
         ${M.picks.map((p) => `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.grade)}</td><td>+${p.dmg}</td><td>${esc(p.how)}</td></tr>`).join('')}
       </tbody></table></div>
       <ul class="fine" style="padding-left:18px;margin-top:8px">${M.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
-      <h4 class="tool-subhead">🎣 낚시터 22곳 (로랜시아 · 에필로리아 13곳 + 세르니카 9곳)</h4>
+      <h4 class="tool-subhead">낚시터 22곳 (로랜시아 · 에필로리아 13곳 + 세르니카 9곳)</h4>
       <p class="card-desc">요구 낚시 레벨과 대표 어종이에요. 자연인 전직은 낚시 Lv.5. 어종 도감 293건(+v1.2.6 174건 확장)으로 영구 스탯을 올리고, 고급 이상 어종은 어부의 증표로 교환해 구름돌 상인에게 쓰세요.</p>
       <div class="table-scroll"><table class="data-table"><thead><tr><th>낚시터</th><th>대륙</th><th>요구 Lv</th><th>구분</th><th>대표 어종 · 메모</th></tr></thead><tbody>
         ${D.FISHING.map((f) => `<tr><td><b>${esc(f.name)}</b></td><td>${esc(f.world)}</td><td>Lv.${f.lv}</td><td>${esc(f.type)}</td><td>${esc(f.note)}</td></tr>`).join('')}
@@ -1431,9 +1345,9 @@
   // 직업 도감 + 퀴즈
   function renderJobs() {
     $('#jobCodex').innerHTML = `
-      <h4 class="tool-subhead">⚔️ 전투 직업 7종 (무기 어빌리티 Lv.15 전직 · 전용 스킬 15종 · 숙련 12종)</h4>
+      <h4 class="tool-subhead">전투 직업 7종 (무기 어빌리티 Lv.15 전직 · 전용 스킬 15종 · 숙련 12종)</h4>
       <div class="job-grid">${D.JOBS.map((j) => `<article class="job-card"><h4>${esc(j.name)}<span class="job-role">${esc(j.range)} · ${esc(j.role)}</span></h4><div class="job-tag">${esc(j.weapon)} · 어빌리티 "${esc(j.mana)}" · ${esc(j.tag)}</div><p>${esc(j.desc)}</p></article>`).join('')}</div>
-      <h4 class="tool-subhead">🌿 생활 직업 8종 (전투 직업과 별개로 함께 육성)</h4>
+      <h4 class="tool-subhead">생활 직업 8종 (전투 직업과 별개로 함께 육성)</h4>
       <div class="life-grid">${D.LIFE_JOBS.map((j) => `<div class="life-card"><b>${esc(j.name)}</b><span>${esc(j.skill)}</span><p>${esc(j.desc)}</p></div>`).join('')}</div>`;
   }
   const QUIZ = [
@@ -1459,7 +1373,7 @@
   function renderQuiz() {
     const box = $('#classQuiz');
     const picked = state.quiz.picks;
-    box.innerHTML = `<h4>🔮 성향별 직업 찾기 퀴즈 (3문항)</h4>
+    box.innerHTML = `<h4>성향별 직업 찾기 퀴즈 (3문항)</h4>
       ${QUIZ.map((qq, qi) => `<div class="quiz-q"><p>${esc(qq.q)}</p><div class="quiz-opts">${qq.opts.map((o, oi) => `<button type="button" class="quiz-opt${picked[qi] === oi ? ' is-picked' : ''}" data-quiz-q="${qi}" data-quiz-o="${oi}" aria-pressed="${picked[qi] === oi}">${esc(o.label)}</button>`).join('')}</div></div>`).join('')}
       <div id="quizResult">${quizResultHTML()}</div>`;
     store.set(K.quiz, JSON.stringify(picked));
@@ -1654,13 +1568,12 @@
       const th = e.target.closest('[data-thumb-world]');
       if (th) { openMap(th.dataset.thumbWorld, null); return; }
     });
-    $('#homeServers').addEventListener('click', (e) => {
-      const sv = e.target.closest('[data-server]');
-      if (!sv) return;
-      state.server = state.server === sv.dataset.server ? '' : sv.dataset.server;
+    $('#homeServers').addEventListener('change', (e) => {
+      const sel = e.target.closest('#homeServer');
+      if (!sel) return;
+      state.server = sel.value || '';
       store.set(K.server, state.server);
-      $$('.server-chip').forEach((c) => c.classList.toggle('mine', c.dataset.server === state.server));
-      if (state.server) toast(`🌐 내 서버를 "${state.server}"(으)로 표시했어요`);
+      if (state.server) toast(`내 서버를 "${state.server}"서버로 저장했어요`);
     });
     // ── 탭 게시판 (퀘스트 | 쿠폰 | 공략) ──
     const boardTabs = $('#boardTabs');
@@ -1731,7 +1644,6 @@
     renderHomeServers();
     renderHomeQuick();
     renderRailOfficial();
-    renderTickerBossQuick();
     initMap();
     renderHomeCp();
     initQuests();

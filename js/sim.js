@@ -24,10 +24,10 @@
     <button type="button" id="sim-s5">전부 5단계</button>
     <button type="button" id="sim-undo">되돌리기</button>
     <button type="button" id="sim-reset">초기화</button>
-    <button type="button" id="sim-share">🔗 세팅 공유 링크 복사</button>
+    <button type="button" id="sim-share">세팅 공유 링크 복사</button>
   </div>
   <div class="sim-slots" id="sim-slotBox">
-    <h3>💾 내 빌드 저장 슬롯</h3>
+    <h3>내 빌드 저장 슬롯</h3>
     <div class="sim-slot-form">
       <input id="sim-slotName" type="text" maxlength="24" placeholder="슬롯 이름 (예: 내 투사, 부캐 악사, PvP용)" aria-label="저장 슬롯 이름">
       <button type="button" id="sim-slotSave">현재 세팅 저장</button>
