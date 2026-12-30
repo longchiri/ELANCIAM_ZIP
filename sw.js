@@ -1,4 +1,4 @@
-/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v8: 석판 원클릭 프리셋 · 지금 올릴 추천 TOP 5) */
+/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v8: 석판 원클릭 프리셋 · 지금 올릴 추천 TOP 5 · 화면 정리) */
 const CACHE = 'el-v8';
 const ASSETS = [
   './', './index.html', './css/style.css',
@@ -8,7 +8,15 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).catch(() => {}).then(() => self.skipWaiting()));
+  // 같은 el-v8 캐시 이름을 유지하는 재배포도 설치 때 최신 파일로 덮어쓰도록 HTTP 캐시를 건너뛰고 받는다
+  e.waitUntil(
+    caches.open(CACHE)
+      .then((c) => Promise.all(ASSETS.map((u) => fetch(new Request(u, { cache: 'reload' }))
+        .then((r) => { if (r && r.ok) return c.put(u, r); })
+        .catch(() => {}))))
+      .catch(() => {})
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (e) => {
