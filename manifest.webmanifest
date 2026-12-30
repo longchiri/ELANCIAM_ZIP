@@ -1,0 +1,14 @@
+{
+  "name": "ELANCIA_M — 일랜시아 모바일 비공식 팬 포털",
+  "short_name": "ELANCIA_M",
+  "description": "일랜시아 모바일 v1.2.6 비공식 팬 가이드 — 3대륙 지도, 히든 퀘스트 39건, 숙련 시뮬레이터, 하루 숙제, 소야 계산기",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b262d",
+  "theme_color": "#0b262d",
+  "icons": [
+    { "src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
