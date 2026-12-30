@@ -18,7 +18,8 @@
   const K = {
     theme: 'el_m_theme', quests: 'el_m_quests', daily: 'el_m_daily', bosses: 'el_m_bosses',
     server: 'el_m_server', notify: 'el_m_notify', cmp: 'el_m_cmp', quiz: 'el_m_quiz',
-    map: 'el_m_map', mapDone: 'el_m_mapdone'
+    map: 'el_m_map', mapDone: 'el_m_mapdone',
+    codexDone: 'el_m_codex_done', qextDone: 'el_m_qext_done'
   };
 
   const WORLD_NAME = { lorancia: '로랜시아', epiloria: '에필로리아', sernica: '세르니카' };
@@ -36,8 +37,11 @@
   const state = {
     tab: 'home',
     theme: store.get(K.theme, 'light') === 'dark' ? 'dark' : 'light',
-    quests: { filter: 'all', query: '' },
+    quests: { filter: 'all', query: '', subtab: 'core' },
     questDone: new Set(store.json(K.quests, [])),
+    qext: { q: '', lv: 'all', page: 0 },
+    qextDone: new Set(store.json(K.qextDone, [])),
+    codex: { tab: 'items', q: '', f1: '', f2: '', page: 0 },
     map: { view: 'world', cp: null, pins: [], off: [], selected: null },
     mapDone: new Set(store.json(K.mapDone, [])),
     daily: { coreOnly: false, store: store.json(K.daily, null) },
@@ -88,12 +92,13 @@
 
   // ── 탭 라우팅 ──
   function switchTab(tab, opts = {}) {
-    const valid = ['home', 'map', 'quests', 'daily', 'sim', 'tools'];
+    const valid = ['home', 'map', 'codex', 'quests', 'daily', 'sim', 'tools'];
     if (!valid.includes(tab)) tab = 'home';
     state.tab = tab;
     $$('.tab-panel').forEach((p) => { const on = p.id === 'tab-' + tab; p.hidden = !on; p.classList.toggle('is-active', on); });
     $$('#mainTabs .tab-btn, #bottomBar .bbtn').forEach((b) => b.classList.toggle('is-active', b.dataset.tab === tab));
     if (tab === 'map') mapShown();
+    if (tab === 'codex') codexShown();
     if (!opts.noScroll) window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
@@ -238,7 +243,9 @@
     if (!el) return;
     const tiles = [
       { label: '3대륙 실제 지도', sub: '사냥터 · 보스 · 퀘스트 핀', tab: 'map' },
-      { label: '퀘스트 검색기', sub: '쪽지·히든·시간·해금', tab: 'quests' },
+      { label: '도감 — 아이템·몬스터', sub: '아이템 1,303 · 몬스터 580', tab: 'codex', codex: 'items' },
+      { label: '도감 — 수집 내실', sub: '1,935개 완료 체크', tab: 'codex', codex: 'collection' },
+      { label: '퀘스트 검색기', sub: '쪽지 39 · 전체 619', tab: 'quests' },
       { label: '하루 숙제 체크', sub: '초기화 카운트다운', tab: 'daily' },
       { label: '숙련 시뮬레이터', sub: '7직업 × 12숙련', tab: 'sim' },
       { label: '소야 수수료 계산', sub: '5% · 묶음 단가', tab: 'tools', anchor: 'toolSoya' },
@@ -246,7 +253,7 @@
       { label: '직업 도감 · 성향 퀴즈', sub: '전투 7 · 생활 8', tab: 'tools', anchor: 'toolJobs' },
       { label: '백업 · 복원', sub: 'PC↔모바일 JSON', tab: 'tools', anchor: 'toolBackup' }
     ];
-    el.innerHTML = `<div class="card quick-card"><h3 class="card-title">바로가기</h3><div class="quick-grid">${tiles.map((t) => `<button type="button" class="quick-tile" data-quick-tab="${t.tab}"${t.anchor ? ` data-quick-anchor="${t.anchor}"` : ''}><span class="qi" aria-hidden="true"></span><span>${t.label}<small>${t.sub}</small></span></button>`).join('')}</div></div>`;
+    el.innerHTML = `<div class="card quick-card"><h3 class="card-title">바로가기</h3><div class="quick-grid">${tiles.map((t) => `<button type="button" class="quick-tile" data-quick-tab="${t.tab}"${t.codex ? ` data-quick-codex="${t.codex}"` : ''}${t.anchor ? ` data-quick-anchor="${t.anchor}"` : ''}><span class="qi" aria-hidden="true"></span><span>${t.label}<small>${t.sub}</small></span></button>`).join('')}</div></div>`;
   }
 
   function renderRailOfficial() {
@@ -891,6 +898,7 @@
     state.quests.filter = 'all';
     state.quests.query = '';
     const s = $('#questSearch'); if (s) s.value = '';
+    setQuestSubtab('core');
     renderQuests();
     switchTab('quests', { noScroll: true });
     const card = document.getElementById('quest-card-' + id);
@@ -900,6 +908,107 @@
       void card.offsetWidth;
       card.classList.add('flash');
     }
+  }
+
+  // ── 전체 퀘스트 (메인 232 · 서브 272 · 히든 115 · data/quests_ext.json 지연 로드) ──
+  const QEXT_PAGE = 50;
+  let qextFile = null;
+  let qextRows = null;
+  let qextHay = null;
+
+  function ensureQuestsExt() {
+    if (!qextFile) {
+      qextFile = fetch('./data/quests_ext.json').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((j) => {
+        qextRows = j.rows;
+        qextHay = qextRows.map((r) => [r[1], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11]].filter(Boolean).join(' ').toLowerCase());
+        return j;
+      }).catch((err) => { qextFile = null; throw err; });
+    }
+    return qextFile;
+  }
+
+  function setQuestSubtab(sub) {
+    const valid = ['core', 'main', 'sub', 'hidden'];
+    if (!valid.includes(sub)) sub = 'core';
+    state.quests.subtab = sub;
+    $$('#questSubtabs .qsub-tab').forEach((b) => { const on = b.dataset.qtab === sub; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    const core = sub === 'core';
+    const pc = $('#questPaneCore'), pe = $('#questPaneExt');
+    if (pc) pc.hidden = !core;
+    if (pe) pe.hidden = core;
+    if (!core) {
+      state.qext.page = 0;
+      if (!qextRows) {
+        const list = $('#qextList');
+        if (list) list.innerHTML = '<div class="quest-empty">전체 퀘스트를 불러오는 중…</div>';
+        const meta = $('#qextMeta'); if (meta) meta.textContent = '';
+        ensureQuestsExt().then(() => { if (state.quests.subtab === sub) renderQext(); }).catch(() => {
+          const l = $('#qextList'); if (l) l.innerHTML = '<div class="quest-empty">전체 퀘스트 데이터를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</div>';
+        });
+      } else renderQext();
+    }
+  }
+
+  function qextMatch(r, idx) {
+    if (r[0] !== state.quests.subtab) return false;
+    if (state.qext.lv !== 'all') {
+      const p = state.qext.lv.split('-'); const a = +p[0], b = +p[1]; const qlv = r[2] == null ? 0 : r[2];
+      if (qlv < a || qlv > b) return false;
+    }
+    const q = state.qext.q.trim().toLowerCase();
+    if (q && !q.split(/\s+/).every((t) => qextHay[idx].includes(t))) return false;
+    return true;
+  }
+
+  function qextCardHTML(r) {
+    const done = state.qextDone.has(r[1]);
+    const parts = [];
+    if (r[5]) parts.push(`<div><b>할 일</b> · ${esc(r[5])}</div>`);
+    if (r[6]) parts.push(`<div><b>정답</b> · <span class="ans">${esc(r[6])}</span></div>`);
+    if (r[7]) parts.push(`<div><b>선행</b> · ${esc(r[7])}</div>`);
+    if (r[8]) parts.push(`<div><b>위치</b> · ${esc(r[8])}</div>`);
+    if (r[9]) parts.push(`<div><b>보상</b> · ${esc(r[9])}</div>`);
+    if (r[10]) parts.push(`<div><b>이어짐</b> · ${esc(r[10])}</div>`);
+    return `<article class="qext-card${done ? ' is-done' : ''}" data-kind="${esc(r[0])}" data-qext-id="${esc(r[1])}">
+      <div class="qext-top">
+        <input type="checkbox" class="quest-check qext-check" data-qext-check="${esc(r[1])}" ${done ? 'checked' : ''} aria-label="${esc(r[3])} 완료 체크">
+        <div class="qext-main">
+          <div class="qext-title-line"><span class="qext-title">${esc(r[3])}</span>${r[11] ? `<span class="cx-tag">${esc(r[11])}</span>` : ''}<span class="qext-id">${esc(String(r[1]).toUpperCase())} · Lv.${r[2] != null ? r[2] : '-'}</span></div>
+          ${r[4] ? `<div class="qext-meta"><span>${esc(r[4])}</span></div>` : ''}
+          <div class="qext-body">${parts.join('')}</div>
+        </div>
+      </div>
+    </article>`;
+  }
+
+  function renderQext() {
+    if (!qextRows) return;
+    const list = $('#qextList');
+    const kind = state.quests.subtab;
+    const idxs = [];
+    for (let i = 0; i < qextRows.length; i++) if (qextMatch(qextRows[i], i)) idxs.push(i);
+    const total = idxs.length;
+    const pages = Math.max(1, Math.ceil(total / QEXT_PAGE));
+    if (state.qext.page >= pages) state.qext.page = pages - 1;
+    if (state.qext.page < 0) state.qext.page = 0;
+    const slice = idxs.slice(state.qext.page * QEXT_PAGE, (state.qext.page + 1) * QEXT_PAGE);
+    list.innerHTML = total ? slice.map((i) => qextCardHTML(qextRows[i])).join('') : '<div class="quest-empty">조건에 맞는 퀘스트가 없어요. 검색어나 레벨 범위를 바꿔 보세요.</div>';
+    let kindTotal = 0, doneCount = 0;
+    qextRows.forEach((r) => { if (r[0] === kind) { kindTotal++; if (state.qextDone.has(r[1])) doneCount++; } });
+    const pr = $('#qextProgress');
+    if (pr) pr.textContent = `완료 ${fmtNum(doneCount)} / ${fmtNum(kindTotal)}`;
+    const meta = $('#qextMeta');
+    if (meta) meta.textContent = `총 ${fmtNum(total)}건 · ${state.qext.page + 1} / ${pages} 페이지`;
+    renderPager($('#qextPager'), state.qext.page, pages, 'data-qext-page');
+  }
+
+  function toggleQextDone(id) {
+    if (state.qextDone.has(id)) state.qextDone.delete(id); else state.qextDone.add(id);
+    store.set(K.qextDone, JSON.stringify([...state.qextDone]));
+    const on = state.qextDone.has(id);
+    const row = qextRows ? qextRows.find((r) => r[1] === id) : null;
+    renderQext();
+    toast(`${on ? '✔ 완료: ' : '↩ 완료 해제: '}${row ? row[3] : id}`);
   }
 
   function initQuests() {
@@ -924,7 +1033,499 @@
       const c = e.target.closest('[data-copy]');
       if (c) copyText(c.dataset.copy);
     });
+    const qsub = $('#questSubtabs');
+    if (qsub) qsub.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-qtab]');
+      if (b) setQuestSubtab(b.dataset.qtab);
+    });
+    const qxs = $('#qextSearch');
+    if (qxs) qxs.addEventListener('input', () => { state.qext.q = qxs.value; state.qext.page = 0; if (qextRows) renderQext(); });
+    const qlv = $('#qextLv');
+    if (qlv) qlv.addEventListener('change', () => { state.qext.lv = qlv.value; state.qext.page = 0; if (qextRows) renderQext(); });
+    const qxl = $('#qextList');
+    if (qxl) qxl.addEventListener('change', (e) => { const cb = e.target.closest('.qext-check'); if (cb) toggleQextDone(cb.dataset.qextCheck); });
+    const qxp = $('#qextPager');
+    if (qxp) qxp.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-qext-page]');
+      if (!b || b.disabled) return;
+      state.qext.page += +b.dataset.qextPage;
+      renderQext();
+    });
     renderQuests();
+  }
+
+  // ════════════════════ 도감 (data/*.json 지연 로드) ════════════════════
+  const CODEX_TABS = [
+    { id: 'items', label: '아이템', file: 'data/items.json' },
+    { id: 'monsters', label: '몬스터', file: 'data/monsters.json' },
+    { id: 'recipes', label: '제작법', file: 'data/recipes.json' },
+    { id: 'collection', label: '수집 내실', file: 'data/collection.json' },
+    { id: 'growth', label: '스킬·펫·탈것', file: 'data/growth.json' },
+    { id: 'hunting', label: '사냥터', file: 'data/hunting.json' },
+    { id: 'echo', label: '메아리돌', file: 'data/hunting.json' },
+    { id: 'guild', label: '석판·길드', file: 'data/growth.json' }
+  ];
+  const CODEX_PAGE = 50;
+  const GRADE_CLS = { '신화': 'g-myth', '전설': 'g-leg', '영웅': 'g-epic', '희귀': 'g-rare', '고급': 'g-unc', '일반': 'g-com' };
+  const CODEX_PLACE = {
+    items: '이름 · 등급 · 능력치 · 입수처 검색', monsters: '이름 · 능력치 · 출현 위치 · 드롭 검색',
+    recipes: '제작 아이템 · 분류 · 재료 검색', collection: '세트 · 보상 능력치 · 필요한 재료 검색',
+    growth: '스킬 · 펫 · 탈것 이름 · 효과 검색', hunting: '사냥터 · 몬스터 · 지역 검색',
+    echo: '장소 · 대륙 · 종류 검색', guild: '석판 · 길드 연구 · 생활 어빌리티 검색'
+  };
+  const codexFiles = {};
+  const cxData = {};
+  const cx = state.codex;
+  const cxDone = { items: new Set(), col: new Set(), echo: new Set() };
+
+  function gradeTag(g) { return g ? `<span class="cx-tag ${GRADE_CLS[g] || ''}">${esc(g)}</span>` : ''; }
+  function low(arr) { return arr.filter((x) => x != null && x !== '').join(' ').toLowerCase(); }
+
+  function loadCodexDone() {
+    const o = store.json(K.codexDone, {}) || {};
+    cxDone.items = new Set(Array.isArray(o.items) ? o.items : []);
+    cxDone.col = new Set(Array.isArray(o.col) ? o.col.map(String) : []);
+    cxDone.echo = new Set(Array.isArray(o.echo) ? o.echo.map(String) : []);
+  }
+  function saveCodexDone() {
+    store.set(K.codexDone, JSON.stringify({ items: [...cxDone.items], col: [...cxDone.col], echo: [...cxDone.echo] }));
+  }
+
+  function ensureCodexFile(file) {
+    if (!codexFiles[file]) {
+      codexFiles[file] = fetch('./' + file).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).catch((err) => { delete codexFiles[file]; throw err; });
+    }
+    return codexFiles[file];
+  }
+
+  function prepareCodexTab(tab, json) {
+    if (cxData[tab]) return cxData[tab];
+    let rows = [], hay = [], meta = {};
+    if (tab === 'items') {
+      rows = json.items || [];
+      hay = rows.map((r) => low([r[0], r[1], r[2], r[3], r[4], r[7], r[8], r[9], r[11] ? r[11].map((s) => s[0] + ' ' + s[1]).join(' ') : '']));
+    } else if (tab === 'monsters') {
+      rows = json.monsters || [];
+      hay = rows.map((r) => low([r[1], r[2], r[10], r[15], r[16]]));
+      meta = { bosses: json.bosses || [], bossCols: json.bossCols || [] };
+    } else if (tab === 'recipes') {
+      rows = json.rows || [];
+      hay = rows.map((r) => low([r[0], r[1], r[2], r[3], r[4], r[5]]));
+    } else if (tab === 'collection') {
+      rows = json.rows || [];
+      hay = rows.map((r) => low([r[0], r[1], r[2], r[3], r[4]]));
+    } else if (tab === 'growth') {
+      (json.skills.rows || []).forEach((r) => rows.push(['skill', r]));
+      (json.pets.rows || []).forEach((r) => rows.push(['pet', r]));
+      (json.mounts.rows || []).forEach((r) => rows.push(['mount', r]));
+      hay = rows.map((x) => x[0] === 'skill' ? low([x[1][0], x[1][1], x[1][2], x[1][3], x[1][4], x[1][5], x[1][6]]) : low([x[1][0], x[1][1], x[1][2], x[1][3]]));
+    } else if (tab === 'hunting') {
+      rows = json.grounds || [];
+      hay = rows.map((r) => low([r[1], r[2], r[5], r[6], r[8], r[9]]));
+    } else if (tab === 'echo') {
+      rows = json.echo || [];
+      hay = rows.map((r) => low([r[0], r[1], r[3], r[6]]));
+    } else if (tab === 'guild') {
+      (json.slabs.rows || []).forEach((r) => rows.push(['slab', r]));
+      (json.guild.rows || []).forEach((r) => rows.push(['research', r]));
+      const life = json.life || { abilities: [], levels: [] };
+      (life.abilities || []).forEach((ab, ai) => (life.levels[ai] || []).forEach((pair, li) => rows.push(['life', [ab, li, pair[0], pair[1]]])));
+      hay = rows.map((x) => x[0] === 'slab' ? low([x[1][0], '석판 축복', x[1][3], x[1][4]]) : x[0] === 'research' ? low([x[1][0], '길드 연구']) : low([x[1][0], '생활 어빌리티 경험치']));
+    }
+    cxData[tab] = { rows, hay, meta };
+    return cxData[tab];
+  }
+
+  function codexFilterDefs(tab) {
+    const d = cxData[tab];
+    if (!d) return { f1: null, f2: null };
+    const rows = d.rows;
+    const uniq = (arr) => { const out = []; arr.forEach((v) => { if (v != null && v !== '' && !out.includes(v)) out.push(v); }); return out; };
+    if (tab === 'items') return {
+      f1: { label: '등급 필터', opts: [['', '전체 등급'], ['신화', '신화'], ['전설', '전설'], ['영웅', '영웅'], ['희귀', '희귀'], ['고급', '고급'], ['일반', '일반']] },
+      f2: { label: '대분류 필터', opts: [['', '전체 대분류']].concat(uniq(rows.map((r) => r[2])).map((v) => [v, v])) }
+    };
+    if (tab === 'monsters') return { f1: { label: '종류 필터', opts: [['', '전체 종류'], ['필드 보스', '필드 보스'], ['던전 보스', '던전 보스'], ['몬스터', '몬스터'], ['광물', '광물'], ['사물', '사물']] }, f2: null };
+    if (tab === 'recipes') return { f1: { label: '제작 분류 필터', opts: [['', '전체 분류']].concat(uniq(rows.map((r) => r[1])).map((v) => [v, v])) }, f2: null };
+    if (tab === 'collection') return { f1: { label: '수집 분류 필터', opts: [['', '전체 분류']].concat(uniq(rows.map((r) => r[0])).map((v) => [v, v])) }, f2: null };
+    if (tab === 'growth') return {
+      f1: { label: '구분 필터', opts: [['', '전체 구분'], ['skill', '스킬'], ['pet', '펫'], ['mount', '탈것']] },
+      f2: { label: '등급 필터', opts: [['', '전체 등급']].concat(uniq(rows.map((x) => x[0] === 'skill' ? x[1][4] : x[1][1])).map((v) => [v, v])) }
+    };
+    if (tab === 'hunting') return { f1: { label: '지역 필터', opts: [['', '전체 지역']].concat(uniq(rows.map((r) => r[2])).map((v) => [v, v])) }, f2: null };
+    if (tab === 'echo') return {
+      f1: { label: '종류 필터', opts: [['', '전체 종류'], ['메아리돌', '메아리돌'], ['반짝이는 무언가', '반짝이는 무언가']] },
+      f2: { label: '대륙 필터', opts: [['', '전체 대륙']].concat(uniq(rows.map((r) => r[1])).map((v) => [v, v])) }
+    };
+    if (tab === 'guild') return { f1: { label: '구분 필터', opts: [['', '전체 구분'], ['slab', '석판 축복'], ['research', '길드 연구'], ['life', '생활 경험치']] }, f2: null };
+    return { f1: null, f2: null };
+  }
+
+  function updateCodexProgress(tab) {
+    const el = $('#codexProgress');
+    if (!el) return;
+    const d = cxData[tab];
+    if (tab === 'collection') { el.hidden = false; el.textContent = `완료 ${fmtNum(cxDone.col.size)} / ${fmtNum(d ? d.rows.length : 1935)}`; }
+    else if (tab === 'items') { el.hidden = false; el.textContent = `보유 ${fmtNum(cxDone.items.size)} / ${fmtNum(d ? d.rows.length : 1303)}`; }
+    else if (tab === 'echo') { el.hidden = false; el.textContent = `발견 ${fmtNum(cxDone.echo.size)} / ${fmtNum(d ? d.rows.length : 188)}`; }
+    else el.hidden = true;
+  }
+
+  function codexToolbarInit() {
+    const tab = cx.tab;
+    const search = $('#codexSearch');
+    if (search && document.activeElement !== search) search.value = cx.q;
+    if (search) search.placeholder = CODEX_PLACE[tab] || '검색';
+    const defs = codexFilterDefs(tab);
+    const fill = (el, def, val, key) => {
+      if (!el) return;
+      if (!def || !def.opts || !def.opts.length) { el.hidden = true; el.innerHTML = ''; return; }
+      el.hidden = false;
+      el.setAttribute('aria-label', def.label);
+      el.innerHTML = def.opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
+      el.value = def.opts.some(([v]) => v === val) ? val : '';
+      cx[key] = el.value;
+    };
+    fill($('#codexFilter1'), defs.f1, cx.f1, 'f1');
+    fill($('#codexFilter2'), defs.f2, cx.f2, 'f2');
+    updateCodexProgress(tab);
+  }
+
+  function codexMatch(tab, r, i, q, d) {
+    if (q && d.hay[i].indexOf(q) < 0) return false;
+    const f1 = cx.f1, f2 = cx.f2;
+    if (tab === 'items') return (!f1 || r[1] === f1) && (!f2 || r[2] === f2);
+    if (tab === 'monsters') return !f1 || r[2] === f1;
+    if (tab === 'recipes') return !f1 || r[1] === f1;
+    if (tab === 'collection') return !f1 || r[0] === f1;
+    if (tab === 'growth') {
+      if (f1 && r[0] !== f1) return false;
+      if (f2) { const g = r[0] === 'skill' ? r[1][4] : r[1][1]; if (g !== f2) return false; }
+      return true;
+    }
+    if (tab === 'hunting') return !f1 || r[2] === f1;
+    if (tab === 'echo') return (!f1 || r[0] === f1) && (!f2 || r[1] === f2);
+    if (tab === 'guild') return !f1 || r[0] === f1;
+    return true;
+  }
+
+  function codexRowHTML(tab, i, r) {
+    if (tab === 'items') {
+      const done = cxDone.items.has(r[0]);
+      return `<div class="cx-row${done ? ' is-done' : ''}" data-cx-row="${i}" data-cx-modal="1" role="button" tabindex="0">
+        <input type="checkbox" class="cx-check" data-cx-check="items" data-cx-key="${esc(r[0])}" ${done ? 'checked' : ''} aria-label="${esc(r[0])} 보유 체크">
+        ${gradeTag(r[1])}
+        <span class="cx-main"><b class="cx-name">${esc(r[0])}</b><small>${esc([r[2], r[3], r[7]].filter(Boolean).join(' · '))}</small></span>
+        <span class="cx-side">${r[6] != null ? fmtNum(r[6]) + ' G' : (r[12] ? '강화 +' + r[12].length : '')}</span>
+      </div>`;
+    }
+    if (tab === 'monsters') {
+      const st = [];
+      if (r[4] != null) st.push('Lv.' + r[4]);
+      if (r[5] != null) st.push('HP ' + fmtNum(r[5]));
+      if (r[6] != null) st.push('공 ' + fmtNum(r[6]));
+      if (r[7] != null) st.push('방 ' + fmtNum(r[7]));
+      if (r[13] != null) st.push('EXP ' + fmtNum(r[13]));
+      const firstLoc = r[15] ? String(r[15]).split(' / ')[0] : '';
+      return `<div class="cx-row" data-cx-row="${i}" data-cx-modal="1" role="button" tabindex="0">
+        <span class="cx-tag ${r[2] === '필드 보스' || r[2] === '던전 보스' ? 't-boss' : ''}">${esc(r[2] || '몬스터')}</span>
+        <span class="cx-main"><b class="cx-name">${esc(r[1])}</b><small>${esc([st.join(' · '), firstLoc].filter(Boolean).join(' · ') || '상세 능력치 없음')}</small></span>
+      </div>`;
+    }
+    if (tab === 'recipes') {
+      return `<div class="cx-row" data-cx-row="${i}" data-cx-modal="1" role="button" tabindex="0">
+        <span class="cx-tag">${esc(r[1] || '제작')}</span>
+        <span class="cx-main"><b class="cx-name">${esc(r[0])}</b><small>${esc([r[2], r[4]].filter(Boolean).join(' · '))}</small></span>
+        <span class="cx-side">${esc(r[3] || '')}</span>
+      </div>`;
+    }
+    if (tab === 'collection') {
+      const key = String(i);
+      const done = cxDone.col.has(key);
+      return `<div class="cx-row${done ? ' is-done' : ''}" data-cx-row="${i}">
+        <input type="checkbox" class="cx-check" data-cx-check="col" data-cx-key="${key}" ${done ? 'checked' : ''} aria-label="${esc(r[1])}${r[2] ? ' ' + esc(r[2]) : ''} 완료 체크">
+        <span class="cx-tag">${esc(r[0])}</span>
+        <span class="cx-main"><b class="cx-name">${esc(r[1])}${r[2] ? ` <span class="muted">${esc(r[2])}</span>` : ''}</b><small>${esc(r[3] || '')}</small></span>
+        <span class="cx-need">${esc(r[4] || '')}</span>
+      </div>`;
+    }
+    if (tab === 'growth') {
+      const g = r[0], x = r[1];
+      if (g === 'skill') return `<div class="cx-row" data-cx-row="${i}" data-cx-modal="1" role="button" tabindex="0">
+        <span class="cx-tag">스킬</span>${gradeTag(x[4])}
+        <span class="cx-main"><b class="cx-name">${esc(x[3])}</b><small>${esc([x[0], x[1], x[2], x[5], x[6]].filter(Boolean).join(' · '))}</small></span>
+      </div>`;
+      if (g === 'pet') return `<div class="cx-row" data-cx-row="${i}" data-cx-modal="1" role="button" tabindex="0">
+        <span class="cx-tag">펫</span>${gradeTag(x[1])}
+        <span class="cx-main"><b class="cx-name">${esc(x[0])}</b><small>${esc(x[2] || '')}</small></span>
+      </div>`;
+      return `<div class="cx-row" data-cx-row="${i}" data-cx-modal="1" role="button" tabindex="0">
+        <span class="cx-tag">탈것</span>${gradeTag(x[1])}
+        <span class="cx-main"><b class="cx-name">${esc(x[0])}</b><small>${esc(['이동속도 ' + x[2], x[3]].filter(Boolean).join(' · '))}</small></span>
+      </div>`;
+    }
+    if (tab === 'hunting') {
+      return `<div class="cx-row" data-cx-row="${i}" data-cx-modal="1" role="button" tabindex="0">
+        <span class="cx-rank">${r[0] != null ? '#' + r[0] : '-'}</span>
+        <span class="cx-main"><b class="cx-name">${esc(r[1])}</b><small>${esc([r[2], r[5], r[3] != null ? '마릿수 ' + fmtNum(r[3]) : '', r[4] != null ? '빽빽함 ' + r[4] : ''].filter(Boolean).join(' · '))}</small></span>
+        <span class="cx-side">${r[6] != null ? '권장 CP ' + fmtNum(r[6]) : ''}</span>
+      </div>`;
+    }
+    if (tab === 'echo') {
+      const key = `${r[0]}|${r[1]}|${r[2]}`;
+      const done = cxDone.echo.has(key);
+      return `<div class="cx-row${done ? ' is-done' : ''}" data-cx-row="${i}">
+        <input type="checkbox" class="cx-check" data-cx-check="echo" data-cx-key="${esc(key)}" ${done ? 'checked' : ''} aria-label="${esc(r[1])} ${esc(r[3] || '')} 발견 체크">
+        <span class="cx-tag">${r[0] === '메아리돌' ? '메아리돌' : '반짝이'}</span>
+        <span class="cx-main"><b class="cx-name">${esc(r[1])} #${r[2]} · ${esc(r[3] || '')}</b><small>X ${r[4]}, Y ${r[5]}${r[6] ? ' · 필드 스캔 ' + esc(r[6]) : ''}</small></span>
+        <button type="button" class="btn small ghost" data-copy="${r[4]}, ${r[5]}">좌표 복사</button>
+      </div>`;
+    }
+    if (tab === 'guild') {
+      const g = r[0], x = r[1];
+      if (g === 'slab') return `<div class="cx-row" data-cx-row="${i}">
+        <span class="cx-tag">석판</span>
+        <span class="cx-main"><b class="cx-name">${esc(x[0])} ${x[1]}단계</b><small>${esc([x[4], x[3], x[2] != null ? fmtNum(x[2]) + ' G' : ''].filter(Boolean).join(' · '))}</small></span>
+      </div>`;
+      if (g === 'research') return `<div class="cx-row" data-cx-row="${i}">
+        <span class="cx-tag">길드 연구</span>
+        <span class="cx-main"><b class="cx-name">${esc(x[0])} ${x[1]}단계</b><small>${esc([x[2] != null ? '수치 ' + x[2] : '', x[3] != null ? '기부금 ' + fmtNum(x[3]) + ' G' : '', x[4] != null ? x[4] + '시간' : ''].filter(Boolean).join(' · '))}</small></span>
+      </div>`;
+      return `<div class="cx-row" data-cx-row="${i}">
+        <span class="cx-tag">생활</span>
+        <span class="cx-main"><b class="cx-name">${esc(x[0])} Lv.${x[1]} → ${x[1] + 1}</b><small>필요 경험치 ${fmtNum(x[2])} · 누적 ${fmtNum(x[3])}</small></span>
+      </div>`;
+    }
+    return '';
+  }
+
+  function renderPager(el, page, pages, attr) {
+    if (!el) return;
+    el.innerHTML = `<button type="button" class="btn small ghost" ${attr}="-1" ${page <= 0 ? 'disabled' : ''}>‹ 이전</button>
+      <span class="cx-page-info">${page + 1} / ${pages}</span>
+      <button type="button" class="btn small ghost" ${attr}="1" ${page >= pages - 1 ? 'disabled' : ''}>다음 ›</button>`;
+  }
+
+  function renderCodexList() {
+    const tab = cx.tab;
+    const d = cxData[tab];
+    if (!d) return;
+    const q = cx.q.trim().toLowerCase();
+    const idxs = [];
+    for (let i = 0; i < d.rows.length; i++) if (codexMatch(tab, d.rows[i], i, q, d)) idxs.push(i);
+    const total = idxs.length;
+    const pages = Math.max(1, Math.ceil(total / CODEX_PAGE));
+    if (cx.page >= pages) cx.page = pages - 1;
+    if (cx.page < 0) cx.page = 0;
+    const slice = idxs.slice(cx.page * CODEX_PAGE, (cx.page + 1) * CODEX_PAGE);
+    const list = $('#codexList');
+    if (list) list.innerHTML = total ? slice.map((i) => codexRowHTML(tab, i, d.rows[i])).join('') : '<div class="quest-empty">조건에 맞는 항목이 없어요. 검색어나 필터를 바꿔 보세요.</div>';
+    const cnt = $('#codexCount');
+    if (cnt) cnt.textContent = total ? `총 ${fmtNum(total)}건 · ${cx.page + 1} / ${pages} 페이지` : '검색 결과 0건';
+    renderPager($('#codexPager'), cx.page, pages, 'data-cx-page');
+    updateCodexProgress(tab);
+  }
+
+  function renderCodexExtra(tab) {
+    const box = $('#codexExtra');
+    if (!box) return;
+    const d = cxData[tab];
+    if (tab === 'monsters' && d && d.meta.bosses && d.meta.bosses.length) {
+      box.innerHTML = `<details class="cx-boss-details"><summary>보스 체력표 ${d.meta.bosses.length}종 펼치기</summary><div class="table-scroll"><table class="data-table"><thead><tr><th>분류</th><th>보스</th><th>체력</th><th>방어력</th><th>재출현(초)</th></tr></thead><tbody>${d.meta.bosses.map((b) => `<tr><td>${esc(b[0])}</td><td><b>${esc(b[1])}</b></td><td>${fmtNum(b[2])}</td><td>${b[3] != null ? fmtNum(b[3]) : '—'}</td><td>${b[4] != null ? fmtNum(b[4]) : '—'}</td></tr>`).join('')}</tbody></table></div></details>`;
+    } else box.innerHTML = '';
+  }
+
+  function renderCodexSubtabs() {
+    $$('#codexSubtabs .codex-subtab').forEach((b) => { const on = b.dataset.codex === cx.tab; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+  }
+
+  function currentCodexTab() { return CODEX_TABS.find((x) => x.id === cx.tab) || CODEX_TABS[0]; }
+
+  function showCodexLoading(t) {
+    const list = $('#codexList');
+    if (list) list.innerHTML = `<div class="quest-empty">${esc(t.label)} 데이터를 불러오는 중…</div>`;
+    const cnt = $('#codexCount'); if (cnt) cnt.textContent = '불러오는 중…';
+    const pg = $('#codexPager'); if (pg) pg.innerHTML = '';
+    const ex = $('#codexExtra'); if (ex) ex.innerHTML = '';
+  }
+
+  function codexShown() {
+    const t = currentCodexTab();
+    cx.tab = t.id;
+    renderCodexSubtabs();
+    const search = $('#codexSearch'); if (search && document.activeElement !== search) search.value = cx.q;
+    updateCodexProgress(t.id);
+    if (!cxData[t.id]) {
+      showCodexLoading(t);
+      ensureCodexFile(t.file).then((json) => {
+        CODEX_TABS.filter((x) => x.file === t.file).forEach((x) => prepareCodexTab(x.id, json));
+        if (state.tab === 'codex' && cx.tab === t.id) { codexToolbarInit(); renderCodexList(); renderCodexExtra(t.id); }
+      }).catch(() => {
+        if (state.tab === 'codex' && cx.tab === t.id) {
+          const list = $('#codexList');
+          if (list) list.innerHTML = '<div class="quest-empty">도감 데이터를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</div>';
+          const cnt = $('#codexCount'); if (cnt) cnt.textContent = '';
+        }
+      });
+      return;
+    }
+    codexToolbarInit();
+    renderCodexList();
+    renderCodexExtra(t.id);
+  }
+
+  function openCodex(tab, q) {
+    const t = CODEX_TABS.find((x) => x.id === tab) || CODEX_TABS[0];
+    cx.tab = t.id; cx.q = q != null ? String(q) : ''; cx.f1 = ''; cx.f2 = ''; cx.page = 0;
+    closeCodexModal();
+    renderCodexSubtabs();
+    codexShown();
+  }
+
+  function codexModalContent(tab, i, d) {
+    const r = d.rows[i];
+    if (!r) return null;
+    if (tab === 'items') {
+      const badges = [gradeTag(r[1]), r[2] ? `<span class="cx-tag">${esc(r[2])}</span>` : '', r[3] ? `<span class="cx-tag">${esc(r[3])}</span>` : '', r[4] ? `<span class="cx-tag">${esc(r[4])}</span>` : ''].join('');
+      const meta = [['상점 판매가', r[6] != null ? fmtNum(r[6]) + ' 갈리드' : '—']];
+      if (r[4]) meta.push(['장착 부위', r[4]]);
+      if (r[5]) meta.push(['사용 어빌리티', r[5]]);
+      meta.push(['제작 가능', r[9] ? '가능 — 제작법 탭에서 검색' : '—']);
+      meta.push(['수집 내실 재료', r[10] ? '사용' : '—']);
+      const src = r[11] && r[11].length ? `<ul class="cx-src-list">${r[11].map((s) => `<li><span class="cx-src-kind">${esc(s[0] || '기타')}</span><span>${esc(s[1])}</span></li>`).join('')}</ul>` : `<p class="muted">${esc(r[8] || '등록된 입수처가 없어요.')}</p>`;
+      const enh = r[12] && r[12].length ? `<table class="cx-enh-table"><thead><tr><th>단계</th><th>추가 능력치</th><th>비용</th></tr></thead><tbody>${r[12].map((e) => `<tr><td>+${e[0]}</td><td>${esc(e[1] || '—')}</td><td>${e[2] != null ? fmtNum(e[2]) + ' G' : '—'}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">강화 정보가 없는 아이템이에요.</p>';
+      return {
+        title: r[0],
+        body: `<div class="cx-badges">${badges}</div>
+          ${r[7] ? `<div class="cx-stat-main">기본 능력치 · ${esc(r[7])}</div>` : '<div class="cx-stat-main muted">기본 능력치 없음</div>'}
+          <h4>기본 정보</h4><dl class="cx-dl">${meta.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+          <h4>입수처 (${r[11] ? r[11].length : 0})</h4>${src}
+          <h4>강화 ${r[12] && r[12].length ? `(+1 ~ +${r[12][r[12].length - 1][0]})` : ''}</h4>${enh}`
+      };
+    }
+    if (tab === 'monsters') {
+      const dl = [
+        ['번호', r[0]], ['종류', r[2] || '몬스터'], ['선공', r[3] ? '선공' : null],
+        ['레벨', r[4]], ['체력', r[5] != null ? fmtNum(r[5]) : null], ['공격력', r[6]], ['방어력', r[7]],
+        ['명중', r[8]], ['회피', r[9]], ['공격 방식', r[10]], ['공격 간격', r[11]], ['다시 나타남', r[12]],
+        ['경험치', r[13] != null ? fmtNum(r[13]) : null], ['갈리드', r[14] != null ? fmtNum(r[14]) : null],
+        ['무기 피해', r[17]], ['방어 관통', r[18]], ['치명 저항', r[19]], ['치명피해 저항', r[20]],
+        ['극대화 저항', r[21]], ['추가타 저항', r[22]], ['상태이상 저항', r[23]]
+      ].filter((x) => x[1] != null && x[1] !== '');
+      return {
+        title: r[1],
+        body: `<div class="cx-badges"><span class="cx-tag ${r[2] === '필드 보스' || r[2] === '던전 보스' ? 't-boss' : ''}">${esc(r[2] || '몬스터')}</span></div>
+          <h4>능력치</h4><dl class="cx-dl">${dl.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+          ${r[15] ? `<h4>출현 위치</h4><p>${esc(r[15])}</p>` : ''}
+          ${r[16] ? `<h4>드롭·기타</h4><p>${esc(r[16])}</p>` : ''}`
+      };
+    }
+    if (tab === 'recipes') {
+      const dl = [['제작 분류', r[1]], ['필요 어빌리티', r[2]], ['얻는 경험치', r[3]], ['재료·비용', r[4]], ['기타', r[5]]].filter((x) => x[1] != null && x[1] !== '');
+      return {
+        title: r[0],
+        body: `<div class="cx-badges">${r[1] ? `<span class="cx-tag">${esc(r[1])}</span>` : ''}${r[3] ? `<span class="cx-tag g-unc">${esc(r[3])}</span>` : ''}</div>
+          <h4>제작 정보</h4><dl class="cx-dl">${dl.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`
+      };
+    }
+    if (tab === 'growth') {
+      const g = r[0], x = r[1];
+      if (g === 'skill') {
+        const dl = [['직업', x[0]], ['무기', x[1]], ['구분', x[2]], ['등급', x[4]], ['재사용·MP', x[5]]].filter((q) => q[1] != null && q[1] !== '');
+        return { title: x[3], body: `<div class="cx-badges"><span class="cx-tag">스킬</span>${gradeTag(x[4])}</div><h4>스킬 정보</h4><dl class="cx-dl">${dl.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl><h4>효과</h4><p>${esc(x[6] || '—')}</p>` };
+      }
+      if (g === 'pet') return { title: x[0], body: `<div class="cx-badges"><span class="cx-tag">펫</span>${gradeTag(x[1])}</div><h4>능력치</h4><p>${esc(x[2] || '—')}</p>` };
+      return { title: x[0], body: `<div class="cx-badges"><span class="cx-tag">탈것</span>${gradeTag(x[1])}</div><h4>능력치</h4><dl class="cx-dl"><dt>이동속도</dt><dd>${esc(x[2] != null ? x[2] : '—')}</dd></dl><p>${esc(x[3] || '—')}</p>` };
+    }
+    if (tab === 'hunting') {
+      const mons = String(r[8] || '').split(' / ').filter((s) => s.trim());
+      const dl = [['순위', r[0] != null ? '#' + r[0] : null], ['지역', r[2]], ['마릿수', r[3] != null ? fmtNum(r[3]) : null], ['빽빽함', r[4]], ['레벨', r[5]], ['권장 전투력', r[6] != null ? fmtNum(r[6]) : null], ['넓이', r[7] != null ? fmtNum(r[7]) : null], ['이동', r[9]]].filter((x) => x[1] != null && x[1] !== '');
+      return {
+        title: r[1],
+        body: `<h4>사냥터 정보</h4><dl class="cx-dl">${dl.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+          <h4>몬스터 구성 (${mons.length})</h4><ul class="cx-mon-list">${mons.map((m) => `<li>${esc(m)}</li>`).join('') || '<li class="muted">없음</li>'}</ul>`
+      };
+    }
+    return null;
+  }
+
+  let cxModalFocus = null;
+  function openCodexModal(tab, i) {
+    const d = cxData[tab];
+    if (!d) return;
+    const c = codexModalContent(tab, i, d);
+    const modal = $('#codexModal');
+    if (!c || !modal) return;
+    cxModalFocus = document.activeElement;
+    $('#codexModalTitle').textContent = c.title;
+    $('#codexModalBody').innerHTML = c.body;
+    modal.hidden = false;
+    document.body.classList.add('modal-open');
+    const cb = modal.querySelector('.codex-modal-close');
+    if (cb) cb.focus();
+  }
+  function closeCodexModal() {
+    const modal = $('#codexModal');
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    const body = $('#codexModalBody'); if (body) body.innerHTML = '';
+    document.body.classList.remove('modal-open');
+    if (cxModalFocus && cxModalFocus.focus) cxModalFocus.focus();
+    cxModalFocus = null;
+  }
+
+  function initCodex() {
+    loadCodexDone();
+    const sub = $('#codexSubtabs');
+    if (sub) sub.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-codex]');
+      if (!b) return;
+      const t = CODEX_TABS.find((x) => x.id === b.dataset.codex) || CODEX_TABS[0];
+      cx.tab = t.id; cx.q = ''; cx.f1 = ''; cx.f2 = ''; cx.page = 0;
+      closeCodexModal();
+      codexShown();
+    });
+    const search = $('#codexSearch');
+    if (search) search.addEventListener('input', () => { cx.q = search.value; cx.page = 0; if (cxData[cx.tab]) renderCodexList(); });
+    const f1 = $('#codexFilter1');
+    if (f1) f1.addEventListener('change', () => { cx.f1 = f1.value; cx.page = 0; if (cxData[cx.tab]) renderCodexList(); });
+    const f2 = $('#codexFilter2');
+    if (f2) f2.addEventListener('change', () => { cx.f2 = f2.value; cx.page = 0; if (cxData[cx.tab]) renderCodexList(); });
+    const list = $('#codexList');
+    if (list) {
+      list.addEventListener('change', (e) => {
+        const cb = e.target.closest('.cx-check');
+        if (!cb) return;
+        const kind = cb.dataset.cxCheck; const key = cb.dataset.cxKey;
+        if (!cxDone[kind]) return;
+        if (cb.checked) cxDone[kind].add(key); else cxDone[kind].delete(key);
+        saveCodexDone();
+        const row = cb.closest('.cx-row'); if (row) row.classList.toggle('is-done', cb.checked);
+        updateCodexProgress(cx.tab);
+      });
+      list.addEventListener('click', (e) => {
+        if (e.target.closest('.cx-check, button, [data-copy]')) return;
+        const row = e.target.closest('[data-cx-row][data-cx-modal]');
+        if (row) openCodexModal(cx.tab, +row.dataset.cxRow);
+      });
+      list.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const row = e.target.closest('[data-cx-row][data-cx-modal]');
+        if (!row || e.target !== row) return;
+        e.preventDefault();
+        openCodexModal(cx.tab, +row.dataset.cxRow);
+      });
+    }
+    const pager = $('#codexPager');
+    if (pager) pager.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-cx-page]');
+      if (!b || b.disabled) return;
+      cx.page += +b.dataset.cxPage;
+      renderCodexList();
+    });
+    const modal = $('#codexModal');
+    if (modal) modal.addEventListener('click', (e) => { if (e.target.closest('[data-modal-close]')) closeCodexModal(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modal && !modal.hidden) closeCodexModal(); });
   }
 
   // ════════════════════ 숙제 · 초기화 · 보스 타이머 ════════════════════
@@ -1410,7 +2011,9 @@
     data['el_m_quiz'] = JSON.stringify(state.quiz.picks);
     data[K.map] = JSON.stringify({ cp: state.map.cp == null ? '' : state.map.cp, pins: state.map.pins, off: state.map.off });
     data[K.mapDone] = JSON.stringify([...state.mapDone]);
-    return { app: 'ELANCIA_M', version: 2, exportedAt: new Date().toISOString(), data };
+    data[K.codexDone] = JSON.stringify({ items: [...cxDone.items], col: [...cxDone.col], echo: [...cxDone.echo] });
+    data[K.qextDone] = JSON.stringify([...state.qextDone]);
+    return { app: 'ELANCIA_M', version: 3, exportedAt: new Date().toISOString(), data };
   }
   function exportBackup() {
     const obj = collectBackup();
@@ -1449,6 +2052,8 @@
     state.theme = store.get(K.theme, state.theme) === 'dark' ? 'dark' : 'light';
     applyTheme();
     state.questDone = new Set(store.json(K.quests, []));
+    state.qextDone = new Set(store.json(K.qextDone, []));
+    loadCodexDone();
     state.bosses = store.json(K.bosses, {}) || {};
     state.daily.store = store.json(K.daily, null);
     normalizeDaily(); saveDaily();
@@ -1458,6 +2063,8 @@
     if (!Array.isArray(state.quiz.picks) || state.quiz.picks.length !== 3) state.quiz.picks = [null, null, null];
     renderHomeServers();
     renderQuests();
+    if (qextRows) renderQext();
+    if (state.tab === 'codex') codexShown(); else updateCodexProgress(cx.tab);
     renderChecklist();
     renderBossTracker();
     renderNotifyUI();
@@ -1538,6 +2145,10 @@
     document.addEventListener('click', (e) => {
       const q = e.target.closest('[data-quick-tab]');
       if (q) {
+        if (q.dataset.quickCodex) {
+          cx.tab = q.dataset.quickCodex; cx.q = ''; cx.f1 = ''; cx.f2 = ''; cx.page = 0;
+          renderCodexSubtabs();
+        }
         switchTab(q.dataset.quickTab);
         if (q.dataset.quickAnchor) {
           const el = document.getElementById(q.dataset.quickAnchor);
@@ -1615,9 +2226,14 @@
         if (sEl) { sEl.value = q; sEl.dispatchEvent(new Event('input', { bubbles: true })); }
         toast(q ? `📜 퀘스트에서 "${q}" 검색 결과를 보여드려요` : '📜 퀘스트 검색기로 이동했어요');
       } else if (target === 'items') {
-        switchTab('tools');
-        setTimeout(() => { const el = $('#toolCompare'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
-        toast(q ? `🛡️ 아이템 비교 도구로 이동 — "${q}" 수치는 인게임 툴팁에서 확인해 직접 입력하세요` : '🛡️ 아이템 비교 도구로 이동했어요');
+        cx.tab = 'items'; cx.q = q; cx.f1 = ''; cx.f2 = ''; cx.page = 0;
+        renderCodexSubtabs();
+        switchTab('codex');
+        if (q) {
+          const s = $('#codexSearch');
+          if (s) { s.value = q; s.dispatchEvent(new Event('input', { bubbles: true })); }
+          toast(`📚 도감 → 아이템에서 "${q}" 검색 결과를 보여드려요`);
+        } else toast('📚 도감으로 이동했어요');
       } else {
         switchTab('tools');
         setTimeout(() => { const el = $('#toolFaq'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
@@ -1647,6 +2263,7 @@
     initMap();
     renderHomeCp();
     initQuests();
+    initCodex();
     initDaily();
     initTools();
     initGlobal();

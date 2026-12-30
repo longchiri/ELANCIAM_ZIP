@@ -1,5 +1,5 @@
-/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v4: 수채화 숲 히어로 · 클래식 포털 리워크 · js/notices.js 공지 모듈 포함) */
-const CACHE = 'el-v4';
+/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v5: 도감 탭 · 전체 퀘스트 619건 · 세르니카 사냥터 레벨/몬스터 보강) */
+const CACHE = 'el-v5';
 const ASSETS = [
   './', './index.html', './css/style.css',
   './js/data.js', './js/mapdata.js', './js/sim.js', './js/notices.js', './js/app.js',
@@ -22,6 +22,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
+  // data/*.json 은 첫 도감·전체 퀘스트 열람 때만 내려받아 그때 캐시에 담는다 (설치 부담 없음)
   e.respondWith(
     caches.match(req).then((hit) => {
       if (hit) return hit;
