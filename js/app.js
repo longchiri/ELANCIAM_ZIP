@@ -19,7 +19,8 @@
     theme: 'el_m_theme', quests: 'el_m_quests', daily: 'el_m_daily', bosses: 'el_m_bosses',
     server: 'el_m_server', notify: 'el_m_notify', cmp: 'el_m_cmp', quiz: 'el_m_quiz',
     map: 'el_m_map', mapDone: 'el_m_mapdone',
-    codexDone: 'el_m_codex_done', qextDone: 'el_m_qext_done', tabletSim: 'el_m_tablet_sim'
+    codexDone: 'el_m_codex_done', qextDone: 'el_m_qext_done', tabletSim: 'el_m_tablet_sim',
+    todo: 'el_m_todo_custom'
   };
 
   const WORLD_NAME = { lorancia: '로랜시아', epiloria: '에필로리아', sernica: '세르니카' };
@@ -41,10 +42,11 @@
     questDone: new Set(store.json(K.quests, [])),
     qext: { q: '', lv: 'all', page: 0 },
     qextDone: new Set(store.json(K.qextDone, [])),
-    codex: { tab: 'items', q: '', f1: '', f2: '', page: 0, guildView: 'sim' },
+    codex: { tab: 'items', q: '', f1: '', f2: '', page: 0, guildView: 'sim', lifeView: 'furniture', ratesSheet: 'prob', ratesSec: -1 },
     map: { view: 'world', cp: null, pins: [], off: [], selected: null },
     mapDone: new Set(store.json(K.mapDone, [])),
-    daily: { coreOnly: false, store: store.json(K.daily, null) },
+    todo: { items: [], edit: false },
+    daily: { coreOnly: false, store: store.json(K.daily, null), view: 'todo' },
     bosses: store.json(K.bosses, {}) || {},
     server: store.get(K.server, '') || '',
     notify: store.get(K.notify, '0') === '1',
@@ -99,6 +101,7 @@
     $$('#mainTabs .tab-btn, #bottomBar .bbtn').forEach((b) => b.classList.toggle('is-active', b.dataset.tab === tab));
     if (tab === 'map') mapShown();
     if (tab === 'codex') codexShown();
+    if (tab === 'daily') dailyShown();
     if (!opts.noScroll) window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
@@ -1063,7 +1066,9 @@
     { id: 'growth', label: '스킬·펫·탈것', file: 'data/growth.json' },
     { id: 'hunting', label: '사냥터', file: 'data/hunting.json' },
     { id: 'echo', label: '메아리돌', file: 'data/hunting.json' },
-    { id: 'guild', label: '석판·길드', file: 'data/growth.json' }
+    { id: 'guild', label: '석판·길드', file: 'data/growth.json' },
+    { id: 'life', label: '생활·꾸미기', file: 'data/lifestyle.json' },
+    { id: 'rates', label: '확률·마일스톤', file: 'data/rates.json' }
   ];
   const CODEX_PAGE = 50;
   const GRADE_CLS = { '신화': 'g-myth', '전설': 'g-leg', '영웅': 'g-epic', '희귀': 'g-rare', '고급': 'g-unc', '일반': 'g-com' };
@@ -1071,12 +1076,14 @@
     items: '이름 · 등급 · 능력치 · 입수처 검색', monsters: '이름 · 능력치 · 출현 위치 · 드롭 검색',
     recipes: '제작 아이템 · 분류 · 재료 검색', collection: '세트 · 보상 능력치 · 필요한 재료 검색',
     growth: '스킬 · 펫 · 탈것 이름 · 효과 검색', hunting: '사냥터 · 몬스터 · 지역 검색',
-    echo: '장소 · 대륙 · 종류 검색', guild: '석판 · 길드 연구 · 생활 어빌리티 검색'
+    echo: '장소 · 대륙 · 종류 검색', guild: '석판 · 길드 연구 · 생활 어빌리티 검색',
+    life: '가구 · 머리·염색 · 업적 검색', rates: '확률 · 항목 · 단계 · 섹션 검색'
   };
   const codexFiles = {};
   const cxData = {};
   const cx = state.codex;
-  const cxDone = { items: new Set(), col: new Set(), echo: new Set() };
+  const cxDone = { items: new Set(), col: new Set(), echo: new Set(), furn: new Set(), ach: new Set() };
+  const LIFE_VIEW_LABEL = { furniture: '가구', hair: '머리·염색', ach: '업적' };
 
   function gradeTag(g) { return g ? `<span class="cx-tag ${GRADE_CLS[g] || ''}">${esc(g)}</span>` : ''; }
   function low(arr) { return arr.filter((x) => x != null && x !== '').join(' ').toLowerCase(); }
@@ -1105,9 +1112,11 @@
     cxDone.items = new Set(Array.isArray(o.items) ? o.items : []);
     cxDone.col = new Set(Array.isArray(o.col) ? o.col.map(String) : []);
     cxDone.echo = new Set(Array.isArray(o.echo) ? o.echo.map(String) : []);
+    cxDone.furn = new Set(Array.isArray(o.furn) ? o.furn.map(String) : []);
+    cxDone.ach = new Set(Array.isArray(o.ach) ? o.ach.map(String) : []);
   }
   function saveCodexDone() {
-    store.set(K.codexDone, JSON.stringify({ items: [...cxDone.items], col: [...cxDone.col], echo: [...cxDone.echo] }));
+    store.set(K.codexDone, JSON.stringify({ items: [...cxDone.items], col: [...cxDone.col], echo: [...cxDone.echo], furn: [...cxDone.furn], ach: [...cxDone.ach] }));
   }
 
   function ensureCodexFile(file) {
@@ -1150,13 +1159,39 @@
       const life = json.life || { abilities: [], levels: [] };
       (life.abilities || []).forEach((ab, ai) => (life.levels[ai] || []).forEach((pair, li) => rows.push(['life', [ab, li, pair[0], pair[1]]])));
       hay = rows.map((x) => x[0] === 'slab' ? low([x[1][0], '석판 축복', x[1][3], x[1][4]]) : x[0] === 'research' ? low([x[1][0], '길드 연구']) : low([x[1][0], '생활 어빌리티 경험치']));
+    } else if (tab === 'life') {
+      const mk = (list, fn) => ({ rows: list || [], hay: (list || []).map(fn) });
+      const views = {
+        furniture: mk(json.furniture && json.furniture.rows, (r) => low([r[0], r[1], r[2], r[3]])),
+        hair: mk(json.hair && json.hair.rows, (r) => low([r[0], r[1], r[2], r[3], r[4], r[5]])),
+        ach: mk(json.ach && json.ach.rows, (r) => low([r[0], r[1], r[2], r[3], r[4]]))
+      };
+      cxData.life = { views, meta: { req: (json.req && json.req.rows) || [] } };
+      return cxData.life;
+    } else if (tab === 'rates') {
+      cxData.rates = { prob: json.prob, growth: json.growth };
+      return cxData.rates;
     }
     cxData[tab] = { rows, hay, meta };
     return cxData[tab];
   }
 
+  // 도감 탭별 현재 행 목록 (생활·꾸미기는 하위 토글에 따라 달라짐)
+  function activeCodexRows(tab) {
+    if (tab === 'life') {
+      const d = cxData.life;
+      return d ? d.views[cx.lifeView] : null;
+    }
+    return cxData[tab];
+  }
+
+  function ensureLifestyle() {
+    if (cxData.life) return Promise.resolve(cxData.life);
+    return ensureCodexFile('data/lifestyle.json').then((json) => prepareCodexTab('life', json));
+  }
+
   function codexFilterDefs(tab) {
-    const d = cxData[tab];
+    const d = activeCodexRows(tab);
     if (!d) return { f1: null, f2: null };
     const rows = d.rows;
     const uniq = (arr) => { const out = []; arr.forEach((v) => { if (v != null && v !== '' && !out.includes(v)) out.push(v); }); return out; };
@@ -1177,12 +1212,27 @@
       f2: { label: '대륙 필터', opts: [['', '전체 대륙']].concat(uniq(rows.map((r) => r[1])).map((v) => [v, v])) }
     };
     if (tab === 'guild') return { f1: { label: '구분 필터', opts: [['', '전체 구분'], ['slab', '석판 축복'], ['research', '길드 연구'], ['life', '생활 경험치']] }, f2: null };
+    if (tab === 'life') {
+      if (cx.lifeView === 'furniture') return { f1: { label: '가구 종류 필터', opts: [['', '전체 종류']].concat(uniq(rows.map((r) => r[1])).map((v) => [v, v])) }, f2: null };
+      if (cx.lifeView === 'hair') return {
+        f1: { label: '구분 필터', opts: [['', '전체 구분'], ['머리 모양', '머리 모양'], ['염색', '염색']] },
+        f2: { label: '분류 필터', opts: [['', '전체 분류'], ['여자', '여자'], ['남자', '남자']] }
+      };
+      return { f1: null, f2: null };
+    }
     return { f1: null, f2: null };
   }
 
   function updateCodexProgress(tab) {
     const el = $('#codexProgress');
     if (!el) return;
+    if (tab === 'life') {
+      const d = activeCodexRows('life');
+      if (cx.lifeView === 'furniture') { el.hidden = false; el.textContent = `완료 ${fmtNum(cxDone.furn.size)} / ${fmtNum(d ? d.rows.length : 324)}`; }
+      else if (cx.lifeView === 'ach') { el.hidden = false; el.textContent = `완료 ${fmtNum(cxDone.ach.size)} / ${fmtNum(d ? d.rows.length : 35)}`; }
+      else el.hidden = true;
+      return;
+    }
     const d = cxData[tab];
     if (tab === 'collection') { el.hidden = false; el.textContent = `완료 ${fmtNum(cxDone.col.size)} / ${fmtNum(d ? d.rows.length : 1935)}`; }
     else if (tab === 'items') { el.hidden = false; el.textContent = `보유 ${fmtNum(cxDone.items.size)} / ${fmtNum(d ? d.rows.length : 1303)}`; }
@@ -1213,6 +1263,11 @@
   function codexMatch(tab, r, i, q, d) {
     if (q && d.hay[i].indexOf(q) < 0) return false;
     const f1 = cx.f1, f2 = cx.f2;
+    if (tab === 'life') {
+      if (cx.lifeView === 'furniture') return !f1 || r[1] === f1;
+      if (cx.lifeView === 'hair') return (!f1 || r[0] === f1) && (!f2 || r[1] === f2);
+      return true;
+    }
     if (tab === 'items') return (!f1 || r[1] === f1) && (!f2 || r[2] === f2);
     if (tab === 'monsters') return !f1 || r[2] === f1;
     if (tab === 'recipes') return !f1 || r[1] === f1;
@@ -1302,6 +1357,30 @@
         <button type="button" class="btn small ghost" data-copy="${r[4]}, ${r[5]}">좌표 복사</button>
       </div>`;
     }
+    if (tab === 'life') {
+      if (cx.lifeView === 'furniture') {
+        const done = cxDone.furn.has(r[0]);
+        return `<div class="cx-row${done ? ' is-done' : ''}" data-cx-row="${i}">
+          <input type="checkbox" class="cx-check" data-cx-check="furn" data-cx-key="${esc(r[0])}" ${done ? 'checked' : ''} aria-label="${esc(r[0])} 보유 체크">
+          <span class="cx-tag">${esc(r[1] || '가구')}</span>
+          <span class="cx-main"><b class="cx-name">${esc(r[0])}</b><small>되팔기 ${r[3] != null ? fmtNum(r[3]) + ' G' : '—'}</small></span>
+          <span class="cx-side">${r[2] != null ? fmtNum(r[2]) + ' G' : ''}</span>
+        </div>`;
+      }
+      if (cx.lifeView === 'hair') {
+        return `<div class="cx-row" data-cx-row="${i}">
+          <span class="cx-tag">${esc(r[0] || '머리')}</span>${r[1] ? `<span class="cx-tag">${esc(r[1])}</span>` : ''}
+          <span class="cx-main"><b class="cx-name">${esc(r[2])}</b><small>${esc([r[4], r[5]].filter(Boolean).join(' · '))}</small></span>
+          <span class="cx-side">${esc(r[3] || '')}</span>
+        </div>`;
+      }
+      const done = cxDone.ach.has(r[0]);
+      return `<div class="cx-row${done ? ' is-done' : ''}" data-cx-row="${i}">
+        <input type="checkbox" class="cx-check" data-cx-check="ach" data-cx-key="${esc(r[0])}" ${done ? 'checked' : ''} aria-label="${esc(r[0])} 완료 체크">
+        <span class="cx-tag">${esc(r[1] || '업적')}</span>
+        <span class="cx-main"><b class="cx-name">${esc(r[0])}</b><small>${esc(r[2] || '')}</small>${r[3] ? `<small>목표: ${esc(r[3])}</small>` : ''}${r[4] ? `<small>보상: ${esc(r[4])}</small>` : ''}</span>
+      </div>`;
+    }
     if (tab === 'guild') {
       const g = r[0], x = r[1];
       if (g === 'slab') return `<div class="cx-row" data-cx-row="${i}">
@@ -1329,7 +1408,7 @@
 
   function renderCodexList() {
     const tab = cx.tab;
-    const d = cxData[tab];
+    const d = activeCodexRows(tab);
     if (!d) return;
     const q = cx.q.trim().toLowerCase();
     const idxs = [];
@@ -1356,6 +1435,125 @@
       } else box.innerHTML = '';
     }
     renderGuildView();
+  }
+
+  // ── el-v9: 확률·마일스톤 (확률표 · 성장·생활 표 — 섹션별 표) ─────────────
+  function ratesShortTitle(t) { return String(t == null ? '' : t).replace(/^\[[^\]]+\]\s*/, ''); }
+  function ratesSheetData() {
+    const r = cxData.rates; if (!r) return null;
+    return cx.ratesSheet === 'growth' ? r.growth : r.prob;
+  }
+  function ratesCellClass(v) {
+    const s = String(v == null ? '' : v).trim();
+    if (!s || s === '-') return 'rt-dash';
+    if (/^[+\-]?[0-9][0-9,.]*\s*(%|%p|G)?$/.test(s)) return 'rt-num';
+    return '';
+  }
+  function syncRatesSelect(d) {
+    const sel = $('#ratesSection'); if (!sel) return;
+    const secs = d.sections || [];
+    if (cx.ratesSec >= secs.length || cx.ratesSec < -1) cx.ratesSec = -1;
+    let html = `<option value="-1">전체 섹션 (${fmtNum(secs.length)}개)</option>`;
+    const cats = [];
+    secs.forEach((s) => { const c = s.cat || '기타'; if (!cats.includes(c)) cats.push(c); });
+    cats.forEach((c) => {
+      html += `<optgroup label="${esc(c)}">`;
+      secs.forEach((s, i) => { if ((s.cat || '기타') === c) html += `<option value="${i}">${esc(ratesShortTitle(s.t))}</option>`; });
+      html += '</optgroup>';
+    });
+    sel.innerHTML = html;
+    sel.value = String(cx.ratesSec);
+  }
+  function renderRatesView() {
+    const d = ratesSheetData(); if (!d) return;
+    syncRatesSelect(d);
+    const secs = d.sections || [];
+    const pool = cx.ratesSec === -1 ? secs.map((_, i) => i) : [cx.ratesSec];
+    const q = cx.q.trim().toLowerCase();
+    const entries = [];
+    pool.forEach((si) => {
+      const s = secs[si]; if (!s) return;
+      const titleHit = q && String(s.t).toLowerCase().indexOf(q) >= 0;
+      const headText = (s.h || []).join(' ').toLowerCase();
+      for (let ri = 0; ri < s.r.length; ri++) {
+        if (q && !titleHit) {
+          const rowText = (s.r[ri].join(' ') + ' ' + headText).toLowerCase();
+          if (rowText.indexOf(q) < 0) continue;
+        }
+        entries.push([si, ri]);
+      }
+    });
+    const total = entries.length;
+    const pages = Math.max(1, Math.ceil(total / CODEX_PAGE));
+    if (cx.page >= pages) cx.page = pages - 1;
+    if (cx.page < 0) cx.page = 0;
+    const slice = entries.slice(cx.page * CODEX_PAGE, (cx.page + 1) * CODEX_PAGE);
+    const box = $('#codexRates');
+    if (box) {
+      if (!total) {
+        box.innerHTML = '<div class="rt-empty">조건에 맞는 표 항목이 없어요. 검색어나 섹션을 바꿔 보세요.</div>';
+      } else {
+        const groups = [];
+        slice.forEach(([si, ri]) => {
+          const last = groups[groups.length - 1];
+          if (last && last.si === si) last.rows.push(ri); else groups.push({ si, rows: [ri] });
+        });
+        box.innerHTML = groups.map((g) => {
+          const s = secs[g.si];
+          const cols = Math.max((s.h || []).length, ...g.rows.map((ri) => (s.r[ri] || []).length));
+          const head = [];
+          for (let j = 0; j < cols; j++) head.push(s.h && s.h[j] != null ? String(s.h[j]) : '');
+          const body = g.rows.map((ri) => {
+            const row = s.r[ri] || [];
+            const tds = [];
+            for (let j = 0; j < cols; j++) {
+              const v = row[j] == null ? '' : row[j];
+              const cls = ratesCellClass(v);
+              tds.push(`<td${cls ? ` class="${cls}"` : ''}>${esc(v)}</td>`);
+            }
+            return `<tr>${tds.join('')}</tr>`;
+          }).join('');
+          return `<div class="rt-group" data-rt-sec="${g.si}">
+            <div class="rt-title">${esc(s.t)}</div>
+            <div class="table-scroll"><table class="rt-table"><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>
+          </div>`;
+        }).join('');
+      }
+    }
+    const cnt = $('#codexCount');
+    if (cnt) cnt.textContent = total ? `총 ${fmtNum(total)}건 · ${cx.page + 1} / ${pages} 페이지` : '검색 결과 0건';
+    renderPager($('#codexPager'), cx.page, pages, 'data-cx-page');
+    const pg = $('#codexProgress'); if (pg) pg.hidden = true;
+  }
+
+  function syncCodexChrome() {
+    const panel = $('#tab-codex'); if (!panel) return;
+    const isLife = cx.tab === 'life', isRates = cx.tab === 'rates';
+    panel.classList.toggle('is-rates', isRates);
+    const lb = $('#lifeViewBar');
+    if (lb) {
+      lb.hidden = !isLife;
+      lb.querySelectorAll('[data-life-view]').forEach((b) => { const on = b.dataset.lifeView === cx.lifeView; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    }
+    const rb = $('#ratesViewBar');
+    if (rb) {
+      rb.hidden = !isRates;
+      rb.querySelectorAll('[data-rates-sheet]').forEach((b) => { const on = b.dataset.ratesSheet === cx.ratesSheet; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    }
+    const rs = $('#codexRates'); if (rs) rs.hidden = !isRates;
+    const sel = $('#ratesSection'); if (sel) sel.hidden = !isRates;
+  }
+
+  function renderCodexActive() {
+    if (cx.tab === 'rates') { if (cxData.rates) renderRatesView(); }
+    else if (cxData[cx.tab]) renderCodexList();
+  }
+
+  function renderCodexMain(tab) {
+    syncCodexChrome();
+    if (tab === 'rates') renderRatesView();
+    else { renderCodexList(); updateCodexProgress(tab); }
+    renderCodexExtra(tab);
   }
 
   // ════════════════════ 석판 축복 시뮬레이터 (도감 → 석판·길드) ════════════════════
@@ -1834,7 +2032,10 @@
     const ex = $('#codexExtra'); if (ex) ex.innerHTML = '';
     const gb = $('#guildViewBar'); if (gb) gb.hidden = true;
     const gs = $('#guildSim'); if (gs) gs.hidden = true;
-    const panel = $('#tab-codex'); if (panel) panel.classList.remove('is-guild-sim');
+    const lb = $('#lifeViewBar'); if (lb) lb.hidden = true;
+    const rb = $('#ratesViewBar'); if (rb) rb.hidden = true;
+    const rs = $('#codexRates'); if (rs) { rs.hidden = true; rs.innerHTML = ''; }
+    const panel = $('#tab-codex'); if (panel) { panel.classList.remove('is-guild-sim'); panel.classList.remove('is-rates'); }
   }
 
   function codexShown() {
@@ -1847,7 +2048,7 @@
       showCodexLoading(t);
       ensureCodexFile(t.file).then((json) => {
         CODEX_TABS.filter((x) => x.file === t.file).forEach((x) => prepareCodexTab(x.id, json));
-        if (state.tab === 'codex' && cx.tab === t.id) { codexToolbarInit(); renderCodexList(); renderCodexExtra(t.id); }
+        if (state.tab === 'codex' && cx.tab === t.id) { codexToolbarInit(); renderCodexMain(t.id); }
       }).catch(() => {
         if (state.tab === 'codex' && cx.tab === t.id) {
           const list = $('#codexList');
@@ -1858,14 +2059,15 @@
       return;
     }
     codexToolbarInit();
-    renderCodexList();
-    renderCodexExtra(t.id);
+    renderCodexMain(t.id);
   }
 
   function openCodex(tab, q) {
     const t = CODEX_TABS.find((x) => x.id === tab) || CODEX_TABS[0];
     cx.tab = t.id; cx.q = q != null ? String(q) : ''; cx.f1 = ''; cx.f2 = ''; cx.page = 0;
     if (t.id === 'guild') cx.guildView = 'sim';
+    if (t.id === 'life') cx.lifeView = 'furniture';
+    if (t.id === 'rates') { cx.ratesSheet = 'prob'; cx.ratesSec = -1; }
     closeCodexModal();
     renderCodexSubtabs();
     codexShown();
@@ -1980,6 +2182,8 @@
       const t = CODEX_TABS.find((x) => x.id === b.dataset.codex) || CODEX_TABS[0];
       cx.tab = t.id; cx.q = ''; cx.f1 = ''; cx.f2 = ''; cx.page = 0;
       if (t.id === 'guild') cx.guildView = 'sim';
+      if (t.id === 'life') cx.lifeView = 'furniture';
+      if (t.id === 'rates') { cx.ratesSheet = 'prob'; cx.ratesSec = -1; }
       closeCodexModal();
       codexShown();
     });
@@ -1990,13 +2194,41 @@
       cx.guildView = b.dataset.guildView === 'table' ? 'table' : 'sim';
       renderGuildView();
     });
+    const lbar = $('#lifeViewBar');
+    if (lbar) lbar.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-life-view]');
+      if (!b) return;
+      const v = b.dataset.lifeView;
+      cx.lifeView = (v === 'hair' || v === 'ach') ? v : 'furniture';
+      cx.q = ''; cx.f1 = ''; cx.f2 = ''; cx.page = 0;
+      const search = $('#codexSearch'); if (search) search.value = '';
+      if (cxData.life) { codexToolbarInit(); renderCodexMain('life'); }
+      else { syncCodexChrome(); codexShown(); }
+    });
+    const rbar = $('#ratesViewBar');
+    if (rbar) rbar.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-rates-sheet]');
+      if (!b) return;
+      cx.ratesSheet = b.dataset.ratesSheet === 'growth' ? 'growth' : 'prob';
+      cx.ratesSec = -1; cx.q = ''; cx.page = 0;
+      const search = $('#codexSearch'); if (search) search.value = '';
+      if (cxData.rates) { codexToolbarInit(); renderCodexMain('rates'); }
+      else { syncCodexChrome(); codexShown(); }
+    });
+    const rsel = $('#ratesSection');
+    if (rsel) rsel.addEventListener('change', () => {
+      cx.ratesSec = parseInt(rsel.value, 10);
+      if (!Number.isFinite(cx.ratesSec)) cx.ratesSec = -1;
+      cx.page = 0;
+      if (cx.tab === 'rates' && cxData.rates) renderRatesView();
+    });
     initTabletSim();
     const search = $('#codexSearch');
-    if (search) search.addEventListener('input', () => { cx.q = search.value; cx.page = 0; if (cxData[cx.tab]) renderCodexList(); });
+    if (search) search.addEventListener('input', () => { cx.q = search.value; cx.page = 0; renderCodexActive(); });
     const f1 = $('#codexFilter1');
-    if (f1) f1.addEventListener('change', () => { cx.f1 = f1.value; cx.page = 0; if (cxData[cx.tab]) renderCodexList(); });
+    if (f1) f1.addEventListener('change', () => { cx.f1 = f1.value; cx.page = 0; renderCodexActive(); });
     const f2 = $('#codexFilter2');
-    if (f2) f2.addEventListener('change', () => { cx.f2 = f2.value; cx.page = 0; if (cxData[cx.tab]) renderCodexList(); });
+    if (f2) f2.addEventListener('change', () => { cx.f2 = f2.value; cx.page = 0; renderCodexActive(); });
     const list = $('#codexList');
     if (list) {
       list.addEventListener('change', (e) => {
@@ -2027,7 +2259,7 @@
       const b = e.target.closest('[data-cx-page]');
       if (!b || b.disabled) return;
       cx.page += +b.dataset.cxPage;
-      renderCodexList();
+      renderCodexActive();
     });
     const modal = $('#codexModal');
     if (modal) modal.addEventListener('click', (e) => { if (e.target.closest('[data-modal-close]')) closeCodexModal(); });
@@ -2087,6 +2319,169 @@
     return st;
   }
   function saveDaily() { store.set(K.daily, JSON.stringify(state.daily.store)); }
+
+  // ════════════════════ 내 투두 리스트 (el-v9 · 하루 숙제 기본 화면) ════════════════════
+  const TODO_PERIOD = {
+    daily: { label: '매일', cls: 'p-daily' },
+    weekly: { label: '매주', cls: 'p-weekly' },
+    once: { label: '1회', cls: 'p-once' }
+  };
+  // 첫 방문 1회만 시드되는 기본 6종 (일일 의뢰 5종 + 의뢰판 3회)
+  const TODO_STARTER = [
+    { name: '게임 접속', period: 'daily', src: 'req:0' },
+    { name: '몬스터 처치', period: 'daily', src: 'req:1' },
+    { name: '광물 채집', period: 'daily', src: 'req:2' },
+    { name: '낚시', period: 'daily', src: 'req:3' },
+    { name: '길드 연구 기부', period: 'daily', src: 'req:4' },
+    { name: '일일 의뢰판 3회 (무료 갱신 2회)', period: 'daily', src: 'chk:d_request' }
+  ];
+  const DAILY_VIEWS = { todo: 'dailyPaneTodo', boss: 'dailyPaneBoss', all: 'dailyPaneAll' };
+  let lastPeriodSig = '';
+
+  function todoPeriod(period) { return period === 'weekly' || period === 'once' ? period : 'daily'; }
+  function todoPeriodKey(period) {
+    period = todoPeriod(period);
+    if (period === 'once') return 'once';
+    const keys = periodKeys();
+    return period === 'weekly' ? keys.w : keys.d05; // 매일 05:00 KST · 매주 월 05:00 KST
+  }
+  function todoSerial() {
+    return { v: 1, items: state.todo.items.map((x) => ({ id: x.id, name: x.name, period: x.period, src: x.src, done: !!x.done, k: x.k })) };
+  }
+  function saveTodo() { store.set(K.todo, JSON.stringify(todoSerial())); }
+  function loadTodo() {
+    const raw = store.json(K.todo, null);
+    if (raw && Array.isArray(raw.items)) {
+      state.todo.items = raw.items.filter((x) => x && x.name).map((x, i) => {
+        const period = todoPeriod(x.period);
+        return {
+          id: String(x.id || ('t' + i + '_' + Date.now().toString(36))),
+          name: String(x.name), period,
+          src: x.src ? String(x.src) : null,
+          done: !!x.done,
+          k: String(x.k || todoPeriodKey(period))
+        };
+      });
+    } else {
+      // 첫 방문에만 기본 6종 시드 (이후 사용자가 다 지워도 다시 시드하지 않음)
+      state.todo.items = TODO_STARTER.map((s, i) => ({ id: 's' + (i + 1), name: s.name, period: s.period, src: s.src || null, done: false, k: todoPeriodKey(s.period) }));
+      saveTodo();
+    }
+  }
+  // 자동 초기화: 매일 05:00 / 매주 월 05:00 KST 가 지나면 done 해제, 1회는 그대로
+  function normalizeTodo() {
+    let changed = false;
+    state.todo.items.forEach((it) => {
+      const exp = todoPeriodKey(it.period);
+      if (it.k !== exp) { if (it.done) it.done = false; it.k = exp; changed = true; }
+    });
+    if (changed) saveTodo();
+    return changed;
+  }
+  function todoProgress() {
+    const items = state.todo.items || [];
+    return { done: items.filter((x) => x.done).length, total: items.length };
+  }
+  function refreshHomeTodo() {
+    const el = $('#homeTodoCount'); if (!el) return;
+    const p = todoProgress();
+    el.textContent = `${p.done} / ${p.total}`;
+    const w = $('#homeTodoWidget');
+    if (w) w.setAttribute('aria-label', `오늘 투두 ${p.done} / ${p.total} — 하루 숙제 열기`);
+  }
+  function todoFind(id) { return state.todo.items.find((x) => x.id === id) || null; }
+  function todoAddItem(name, period, src) {
+    period = todoPeriod(period);
+    if (src) { if (state.todo.items.some((x) => x.src === src)) return false; }
+    else if (state.todo.items.some((x) => x.name === name && x.period === period)) return false;
+    state.todo.items.push({ id: 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, period, src: src || null, done: false, k: todoPeriodKey(period) });
+    saveTodo();
+    return true;
+  }
+  function todoPickName(reqRow) {
+    const kind = reqRow[0] || ''; const name = reqRow[1] || '';
+    return kind === '의뢰판 목표 수량' ? name + ' (의뢰판 목표)' : name;
+  }
+  function renderTodo() {
+    normalizeTodo();
+    const p = todoProgress();
+    const pt = $('#todoProgressText'); if (pt) pt.textContent = `오늘 완료 ${p.done} / ${p.total}`;
+    const fill = $('#todoBarFill');
+    if (fill) fill.style.width = (p.total ? Math.round((p.done / p.total) * 100) : 0) + '%';
+    const ed = $('#todoEditToggle');
+    if (ed) { ed.setAttribute('aria-pressed', String(state.todo.edit)); ed.classList.toggle('is-on', state.todo.edit); }
+    const list = $('#todoList');
+    if (list) {
+      const edit = state.todo.edit;
+      list.innerHTML = state.todo.items.length ? state.todo.items.map((it, idx) => {
+        const per = TODO_PERIOD[it.period] || TODO_PERIOD.daily;
+        return `<div class="todo-row${it.done ? ' done' : ''}" data-todo-id="${esc(it.id)}" data-todo-period="${it.period}">
+          <input type="checkbox" class="todo-check" data-todo-check="${esc(it.id)}" ${it.done ? 'checked' : ''} aria-label="${esc(it.name)} 완료 체크">
+          <span class="todo-tag ${per.cls}">${per.label}</span>
+          <span class="todo-name">${esc(it.name)}</span>
+          ${edit ? `<span class="todo-actions">
+            <button type="button" class="todo-mini" data-todo-up="${esc(it.id)}" aria-label="${esc(it.name)} 위로 이동" ${idx === 0 ? 'disabled' : ''}>↑</button>
+            <button type="button" class="todo-mini" data-todo-down="${esc(it.id)}" aria-label="${esc(it.name)} 아래로 이동" ${idx === state.todo.items.length - 1 ? 'disabled' : ''}>↓</button>
+            <button type="button" class="todo-mini danger" data-todo-del="${esc(it.id)}" aria-label="${esc(it.name)} 삭제">✕</button>
+          </span>` : ''}
+        </div>`;
+      }).join('') : '<div class="todo-empty">아직 담긴 투두가 없어요. 아래에서 <b>+ 직접 추가</b>하거나 <b>전체 목록에서 담기 / 편집</b>으로 일일 의뢰 · 하루 숙제 항목을 담아 보세요.</div>';
+    }
+    refreshHomeTodo();
+    renderTodoPicker();
+  }
+  function renderTodoPicker() {
+    const box = $('#todoPicker'); if (!box) return;
+    if (!state.todo.edit) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+    if (!cxData.life) {
+      box.innerHTML = '<div class="todo-pick-empty">일일 의뢰 목록을 불러오는 중…</div>';
+      ensureLifestyle().then(() => { if (state.todo.edit) renderTodoPicker(); }).catch(() => {
+        if (state.todo.edit) box.innerHTML = '<div class="todo-pick-empty">일일 의뢰 목록을 불러오지 못했어요. 잠시 후 다시 열어 주세요.</div>';
+      });
+      return;
+    }
+    const picked = new Set(state.todo.items.map((x) => x.src).filter(Boolean));
+    const reqs = (cxData.life.meta && cxData.life.meta.req) || [];
+    const reqRows = reqs.map((r, i) => {
+      const src = 'req:' + i; const on = picked.has(src); const name = todoPickName(r);
+      return `<div class="todo-pick-row${on ? ' is-on' : ''}">
+        <span class="todo-pick-kind">${esc(r[0] || '의뢰')}</span>
+        <span class="todo-pick-main"><b>${esc(name)}</b><small>${esc(r[2] || '')}${r[3] ? ' · 보상 ' + esc(r[3]) : ''}</small></span>
+        <button type="button" class="btn small ${on ? 'ghost' : 'primary'}" data-todo-pick="${src}" data-todo-period="daily" data-todo-name="${esc(name)}">${on ? '− 빼기' : '+ 담기'}</button>
+      </div>`;
+    }).join('');
+    const allOn = reqs.length > 0 && reqs.every((_, i) => picked.has('req:' + i));
+    const chkRows = D.CHECKLIST.map((it) => {
+      const src = 'chk:' + it.id; const on = picked.has(src);
+      const period = it.period === 'w' ? 'weekly' : 'daily';
+      return `<div class="todo-pick-row${on ? ' is-on' : ''}">
+        <span class="todo-pick-kind">${period === 'weekly' ? '매주' : '매일'}</span>
+        <span class="todo-pick-main"><b>${esc(it.label)}</b><small>${esc(it.tip || '')}</small></span>
+        <button type="button" class="btn small ${on ? 'ghost' : 'primary'}" data-todo-pick="${src}" data-todo-period="${period}" data-todo-name="${esc(it.label)}">${on ? '− 빼기' : '+ 담기'}</button>
+      </div>`;
+    }).join('');
+    box.innerHTML = `<div class="todo-picker-sec">
+        <div class="todo-picker-head"><b>일일 의뢰 <small>${fmtNum(reqs.length)}종</small></b><button type="button" class="btn small primary" id="todoAddAllReq" ${allOn ? 'disabled' : ''}>일일 의뢰 8종 전부 담기</button></div>
+        ${reqRows}
+      </div>
+      <div class="todo-picker-sec">
+        <div class="todo-picker-head"><b>하루 숙제 체크리스트 <small>${fmtNum(D.CHECKLIST.length)}종</small></b></div>
+        ${chkRows}
+      </div>`;
+  }
+  function setDailyView(view) {
+    if (!DAILY_VIEWS[view]) view = 'todo';
+    state.daily.view = view;
+    $$('#dailySubtabs .daily-subtab').forEach((b) => { const on = b.dataset.dview === view; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    Object.keys(DAILY_VIEWS).forEach((k) => { const p = document.getElementById(DAILY_VIEWS[k]); if (p) p.hidden = k !== view; });
+    if (view === 'all') renderChecklist();
+    if (view === 'boss') renderBossTracker();
+  }
+  function dailyShown() {
+    renderTodo();
+    renderChecklist();
+  }
 
   function renderResetCards() {
     $('#resetGrid').innerHTML = `
@@ -2194,8 +2589,101 @@
   function initDaily() {
     normalizeDaily(); saveDaily();
     renderResetCards();
+    loadTodo(); normalizeTodo();
     renderChecklist();
     renderBossTracker();
+    // ── el-v9: 하루 숙제 보기 토글 (내 투두 | 보스 타이머 | 전체 숙제) ──
+    const dsub = $('#dailySubtabs');
+    if (dsub) dsub.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-dview]');
+      if (!b) return;
+      setDailyView(b.dataset.dview);
+    });
+    setDailyView(state.daily.view || 'todo');
+    // ── el-v9: 내 투두 리스트 ──
+    renderTodo();
+    const addForm = $('#todoAddForm');
+    if (addForm) addForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = $('#todoAddName'); const sel = $('#todoAddPeriod');
+      const name = inp ? inp.value.trim().replace(/\s+/g, ' ') : '';
+      if (!name) { toast('할 일 이름을 적어 주세요'); if (inp) inp.focus(); return; }
+      const period = todoPeriod(sel ? sel.value : 'daily');
+      if (!todoAddItem(name, period, null)) { toast('이미 같은 할 일이 있어요'); return; }
+      if (inp) inp.value = '';
+      renderTodo();
+      toast(`☑ "${name}" 추가 — ${TODO_PERIOD[period].label}`);
+    });
+    const edt = $('#todoEditToggle');
+    if (edt) edt.addEventListener('click', () => { state.todo.edit = !state.todo.edit; renderTodo(); });
+    const clr = $('#todoClearAll');
+    if (clr) clr.addEventListener('click', () => {
+      normalizeTodo();
+      let any = false;
+      state.todo.items.forEach((it) => { if (it.done) any = true; it.done = false; it.k = todoPeriodKey(it.period); });
+      saveTodo(); renderTodo();
+      toast(any ? '🧹 오늘 투두 체크를 모두 비웠어요' : '해제할 체크가 없어요');
+    });
+    const tlist = $('#todoList');
+    if (tlist) {
+      tlist.addEventListener('change', (e) => {
+        const cb = e.target.closest('[data-todo-check]');
+        if (!cb) return;
+        const it = todoFind(cb.dataset.todoCheck); if (!it) return;
+        it.done = cb.checked;
+        it.k = todoPeriodKey(it.period);
+        saveTodo(); renderTodo();
+      });
+      tlist.addEventListener('click', (e) => {
+        const up = e.target.closest('[data-todo-up]');
+        const dn = e.target.closest('[data-todo-down]');
+        const del = e.target.closest('[data-todo-del]');
+        const items = state.todo.items;
+        if (up || dn) {
+          const id = up ? up.dataset.todoUp : dn.dataset.todoDown;
+          const i = items.findIndex((x) => x.id === id); if (i < 0) return;
+          const j = up ? i - 1 : i + 1;
+          if (j < 0 || j >= items.length) return;
+          const tmp = items[i]; items[i] = items[j]; items[j] = tmp;
+          saveTodo(); renderTodo();
+          return;
+        }
+        if (del) {
+          const it = todoFind(del.dataset.todoDel); if (!it) return;
+          state.todo.items = items.filter((x) => x.id !== it.id);
+          saveTodo(); renderTodo();
+          toast(`🗑 "${it.name}" 삭제했어요`);
+        }
+      });
+    }
+    const tpick = $('#todoPicker');
+    if (tpick) tpick.addEventListener('click', (e) => {
+      if (e.target.closest('#todoAddAllReq')) {
+        ensureLifestyle().then(() => {
+          const reqs = (cxData.life && cxData.life.meta && cxData.life.meta.req) || [];
+          reqs.forEach((r, i) => { if (!state.todo.items.some((x) => x.src === 'req:' + i)) todoAddItem(todoPickName(r), 'daily', 'req:' + i); });
+          const have = reqs.filter((_, i) => state.todo.items.some((x) => x.src === 'req:' + i)).length;
+          renderTodo();
+          toast(`일일 의뢰 ${have}종을 내 투두에 담았어요`);
+        }).catch(() => toast('일일 의뢰 목록을 불러오지 못했어요'));
+        return;
+      }
+      const btn = e.target.closest('[data-todo-pick]');
+      if (!btn) return;
+      const src = btn.dataset.todoPick;
+      const name = btn.dataset.todoName || '';
+      const period = btn.dataset.todoPeriod || 'daily';
+      if (state.todo.items.some((x) => x.src === src)) {
+        state.todo.items = state.todo.items.filter((x) => x.src !== src);
+        saveTodo(); renderTodo();
+        toast(`뺐어요 — "${name}"`);
+      } else if (todoAddItem(name, period, src)) {
+        renderTodo();
+        toast(`☑ "${name}" 담았어요`);
+      } else {
+        toast('이미 담긴 할 일이에요');
+      }
+    });
     $('#coreOnly').addEventListener('change', (e) => { state.daily.coreOnly = e.target.checked; renderChecklist(); });
     $('#dailyResetToday').addEventListener('click', () => {
       const keys = periodKeys();
@@ -2292,6 +2780,8 @@
       normalizeDaily(); saveDaily();
       if (state.tab === 'daily') renderChecklist();
     }
+    // 내 투두 자동 초기화 (매일 05:00 / 매주 월 05:00 KST) — 바뀔 때만 다시 그린다
+    if (normalizeTodo()) renderTodo();
 
     // 보스 타이머 카운트다운 (고정 시간표 우선 · 없으면 처치 기록 기준)
     D.BOSSES.forEach((b) => {
@@ -2502,7 +2992,7 @@
   // 백업
   function collectBackup() {
     const data = {};
-    ['el_m_theme', 'el_m_quests', 'el_m_daily', 'el_m_bosses', 'el_m_server', 'el_m_notify', 'el_m_cmp', 'el_m_sim', 'el_m_sim_slots', 'el_m_tablet_sim'].forEach((k) => {
+    ['el_m_theme', 'el_m_quests', 'el_m_daily', 'el_m_bosses', 'el_m_server', 'el_m_notify', 'el_m_cmp', 'el_m_sim', 'el_m_sim_slots', 'el_m_tablet_sim', 'el_m_todo_custom'].forEach((k) => {
       try { const v = localStorage.getItem(k); if (v !== null) data[k] = v; } catch (e) {}
     });
     try {
@@ -2519,9 +3009,10 @@
     data['el_m_quiz'] = JSON.stringify(state.quiz.picks);
     data[K.map] = JSON.stringify({ cp: state.map.cp == null ? '' : state.map.cp, pins: state.map.pins, off: state.map.off });
     data[K.mapDone] = JSON.stringify([...state.mapDone]);
-    data[K.codexDone] = JSON.stringify({ items: [...cxDone.items], col: [...cxDone.col], echo: [...cxDone.echo] });
+    data[K.codexDone] = JSON.stringify({ items: [...cxDone.items], col: [...cxDone.col], echo: [...cxDone.echo], furn: [...cxDone.furn], ach: [...cxDone.ach] });
     data[K.qextDone] = JSON.stringify([...state.qextDone]);
-    return { app: 'ELANCIA_M', version: 3, exportedAt: new Date().toISOString(), data };
+    data[K.todo] = JSON.stringify(todoSerial());
+    return { app: 'ELANCIA_M', version: 4, exportedAt: new Date().toISOString(), data };
   }
   function exportBackup() {
     const obj = collectBackup();
@@ -2566,6 +3057,8 @@
     state.bosses = store.json(K.bosses, {}) || {};
     state.daily.store = store.json(K.daily, null);
     normalizeDaily(); saveDaily();
+    loadTodo(); normalizeTodo();
+    renderTodo();
     state.server = store.get(K.server, '') || '';
     state.notify = store.get(K.notify, '0') === '1';
     state.quiz.picks = store.json(K.quiz, [null, null, null]);

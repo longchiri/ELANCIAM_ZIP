@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ELANCIA_M — 일랜시아 모바일 비공식 팬 포털 · v1.2.6 세르니카</title>
-<meta name="description" content="일랜시아 모바일 v1.2.6 비공식 팬 가이드. 3대륙 실제 지도, 아이템·몬스터·제작법·수집 내실 도감, 전체 퀘스트 619건, 직업 숙련 시뮬레이터, 하루 숙제·보스 타이머, 소야 계산기, 쿠폰과 서버 안내.">
+<meta name="description" content="일랜시아 모바일 v1.2.6 비공식 팬 가이드. 3대륙 실제 지도, 아이템·몬스터·제작법·수집 내실·가구·확률표 도감, 전체 퀘스트 619건, 직업 숙련 시뮬레이터, 내 투두 리스트·보스 타이머, 소야 계산기, 쿠폰과 서버 안내.">
 <meta name="theme-color" content="#1d1f18">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%232d5816'/%3E%3Crect x='5' y='5' width='54' height='54' rx='7' fill='none' stroke='%23ffd35c' stroke-width='3'/%3E%3Cpath d='M14 46V27l9 6V22l9 9V15l10 15V24l8 8v14z' fill='%23c8e66e'/%3E%3Crect x='14' y='46' width='36' height='4' fill='%23ffd35c'/%3E%3C/svg%3E">
@@ -50,7 +50,12 @@
         <div id="homeHero" class="home-hero"></div>
         <div class="portal-grid">
           <!-- 왼쪽 레일 -->
-          <aside class="rail rail-left" aria-label="내 캐릭터 설정 · 보스 시간표 · 바로가기 배너">
+          <aside class="rail rail-left" aria-label="내 캐릭터 설정 · 오늘 투두 · 보스 시간표 · 바로가기 배너">
+            <button type="button" class="todo-widget" id="homeTodoWidget" data-quick-tab="daily" aria-label="오늘 내 투두 리스트 열기 — 하루 숙제">
+              <span class="tw-ico" aria-hidden="true">✓</span>
+              <span class="tw-main"><b>오늘 투두</b><small>내 투두 리스트 보기</small></span>
+              <span class="tw-count" id="homeTodoCount">0 / 0</span>
+            </button>
             <section class="paper-card" id="loginCard" aria-labelledby="loginCardTitle">
               <div class="paper-head">
                 <h3 id="loginCardTitle">내 서버 · 내 투력</h3>
@@ -305,10 +310,21 @@
           <button type="button" class="codex-subtab" data-codex="hunting" role="tab" aria-selected="false">사냥터</button>
           <button type="button" class="codex-subtab" data-codex="echo" role="tab" aria-selected="false">메아리돌</button>
           <button type="button" class="codex-subtab" data-codex="guild" role="tab" aria-selected="false">석판·길드</button>
+          <button type="button" class="codex-subtab" data-codex="life" role="tab" aria-selected="false">생활·꾸미기</button>
+          <button type="button" class="codex-subtab" data-codex="rates" role="tab" aria-selected="false">확률·마일스톤</button>
         </div>
         <div class="guild-viewbar" id="guildViewBar" role="tablist" aria-label="석판·길드 보기" hidden>
           <button type="button" class="guild-viewbtn is-active" data-guild-view="sim" role="tab" aria-selected="true">석판 축복 시뮬레이터</button>
           <button type="button" class="guild-viewbtn" data-guild-view="table" role="tab" aria-selected="false">전체 단계표 · 길드 연구 · 생활</button>
+        </div>
+        <div class="guild-viewbar life-viewbar" id="lifeViewBar" role="tablist" aria-label="생활·꾸미기 보기" hidden>
+          <button type="button" class="guild-viewbtn is-active" data-life-view="furniture" role="tab" aria-selected="true">가구 <small>324</small></button>
+          <button type="button" class="guild-viewbtn" data-life-view="hair" role="tab" aria-selected="false">머리·염색 <small>113</small></button>
+          <button type="button" class="guild-viewbtn" data-life-view="ach" role="tab" aria-selected="false">업적 <small>35</small></button>
+        </div>
+        <div class="guild-viewbar rates-viewbar" id="ratesViewBar" role="tablist" aria-label="확률·마일스톤 보기" hidden>
+          <button type="button" class="guild-viewbtn is-active" data-rates-sheet="prob" role="tab" aria-selected="true">확률표</button>
+          <button type="button" class="guild-viewbtn" data-rates-sheet="growth" role="tab" aria-selected="false">성장·생활 표</button>
         </div>
         <div id="guildSim" class="tsim" hidden></div>
         <div class="codex-toolbar">
@@ -318,12 +334,14 @@
           </label>
           <select id="codexFilter1" class="codex-select" aria-label="분류 필터"></select>
           <select id="codexFilter2" class="codex-select" aria-label="세부 필터" hidden></select>
+          <select id="ratesSection" class="codex-select rates-section" aria-label="표 섹션 선택" hidden></select>
           <span id="codexProgress" class="progress-badge codex-progress">완료 0 / 1,935</span>
         </div>
         <div class="codex-meta-row">
           <span id="codexCount" class="codex-count">불러오는 중…</span>
         </div>
         <div id="codexList" class="codex-list" aria-live="polite"></div>
+        <div id="codexRates" class="codex-rates" aria-live="polite" hidden></div>
         <div id="codexPager" class="codex-pager"></div>
         <div id="codexExtra" class="codex-extra"></div>
         <div class="notice-box">
@@ -338,20 +356,60 @@
           <p class="panel-desc">한국 시간 기준 자동 초기화 · <b>매일 05:00</b> / <b>매일 09:00</b> / <b>매주 월 05:00</b>. 체크 상태는 이 기기에 저장되고 초기화 시각이 지나면 자동으로 비워져요.</p>
         </div>
         <div class="reset-grid" id="resetGrid"></div>
-        <div class="daily-toolbar">
-          <label class="switch-row"><input type="checkbox" id="coreOnly"><span>바쁜 날 10분 루틴 (핵심만 보기)</span></label>
-          <button type="button" class="btn ghost" id="dailyResetToday">오늘 체크 비우기</button>
+        <div class="daily-subtabs" id="dailySubtabs" role="tablist" aria-label="하루 숙제 보기">
+          <button type="button" class="daily-subtab is-active" data-dview="todo" role="tab" aria-selected="true">내 투두</button>
+          <button type="button" class="daily-subtab" data-dview="boss" role="tab" aria-selected="false">보스 타이머</button>
+          <button type="button" class="daily-subtab" data-dview="all" role="tab" aria-selected="false">전체 숙제</button>
         </div>
-        <div id="checklistGroups" class="stack"></div>
-        <div class="panel-head sub-head">
-          <h3 class="panel-title small">필드 보스 10종 리젠 트래커</h3>
-          <p class="panel-desc">"처치 기록(방금 잡음)"을 누르면 주기로 다음 출현 시각을 계산해요. 세르니카 3종은 인게임 보스현황에서 확인한 주기를 직접 입력해 주세요.</p>
+
+        <div id="dailyPaneTodo" class="daily-pane">
+          <section class="todo-panel" aria-labelledby="todoTitle">
+            <div class="todo-head">
+              <h3 class="todo-title" id="todoTitle">내 투두 리스트</h3>
+              <div class="todo-head-actions">
+                <button type="button" class="btn small ghost" id="todoEditToggle" aria-pressed="false">전체 목록에서 담기 / 편집</button>
+                <button type="button" class="btn small ghost" id="todoClearAll">모두 해제</button>
+              </div>
+            </div>
+            <div class="todo-progress-row">
+              <span class="todo-progress-label" id="todoProgressText">오늘 완료 0 / 0</span>
+              <div class="todo-bar" aria-hidden="true"><i id="todoBarFill"></i></div>
+            </div>
+            <div id="todoList" class="todo-list" aria-live="polite"></div>
+            <form id="todoAddForm" class="todo-add-row" autocomplete="off">
+              <label class="sr-only" for="todoAddName">할 일 이름</label>
+              <input id="todoAddName" type="text" maxlength="40" placeholder="할 일 이름 (예: 일일 의뢰판 3회)">
+              <label class="sr-only" for="todoAddPeriod">반복 주기</label>
+              <select id="todoAddPeriod" aria-label="반복 주기">
+                <option value="daily">매일</option>
+                <option value="weekly">매주</option>
+                <option value="once">1회</option>
+              </select>
+              <button type="submit" class="btn small primary" id="todoAddBtn">+ 추가</button>
+            </form>
+            <div id="todoPicker" class="todo-picker" hidden></div>
+          </section>
         </div>
-        <div class="boss-notify-row">
-          <button type="button" class="btn" id="notifyToggle" aria-pressed="false">5분 전 알림 켜기 (브라우저 알림)</button>
-          <span class="muted" id="notifyState">알림은 기본 꺼짐 · 이 브라우저에서만 동작</span>
+
+        <div id="dailyPaneBoss" class="daily-pane" hidden>
+          <div class="panel-head sub-head">
+            <h3 class="panel-title small">필드 보스 10종 리젠 트래커</h3>
+            <p class="panel-desc">"처치 기록(방금 잡음)"을 누르면 주기로 다음 출현 시각을 계산해요. 세르니카 3종은 인게임 보스현황에서 확인한 주기를 직접 입력해 주세요.</p>
+          </div>
+          <div class="boss-notify-row">
+            <button type="button" class="btn" id="notifyToggle" aria-pressed="false">5분 전 알림 켜기 (브라우저 알림)</button>
+            <span class="muted" id="notifyState">알림은 기본 꺼짐 · 이 브라우저에서만 동작</span>
+          </div>
+          <div id="bossTracker" class="boss-tracker"></div>
         </div>
-        <div id="bossTracker" class="boss-tracker"></div>
+
+        <div id="dailyPaneAll" class="daily-pane" hidden>
+          <div class="daily-toolbar">
+            <label class="switch-row"><input type="checkbox" id="coreOnly"><span>바쁜 날 10분 루틴 (핵심만 보기)</span></label>
+            <button type="button" class="btn ghost" id="dailyResetToday">오늘 체크 비우기</button>
+          </div>
+          <div id="checklistGroups" class="stack"></div>
+        </div>
       </section>
 
       <!-- ⚔️ 숙련 시뮬 -->
