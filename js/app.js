@@ -82,7 +82,7 @@
       btn.title = state.theme === 'dark' ? '양피지 테마로' : '밤 테마로';
     }
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', state.theme === 'dark' ? '#071920' : '#0b262d');
+    if (meta) meta.setAttribute('content', state.theme === 'dark' ? '#141c10' : '#1d1f18');
     store.set(K.theme, state.theme);
   }
 
@@ -97,7 +97,9 @@
     if (!opts.noScroll) window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
-  // ════════════════════ 홈 ════════════════════
+  // ════════════════════ 홈 (클래식 3단 웹 포털) ════════════════════
+  const NOTICES = () => (Array.isArray(window.EL_NOTICES) ? window.EL_NOTICES : []);
+
   function dday(expiry) {
     const target = new Date(expiry + 'T23:59:59+09:00').getTime();
     const diff = target - Date.now();
@@ -106,73 +108,164 @@
     return { text: `D-${days}`, soon: days <= 3, days };
   }
 
+  // ── 히어로 배너 (햇살 가득한 숲 그라데이션 · 100% 자작 SVG) ──
   function renderHomeHero() {
     const hero = $('#homeHero');
+    if (!hero) return;
     hero.innerHTML = `
     <div class="hero-banner">
-      <div class="hero-copy">
-        <p class="hero-kicker">CLASSIC FANTASY PORTAL · UNOFFICIAL FAN GUIDE</p>
-        <h2 class="hero-title">동서양이 만난<br><span>판타지 월드</span>, 일랜시아</h2>
-        <p class="hero-sub">일랜시아 모바일 v1.2.6 — 세 번째 대륙 <b>세르니카</b> 오픈. 3대륙 실제 지도, 히든·쪽지 39건, 직업 숙련 시뮬레이터, 하루 숙제와 소야 계산기까지 한곳에.</p>
-        <div class="hero-badges">
-          <span class="hero-badge gold">v1.2.6 · 2026-12-29 세르니카</span>
-          <span class="hero-badge">필드 보스 10종</span>
-          <span class="hero-badge">숨은 퀘스트 39건</span>
-          <span class="hero-badge">6월드 24서버</span>
-        </div>
-      </div>
-      <div class="hero-art" aria-hidden="true">
-        <svg viewBox="0 0 420 240" preserveAspectRatio="xMidYMax slice">
+      <div class="hero-bg" aria-hidden="true">
+        <svg viewBox="0 0 1180 270" preserveAspectRatio="xMidYMid slice">
           <defs>
-            <linearGradient id="hSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f9e4b6"/><stop offset=".6" stop-color="#efc27b"/><stop offset="1" stop-color="#d89555"/></linearGradient>
-            <linearGradient id="hHill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d6646"/><stop offset="1" stop-color="#4f3f2c"/></linearGradient>
+            <linearGradient id="hSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#e8f690"/><stop offset=".22" stop-color="#a9da50"/>
+              <stop offset=".48" stop-color="#6eb42d"/><stop offset=".78" stop-color="#4a8522"/><stop offset="1" stop-color="#2d5816"/>
+            </linearGradient>
+            <radialGradient id="hSun" cx=".5" cy=".5" r=".5">
+              <stop offset="0" stop-color="#fffde2" stop-opacity=".95"/><stop offset=".35" stop-color="#ffe98f" stop-opacity=".72"/><stop offset="1" stop-color="#ffe27a" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="hShade" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#15360a" stop-opacity=".74"/><stop offset=".42" stop-color="#1c4510" stop-opacity=".32"/><stop offset=".74" stop-color="#1c4510" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="hHill1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd044"/><stop offset="1" stop-color="#5aa52a"/></linearGradient>
+            <linearGradient id="hHill2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ea82c"/><stop offset="1" stop-color="#2f6518"/></linearGradient>
+            <linearGradient id="hGrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a5a15"/><stop offset="1" stop-color="#1b3d0c"/></linearGradient>
+            <g id="hTree"><path d="M0 -44 L13 -22 L7 -22 L18 -2 L8 -2 L20 18 L-20 18 L-8 -2 L-18 -2 L-7 -22 L-13 -22 Z"/></g>
+            <g id="hLeaf"><path d="M0 0 C14 -18 34 -18 46 0 C34 18 14 18 0 0 Z"/></g>
           </defs>
-          <rect width="420" height="240" fill="url(#hSky)"/>
-          <circle cx="322" cy="66" r="34" fill="#ffe6a8" opacity=".9"/>
-          <circle cx="322" cy="66" r="46" fill="#ffe6a8" opacity=".22"/>
-          <path d="M0 176 L70 98 L128 150 L190 78 L262 152 L322 112 L420 176 V240 H0 Z" fill="#b58e5c" opacity=".75"/>
-          <path d="M0 196 L84 132 L150 180 L228 118 L300 176 L366 140 L420 184 V240 H0 Z" fill="url(#hHill)"/>
-          <g fill="#2f2519">
-            <rect x="118" y="112" width="26" height="92"/>
-            <path d="M110 112 L131 88 L152 112 Z"/>
-            <rect x="146" y="128" width="58" height="76"/>
-            <path d="M140 128 L175 100 L210 128 Z"/>
-            <rect x="206" y="118" width="24" height="86"/>
-            <path d="M200 118 L218 94 L236 118 Z"/>
-            <rect x="164" y="154" width="20" height="50" fill="#1a140d"/>
-            <rect x="128" y="132" width="7" height="12" fill="#ffd35c"/>
-            <rect x="214" y="136" width="7" height="12" fill="#ffd35c"/>
+          <rect width="1180" height="270" fill="url(#hSky)"/>
+          <circle cx="892" cy="58" r="172" fill="url(#hSun)"/>
+          <circle cx="892" cy="58" r="32" fill="#fffbe2" opacity=".95"/>
+          <g fill="#fffde0" opacity=".15">
+            <path d="M892 58 L560 270 L668 270 Z"/><path d="M892 58 L716 270 L786 270 Z"/><path d="M892 58 L1010 270 L1070 270 Z"/>
           </g>
-          <g stroke="#7a2a1a" stroke-width="2"><line x1="131" y1="88" x2="131" y2="66"/><line x1="218" y1="94" x2="218" y2="72"/></g>
-          <path d="M131 66 L150 72 L131 78 Z" fill="#b9351a"/><path d="M218 72 L236 78 L218 84 Z" fill="#b9351a"/>
-          <g fill="#3a2c1c" opacity=".85">
-            <circle cx="60" cy="188" r="16"/><circle cx="78" cy="178" r="13"/><circle cx="42" cy="196" r="13"/>
-            <circle cx="318" cy="188" r="15"/><circle cx="337" cy="180" r="13"/><circle cx="298" cy="196" r="12"/>
-            <circle cx="386" cy="190" r="15"/>
+          <path d="M0 176 L110 122 L205 166 L320 104 L432 170 L540 118 L654 172 L770 110 L886 168 L992 124 L1094 166 L1180 132 V270 H0 Z" fill="#9ad553" opacity=".45"/>
+          <path d="M0 206 Q130 158 290 198 T588 196 T880 190 T1180 202 V270 H0 Z" fill="url(#hHill1)" opacity=".8"/>
+          <g fill="#3c7a1f">
+            <use href="#hTree" transform="translate(26 216) scale(1.15)"/><use href="#hTree" transform="translate(62 224) scale(.9)"/>
+            <use href="#hTree" transform="translate(108 214) scale(1.05)"/><use href="#hTree" transform="translate(168 226) scale(.8)"/>
+            <use href="#hTree" transform="translate(236 220) scale(1)"/><use href="#hTree" transform="translate(300 226) scale(.85)"/>
+            <use href="#hTree" transform="translate(372 216) scale(1.1)"/><use href="#hTree" transform="translate(452 224) scale(.9)"/>
+            <use href="#hTree" transform="translate(530 218) scale(1)"/><use href="#hTree" transform="translate(604 226) scale(.8)"/>
+            <use href="#hTree" transform="translate(690 216) scale(1.05)"/><use href="#hTree" transform="translate(762 224) scale(.9)"/>
+            <use href="#hTree" transform="translate(838 220) scale(.95)"/><use href="#hTree" transform="translate(1108 218) scale(1.05)"/>
+            <use href="#hTree" transform="translate(1160 224) scale(.9)"/>
           </g>
-          <g stroke="#4a3a24" stroke-width="2" fill="none" opacity=".7"><path d="M256 52 q8 -8 16 0 q8 -8 16 0"/><path d="M286 36 q6 -6 12 0 q6 -6 12 0"/></g>
-          <path d="M0 222 Q100 206 210 220 T420 218 V240 H0 Z" fill="#3a2d1d"/>
-          <g fill="#d9a43a" opacity=".9"><circle cx="24" cy="228" r="2"/><circle cx="70" cy="232" r="2"/><circle cx="164" cy="228" r="2"/><circle cx="250" cy="232" r="2"/><circle cx="360" cy="228" r="2"/></g>
+          <g fill="#2c6116">
+            <use href="#hTree" transform="translate(10 232) scale(1)"/><use href="#hTree" transform="translate(88 236) scale(.8)"/>
+            <use href="#hTree" transform="translate(140 232) scale(1.05)"/><use href="#hTree" transform="translate(212 238) scale(.85)"/>
+            <use href="#hTree" transform="translate(280 234) scale(1)"/><use href="#hTree" transform="translate(346 238) scale(.8)"/>
+            <use href="#hTree" transform="translate(420 234) scale(1)"/><use href="#hTree" transform="translate(496 238) scale(.85)"/>
+            <use href="#hTree" transform="translate(574 234) scale(1)"/><use href="#hTree" transform="translate(650 238) scale(.8)"/>
+            <use href="#hTree" transform="translate(730 234) scale(1)"/><use href="#hTree" transform="translate(806 238) scale(.8)"/>
+            <use href="#hTree" transform="translate(1038 236) scale(.85)"/><use href="#hTree" transform="translate(1130 234) scale(1)"/>
+          </g>
+          <g transform="translate(930 108)">
+            <path d="M-150 90 Q-60 40 40 52 Q130 62 190 90 Z" fill="#3c7a1f"/>
+            <path d="M-22 88 V44 h20 v-8 h14 v8 h20 v-10 h14 v10 h20 v-8 h14 v8 h20 V88 Z" fill="#ece4bd"/>
+            <path d="M-22 88 V44 h20 v-8 h14 v8 h20 v-10 h14 v10 h20 v-8 h14 v8 h20 V88" fill="none" stroke="#8f7a42" stroke-width="1.6"/>
+            <rect x="-52" y="30" width="26" height="58" fill="#e3d9ab" stroke="#8f7a42" stroke-width="1.6"/>
+            <path d="M-58 30 L-39 6 L-20 30 Z" fill="#b4482b"/>
+            <line x1="-39" y1="6" x2="-39" y2="-12" stroke="#6b4a1c" stroke-width="2"/><path d="M-39 -12 L-22 -7 L-39 -2 Z" fill="#ffd35c"/>
+            <rect x="28" y="18" width="30" height="70" fill="#e3d9ab" stroke="#8f7a42" stroke-width="1.6"/>
+            <path d="M21 18 L43 -10 L65 18 Z" fill="#b4482b"/>
+            <line x1="43" y1="-10" x2="43" y2="-28" stroke="#6b4a1c" stroke-width="2"/><path d="M43 -28 L60 -23 L43 -18 Z" fill="#ffd35c"/>
+            <rect x="-6" y="8" width="16" height="34" fill="#efe7c4" stroke="#8f7a42" stroke-width="1.4"/>
+            <path d="M-11 8 L2 -16 L15 8 Z" fill="#c2552f"/>
+            <line x1="2" y1="-16" x2="2" y2="-32" stroke="#6b4a1c" stroke-width="2"/><path d="M2 -32 L17 -27 L2 -22 Z" fill="#ffd35c"/>
+            <g fill="#6b5a2a"><rect x="-46" y="44" width="6" height="12" rx="3"/><rect x="-33" y="44" width="6" height="12" rx="3"/><rect x="36" y="34" width="6" height="12" rx="3"/><rect x="46" y="34" width="6" height="12" rx="3"/><rect x="-2" y="56" width="8" height="14" rx="4"/></g>
+          </g>
+          <path d="M0 232 Q150 216 300 230 T600 228 T900 226 T1180 232 V270 H0 Z" fill="url(#hHill2)"/>
+          <path d="M0 270 L0 260 L11 266 L11 257 L25 266 L25 263 L42 266 L42 256 L53 266 L53 262 L67 266 L67 251 L84 266 L84 261 L95 266 L95 254 L109 266 L109 260 L126 266 L126 253 L137 266 L137 255 L151 266 L151 252 L168 266 L168 258 L179 266 L179 264 L193 266 L193 257 L210 266 L210 259 L221 266 L221 256 L235 266 L235 262 L252 266 L252 255 L263 266 L263 261 L277 266 L277 250 L294 266 L294 260 L305 266 L305 253 L319 266 L319 259 L336 266 L336 252 L347 266 L347 254 L361 266 L361 264 L378 266 L378 257 L389 266 L389 263 L403 266 L403 256 L420 266 L420 258 L431 266 L431 255 L445 266 L445 261 L462 266 L462 254 L473 266 L473 260 L487 266 L487 249 L504 266 L504 259 L515 266 L515 252 L529 266 L529 258 L546 266 L546 264 L557 266 L557 253 L571 266 L571 263 L588 266 L588 256 L599 266 L599 262 L613 266 L613 255 L630 266 L630 257 L641 266 L641 254 L655 266 L655 260 L672 266 L672 253 L683 266 L683 259 L697 266 L697 248 L714 266 L714 258 L725 266 L725 264 L739 266 L739 257 L756 266 L756 263 L767 266 L767 252 L781 266 L781 262 L798 266 L798 255 L809 266 L809 261 L823 266 L823 254 L840 266 L840 256 L851 266 L851 253 L865 266 L865 259 L882 266 L882 252 L893 266 L893 258 L907 266 L907 260 L924 266 L924 257 L935 266 L935 263 L949 266 L949 256 L966 266 L966 262 L977 266 L977 251 L991 266 L991 261 L1008 266 L1008 254 L1019 266 L1019 260 L1033 266 L1033 253 L1050 266 L1050 255 L1061 266 L1061 252 L1075 266 L1075 258 L1092 266 L1092 264 L1103 266 L1103 257 L1117 266 L1117 259 L1134 266 L1134 256 L1145 266 L1145 262 L1159 266 L1159 255 L1176 266 L1176 261 L1187 266 L1180 268 L1180 270 Z" fill="url(#hGrass)"/>
+          <g fill="#2f6a18" opacity=".9">
+            <use href="#hLeaf" transform="translate(-20 -8) rotate(32) scale(3.2)"/><use href="#hLeaf" transform="translate(60 -30) rotate(58) scale(2.4)"/>
+            <use href="#hLeaf" transform="translate(150 -44) rotate(36) scale(1.9)"/><use href="#hLeaf" transform="translate(1180 -10) rotate(148) scale(3.2)"/>
+            <use href="#hLeaf" transform="translate(1110 -34) rotate(122) scale(2.3)"/><use href="#hLeaf" transform="translate(1030 -46) rotate(146) scale(1.8)"/>
+          </g>
+          <g fill="#8fd63f" opacity=".55"><use href="#hLeaf" transform="translate(20 8) rotate(24) scale(1.6)"/><use href="#hLeaf" transform="translate(1150 10) rotate(154) scale(1.6)"/></g>
+          <g fill="#fffbd0" opacity=".55"><circle cx="236" cy="58" r="2"/><circle cx="410" cy="36" r="1.5"/><circle cx="706" cy="50" r="2"/><circle cx="622" cy="96" r="1.3"/><circle cx="1012" cy="78" r="1.7"/><circle cx="520" cy="70" r="1.2"/></g>
+          <rect width="1180" height="270" fill="url(#hShade)"/>
         </svg>
       </div>
-    </div>
-    <div class="hero-ribbon"><span>🏰 CLASSIC PORTAL · OFFLINE-FIRST · ZERO LOGIN</span><span>기준 v1.2.6 · 최종 확인 2026-12-30</span></div>`;
+      <div class="hero-content">
+        <div class="hero-start-box">
+          <button type="button" class="hero-start" data-quick-tab="sim" aria-label="숙련 시뮬레이터 시작하기 — START">
+            <span class="hs-ring"><span class="hs-core">START<small>시작하기</small></span></span>
+          </button>
+          <span class="hs-cap">시뮬 열기</span>
+        </div>
+        <div class="hero-copy">
+          <p class="hero-kicker">CLASSIC FANTASY PORTAL · UNOFFICIAL FAN GUIDE</p>
+          <h2 class="hero-title">동서양이 만난 판타지 월드<br><span>· 일랜시아</span> 모바일</h2>
+          <p class="hero-sub">v1.2.6 — 세 번째 대륙 <b>세르니카</b> 오픈. 3대륙 실제 지도, 히든·쪽지 39건, 직업 숙련 시뮬레이터, 하루 숙제와 소야 계산기까지 한곳에.</p>
+          <div class="hero-badges">
+            <span class="hero-badge gold">v1.2.6 · 2026-12-29 세르니카</span>
+            <span class="hero-badge">필드 보스 10종</span>
+            <span class="hero-badge">숨은 퀘스트 39건</span>
+            <span class="hero-badge">6월드 24서버</span>
+          </div>
+        </div>
+      </div>
+      <div class="hero-ribbon"><span>🏰 CLASSIC PORTAL · OFFLINE-FIRST · ZERO LOGIN</span><span>기준 v1.2.6 · 최종 확인 2026-12-30</span></div>
+    </div>`;
   }
 
-  function renderHomeNews() {
-    const el = $('#homeNews');
-    el.innerHTML = `
-    <div class="card news-card">
-      <h3 class="card-title">📰 최신 소식 · 패치 보드</h3>
-      ${D.NEWS.map((n) => `
-        <article style="margin-bottom:14px">
-          <div class="news-meta"><span class="news-ver">${esc(n.version)}</span><span>${esc(n.date)}</span></div>
-          <h4 class="news-title">${esc(n.title)}</h4>
-          <ul class="news-list">${n.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>
-          ${n.links && n.links.length ? `<div class="news-links">${n.links.map((l) => `<a class="pill-link" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join('')}</div>` : ''}
-        </article>`).join('')}
-      <p class="fine">공식 링크: ${D.META.official.slice(0, 5).map((o) => `<a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(o.name)}</a>`).join(' · ')}</p>
-    </div>`;
+  // ── 새소식 보드 (js/notices.js 자동 반영) ──
+  function renderNoticeBoard() {
+    const list = $('#noticeList');
+    if (!list) return;
+    const N = NOTICES();
+    const tagCls = (t) => (t === '점검' ? 'is-maint' : t === '공지' ? 'is-notice' : 'is-update');
+    list.innerHTML = N.length ? N.map((n) => `
+      <li class="notice-item" data-nid="${esc(n.id)}">
+        <button type="button" class="notice-row" data-notice="${esc(n.id)}" aria-expanded="false">
+          <span class="n-tag ${tagCls(n.tag)}">${esc(n.tag)}</span>
+          <span class="n-title">${esc(n.title)}</span>
+          <span class="n-date">${esc(n.date)}</span>
+        </button>
+        <div class="notice-detail" hidden>
+          <div class="nd-meta"><span class="nd-ver">v${esc(n.version)}</span><span>${esc(n.date)}</span><span class="nd-tag">${esc(n.tag)}</span>${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">공식 허브에서 확인 ↗</a>` : ''}</div>
+          <p>${esc(n.summary)}</p>
+        </div>
+      </li>`).join('') : '<li class="notice-empty">등록된 공지가 아직 없어요.</li>';
+    const latest = N[0];
+    const tkText = latest ? `최신 ${latest.tag} · ${latest.title}` : '등록된 공지가 아직 없어요';
+    const tk = $('#tickerNotice');
+    if (tk) tk.textContent = tkText;
+    $$('.js-ticker-clone').forEach((e) => { e.textContent = tkText; });
+  }
+
+  // ── 탭 게시판 (퀘스트 | 쿠폰 | 공략) ──
+  function renderHomeBoard() {
+    const qBox = $('#bbQuests'), cBox = $('#bbCoupons'), gBox = $('#bbGuides');
+    if (!qBox) return;
+    const picks = ['q13', 'q11', 'q14', 'q19', 'q20'].map((id) => D.QUESTS.find((q) => q.id === id)).filter(Boolean);
+    qBox.innerHTML = picks.map((q) => `<button type="button" class="bb-row" data-board-quest="${esc(q.id)}"><span class="bb-dot"></span><span class="bb-text">${esc(q.title)}<small>${esc(q.step)} · Lv.${q.lv} · ${esc(q.place)}</small></span><span class="bb-meta">${esc(WORLD_NAME[q.world])}</span></button>`).join('')
+      + `<button type="button" class="bb-row bb-more" data-quick-tab="quests"><span class="bb-dot"></span><span class="bb-text">전체 39건 퀘스트 검색기 열기<small>바랜 쪽지 13 · 히든 14 · 시간 한정 3 · 해금·퀴즈 9</small></span><span class="bb-meta">전체 ›</span></button>`;
+
+    cBox.innerHTML = D.COUPONS.map((c) => {
+      const dd = c.expires ? dday(c.expires) : null;
+      return `<div class="bb-row bb-row-coupon"><span class="bb-dot"></span><span class="bb-text">${esc(c.code)}<small>${esc(c.name)} · ${esc(c.expiresLabel)}</small></span><span class="bb-meta">${dd ? dd.text : '상시'}</span><button type="button" class="bb-copy" data-copy="${esc(c.code)}">복사</button></div>`;
+    }).join('')
+      + `<a class="bb-row bb-more" href="${esc(D.META.hubUrl)}" target="_blank" rel="noopener"><span class="bb-dot"></span><span class="bb-text">공식 게임 허브 코드 교환처<small>hub.el.gameduo.net/ko → 코드 교환 → 받을 서버·캐릭터 선택</small></span><span class="bb-meta">↗</span></a>`;
+
+    const guides = [
+      { t: '소야 5% 수수료 계산 — 실수령액 · 등록가 역산', s: '도구·계산기', tab: 'tools', anchor: 'toolSoya' },
+      { t: '묶음 상품 개당 단가 A vs B 비교', s: '도구·계산기', tab: 'tools', anchor: 'toolBundle' },
+      { t: '채광 광맥 6곳 · 낚시터 22곳 정리', s: '도구·계산기', tab: 'tools', anchor: 'toolGather' },
+      { t: '전투 7직업 · 생활 8직업 도감 + 성향별 직업 찾기', s: '도구·계산기', tab: 'tools', anchor: 'toolJobs' },
+      { t: '초보 FAQ — 막타 · 생제 · 루카 · AI 모드 · 인연 · 그레이드', s: '공식 가이드', tab: 'tools', anchor: 'toolFaq' }
+    ];
+    gBox.innerHTML = guides.map((g) => `<button type="button" class="bb-row" data-quick-tab="${g.tab}" data-quick-anchor="${g.anchor}"><span class="bb-dot"></span><span class="bb-text">${esc(g.t)}<small>${esc(g.s)}</small></span><span class="bb-meta">열기 ›</span></button>`).join('');
+  }
+
+  // ── 왼쪽 레일: 보스 · 오크 습격 미니 시간표 ──
+  function renderHomeBossMini() {
+    const el = $('#homeBossMini');
+    if (!el) return;
+    const top = ['gorem', 'yuing', 'orc', 'pepe', 'icegorem'].map((id) => D.BOSSES.find((b) => b.id === id)).filter(Boolean);
+    el.innerHTML = `<div class="bm-row bm-orc"><span class="bm-rank">1</span><b>변이된 오크 습격</b><span class="bm-cd" data-home-orc>--:--:--</span></div>`
+      + top.map((b, i) => `<button type="button" class="bm-row" data-boss-jump="${esc(b.id)}" title="${esc(WORLD_NAME[b.world])} · ${esc(b.zone)} · ${esc(b.schedule)}"><span class="bm-rank">${i + 2}</span><b>${esc(b.name)}</b><span class="bm-cd" data-home-boss="${esc(b.id)}">--:--:--</span></button>`).join('');
   }
 
   function couponHTML(c, compact) {
@@ -194,66 +287,35 @@
 
   function renderHomeCoupons() {
     const el = $('#homeCoupons');
+    if (!el) return;
     el.innerHTML = `
-    <div class="card">
-      <h3 class="card-title">🎟️ 공식 사용 가능 쿠폰 <span class="badge">확인 2026-12-30</span></h3>
-      <div class="stack" style="display:flex;flex-direction:column;gap:9px">
-        ${D.COUPONS.map((c) => couponHTML(c, false)).join('')}
-      </div>
-      <p class="coupon-warn" style="margin-top:10px">⚠️ 출처 불명 블로그 코드와 기한이 지난 출시 쿠폰은 목록에서 모두 제외했어요. 공식 게임 허브(<a href="${esc(D.META.hubUrl)}" target="_blank" rel="noopener">hub.el.gameduo.net/ko</a>)의 <b>코드 교환</b>에 입력하고, 받을 서버·캐릭터를 정확히 고르세요.</p>
-    </div>`;
+    <div class="paper-head">
+      <h3>🎟️ 유효 쿠폰</h3>
+      <span class="paper-badge">확인 2026-12-30</span>
+    </div>
+    <div class="coupon-stack">${D.COUPONS.map((c) => couponHTML(c, false)).join('')}</div>
+    <p class="coupon-warn">⚠️ 출처 불명 블로그 코드와 기한이 지난 출시 쿠폰은 모두 제외했어요. 공식 게임 허브(<a href="${esc(D.META.hubUrl)}" target="_blank" rel="noopener">hub.el.gameduo.net/ko</a>)의 <b>코드 교환</b>에 입력하고, 받을 서버·캐릭터를 정확히 고르세요.</p>`;
   }
 
-  function orcWidgetHTML() {
-    return `
-    <div class="card" id="orcWidget">
-      <h3 class="card-title">⏰ 실시간 이벤트 · 변이된 오크 습격</h3>
-      <div class="orc-widget">
-        <div class="orc-clock" id="orcClock">--:--:--</div>
-        <div>
-          <b>매시 정각 출현</b> · <b>:55</b> 예고 알림
-          <p class="fine" style="margin-top:2px">정각 전 지도에서 보라색 표시 사냥터를 확인해 미리 자리를 잡으세요. 변이된 피 400개 → 마을 하딘에게 직업복 교환.</p>
-        </div>
-      </div>
-      <div style="margin-top:10px">
-        <div class="switch-row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
-          <span><b>👹 필드 보스 10종 바로가기</b></span>
-          <button type="button" class="btn small js-notify" aria-pressed="${state.notify}">🔔 5분 전 알림 ${state.notify ? '켜짐' : '꺼짐'}</button>
-        </div>
-        <div class="quick-boss-grid" id="homeBossQuick">
-          ${D.BOSSES.map((b) => `<button type="button" class="quick-boss-btn" data-boss-jump="${esc(b.id)}">${esc(b.name)}${b.cycleH ? '' : ' 🆕'}</button>`).join('')}
-        </div>
-        <p class="fine">버튼을 누르면 지도 탭에서 해당 보스 좌표로 바로 이동해요. 세르니카 3종은 v1.2.6 신규.</p>
-      </div>
-    </div>`;
-  }
-
-  function renderHomeTickerWidget() {
-    $('#homeTickerWidget').innerHTML = orcWidgetHTML();
-  }
-
+  // ── 왼쪽 레일: 내 서버(6월드 × 4서버 = 24칩) ──
   function renderHomeServers() {
     const el = $('#homeServers');
-    const total = D.WORLDS.length * 4;
-    el.innerHTML = `
-    <div class="card" id="serverCard">
-      <h3 class="card-title">🌐 24서버 현황 가이드 <span class="badge">6월드 × 4서버 = ${total}개</span></h3>
-      <p class="card-desc">엘 · 테스 · 슈브 · 다뉴 · 브라키 · <b>크투가</b> — 각 월드에 1~4서버가 있어요. 내 서버를 눌러 표시해 두면 백업에도 함께 저장됩니다.</p>
-      <div class="server-worlds">
-        ${D.WORLDS.map((w) => `
-          <div class="server-world" data-world-box="${esc(w.id)}">
-            <div class="server-world-name"><span>${esc(w.name)} ${w.id === 'ktuga' ? '<span class="world-tag-new">NEW</span>' : ''}</span><small>${esc(w.note)}</small></div>
-            <div class="server-chips">
-              ${[1, 2, 3, 4].map((n) => { const id = `${w.name} ${n}`; return `<button type="button" class="server-chip${state.server === id ? ' mine' : ''}" data-server="${esc(id)}"><span class="dot"></span>${esc(w.name)} ${n}</button>`; }).join('')}
-            </div>
-          </div>`).join('')}
-      </div>
-      <p class="fine">점검·혼잡도 같은 실시간 서버 상태는 공식 카카오 채널·게임 허브 공지가 우선이에요. 신규 월드 크투가는 12월 8일 오픈했어요. 생성 제한(생제)은 서버 단위로 걸리며 앱 재설치로 풀리지 않습니다.</p>
-    </div>`;
+    if (!el) return;
+    el.innerHTML = `<div class="srv-mini" role="group" aria-label="내 서버 선택 — 6월드 × 4서버">
+      ${D.WORLDS.map((w) => `
+        <div class="srv-world" data-world-box="${esc(w.id)}">
+          <div class="srv-world-name"><b>${esc(w.name)}</b>${w.id === 'ktuga' ? '<span class="world-tag-new">NEW</span>' : `<small>${esc(w.note)}</small>`}</div>
+          <div class="server-chips">
+            ${[1, 2, 3, 4].map((n) => { const id = `${w.name} ${n}`; return `<button type="button" class="server-chip${state.server === id ? ' mine' : ''}" data-server="${esc(id)}" title="${esc(id)} 서버">${esc(w.name)} ${n}</button>`; }).join('')}
+          </div>
+        </div>`).join('')}
+    </div>
+    <p class="paper-foot">6월드 × 4서버 = 24개 · <b>크투가</b>는 12/8 오픈 신규 월드. 점검·혼잡도는 공식 카카오 채널·게임 허브 공지가 우선이에요. 생성 제한(생제)은 서버 단위로 걸려요.</p>`;
   }
 
   function renderHomeQuick() {
     const el = $('#homeQuick');
+    if (!el) return;
     const tiles = [
       { ico: '🗺️', label: '3대륙 실제 지도', sub: '사냥터 · 보스 · 퀘스트 핀', tab: 'map' },
       { ico: '📜', label: '퀘스트 검색기', sub: '쪽지·히든·시간·해금', tab: 'quests' },
@@ -264,20 +326,26 @@
       { ico: '🛡️', label: '직업 도감 · 성향 퀴즈', sub: '전투 7 · 생활 8', tab: 'tools', anchor: 'toolJobs' },
       { ico: '💾', label: '백업 · 복원', sub: 'PC↔모바일 JSON', tab: 'tools', anchor: 'toolBackup' }
     ];
-    el.innerHTML = `<div class="card"><h3 class="card-title">⚡ 바로가기</h3><div class="quick-grid">${tiles.map((t) => `<button type="button" class="quick-tile" data-quick-tab="${t.tab}"${t.anchor ? ` data-quick-anchor="${t.anchor}"` : ''}><span class="qi">${t.ico}</span><span>${t.label}<small>${t.sub}</small></span></button>`).join('')}</div></div>`;
+    el.innerHTML = `<div class="card quick-card"><h3 class="card-title">⚡ 바로가기</h3><div class="quick-grid">${tiles.map((t) => `<button type="button" class="quick-tile" data-quick-tab="${t.tab}"${t.anchor ? ` data-quick-anchor="${t.anchor}"` : ''}><span class="qi">${t.ico}</span><span>${t.label}<small>${t.sub}</small></span></button>`).join('')}</div></div>`;
+  }
+
+  function renderRailOfficial() {
+    const el = $('#railOfficial');
+    if (!el) return;
+    const wanted = [['공식 게임 허브 (쿠폰·출석)', '게임 허브'], ['게임듀오 PC 런처', 'PC 런처'], ['Google Play', 'Google Play'], ['App Store', 'App Store'], ['공식 홈페이지', '공식 홈']];
+    el.innerHTML = wanted.map(([name, short]) => { const o = D.META.official.find((x) => x.name === name); return o ? `<a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(short)}</a>` : ''; }).join('');
+  }
+
+  function renderHomeCp() {
+    const inp = $('#homeCp'), st = $('#homeCpState');
+    if (inp && document.activeElement !== inp) inp.value = state.map.cp == null ? '' : state.map.cp;
+    if (st) st.textContent = state.map.cp == null ? '아직 저장된 투력이 없어요.' : `저장된 내 투력: ${fmtNum(state.map.cp)} · 지도 사냥터에 권장 투력과 비교해 표시돼요.`;
   }
 
   function renderTickerBossQuick() {
     const el = $('#bossQuick');
     if (!el) return;
     el.innerHTML = D.BOSSES.map((b) => `<button type="button" class="ticker-boss-chip${b.cycleH ? '' : ' new'}" data-boss-jump="${esc(b.id)}" title="${esc(WORLD_NAME[b.world])} · ${esc(b.zone)} · ${esc(b.schedule)}">${esc(b.name)}</button>`).join('');
-  }
-
-  function renderSidebar() {
-    $('#sideCoupons').innerHTML = `<h3>🎟️ 사용 가능 쿠폰</h3>${D.COUPONS.map((c) => couponHTML(c, true)).join('')}<p class="side-note">만료·미확인 쿠폰은 표시하지 않아요. 코드 교환: <a href="${esc(D.META.hubUrl)}" target="_blank" rel="noopener" style="color:var(--gold-bright)">hub.el.gameduo.net/ko</a></p>`;
-    $('#sideBosses').innerHTML = `<h3>👹 필드 보스 10종</h3>${D.BOSSES.map((b) => `<div class="side-boss"><div><b>${esc(b.name)}</b><small>${WORLD_NAME[b.world]} · ${esc(b.zone)}</small></div><span class="sb-cycle">${esc(b.cycleLabel || (b.cycleH ? b.cycleH + 'h' : '확인 중'))}</span></div>`).join('')}<p class="side-note">보스를 누르면 지도 좌표로 이동해요.</p>`;
-    $$('#sideBosses .side-boss').forEach((row) => { row.style.cursor = 'pointer'; row.setAttribute('role', 'button'); row.setAttribute('tabindex', '0'); });
-    $('#sideLinks').innerHTML = `<h3>🔗 공식 · 참고 링크</h3><div class="side-links">${D.META.official.map((o) => `<a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(o.name)} ↗</a>`).join('')}<a href="https://elantool.com/map/" target="_blank" rel="noopener">일랜m툴 월드 지도 (832핀) ↗</a><a href="https://molancia.co.kr/codex/quests/hidden" target="_blank" rel="noopener">모랜시아 퀘스트 도감 ↗</a></div><p class="side-note">비공식 팬 가이드 · 기준 v1.2.6 · 최종 확인 2026-12-30. 스팀 <b>일랜시아 리플레이 온라인(PARPLE)</b>은 별개 게임.</p>`;
   }
 
   // ════════════════════ 지도 (실제 게임 화면 지도) ════════════════════
@@ -713,6 +781,7 @@
     if (state.map.selected && !findPin(state.map.selected)) { state.map.selected = null; hideMapCard(); }
     if (state.tab === 'map') mapShown();
     else { renderMapMarks(); renderMapList(); updateMapBest(); }
+    renderHomeCp();
   }
 
   function initMap() {
@@ -750,7 +819,7 @@
     mapCpEl.addEventListener('input', () => {
       const raw = mapCpEl.value.trim();
       state.map.cp = raw === '' ? null : Math.max(0, parseInt(raw, 10) || 0);
-      saveMapState(); renderMapMarks(); renderMapList(); updateMapBest(); refreshMapCard();
+      saveMapState(); renderMapMarks(); renderMapList(); updateMapBest(); refreshMapCard(); renderHomeCp();
     });
     $('#mapZoomIn').addEventListener('click', () => zoomMapAt(1.4));
     $('#mapZoomOut').addEventListener('click', () => zoomMapAt(1 / 1.4));
@@ -1182,8 +1251,8 @@
     const warn = mins >= 55;
     const warnEl = $('#orcWarn');
     if (warnEl) warnEl.hidden = !warn;
-    const clock = $('#orcClock');
-    if (clock) { clock.textContent = fmtHMS(diff); clock.classList.toggle('warn', warn); }
+    const hoc = document.querySelector('[data-home-orc]');
+    if (hoc) { hoc.textContent = fmtHMS(diff); hoc.classList.toggle('warn', warn); }
 
     // 초기화 카운트다운
     const nr = nextResets();
@@ -1218,6 +1287,8 @@
         const mapCd = pinId ? document.querySelector(`[data-map-cd="${CSS.escape(pinId)}"]`) : null;
         if (mapCd) mapCd.textContent = fmtHMS(fixed - now);
       }
+      const hm = document.querySelector(`[data-home-boss="${b.id}"]`);
+      if (hm) hm.textContent = (fixed && fixed > now) ? fmtHMS(fixed - now) : '확인 중';
     });
 
     // 브라우저 알림 (선택 · 기본 꺼짐)
@@ -1482,8 +1553,7 @@
     updateSoya(); updateBundle();
     if (window.EL_SIM && window.EL_SIM.refresh) window.EL_SIM.refresh();
     mapHydrate();
-    renderSidebar();
-    setupSideBossClicks();
+    renderHomeServers();
     updateTickers();
   }
 
@@ -1534,13 +1604,6 @@
   }
 
   // ════════════════════ 전역 이벤트 ════════════════════
-  function setupSideBossClicks() {
-    $$('#sideBosses .side-boss').forEach((row, i) => {
-      row.onclick = () => openMap(D.BOSSES[i].world, 'boss-' + D.BOSSES[i].id);
-      row.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); row.onclick(); } };
-    });
-  }
-
   function initGlobal() {
     $('#themeToggle').addEventListener('click', () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; applyTheme(); });
     $$('#mainTabs .tab-btn, #bottomBar .bbtn').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
@@ -1574,6 +1637,22 @@
         if (b) openMap(b.world, 'boss-' + b.id);
         return;
       }
+      const nt = e.target.closest('[data-notice]');
+      if (nt) {
+        const item = nt.closest('.notice-item');
+        const det = item ? item.querySelector('.notice-detail') : null;
+        if (det) {
+          const open = det.hidden;
+          det.hidden = !open;
+          nt.setAttribute('aria-expanded', open ? 'true' : 'false');
+          item.classList.toggle('is-open', open);
+        }
+        return;
+      }
+      const bq = e.target.closest('[data-board-quest]');
+      if (bq) { gotoQuestCard(bq.dataset.boardQuest); return; }
+      const th = e.target.closest('[data-thumb-world]');
+      if (th) { openMap(th.dataset.thumbWorld, null); return; }
     });
     $('#homeServers').addEventListener('click', (e) => {
       const sv = e.target.closest('[data-server]');
@@ -1582,6 +1661,55 @@
       store.set(K.server, state.server);
       $$('.server-chip').forEach((c) => c.classList.toggle('mine', c.dataset.server === state.server));
       if (state.server) toast(`🌐 내 서버를 "${state.server}"(으)로 표시했어요`);
+    });
+    // ── 탭 게시판 (퀘스트 | 쿠폰 | 공략) ──
+    const boardTabs = $('#boardTabs');
+    if (boardTabs) boardTabs.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-bb]');
+      if (!b) return;
+      $$('#boardTabs .bb-tab').forEach((t) => { const on = t === b; t.classList.toggle('is-active', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); });
+      $$('[data-bb-pane]').forEach((pn) => { pn.hidden = pn.dataset.bbPane !== b.dataset.bb; });
+    });
+    // ── 홈 내 투력 입력 ↔ 지도(el_m_map.cp) 동기화 ──
+    const homeCpEl = $('#homeCp');
+    if (homeCpEl) {
+      const readCp = () => { const raw = homeCpEl.value.trim(); return raw === '' ? null : Math.max(0, parseInt(raw, 10) || 0); };
+      const applyHomeCp = (announce) => {
+        state.map.cp = readCp();
+        saveMapState();
+        if (mapCpEl) mapCpEl.value = state.map.cp == null ? '' : state.map.cp;
+        renderMapMarks(); renderMapList(); updateMapBest(); refreshMapCard();
+        const st = $('#homeCpState');
+        if (st) st.textContent = state.map.cp == null ? '아직 저장된 투력이 없어요.' : `저장된 내 투력: ${fmtNum(state.map.cp)} · 지도 사냥터에 권장 투력과 비교해 표시돼요.`;
+        if (announce) toast(state.map.cp == null ? '내 투력을 비웠어요' : `💪 내 투력 ${fmtNum(state.map.cp)} · 지도 권장 투력 비교 표시를 저장했어요`);
+      };
+      homeCpEl.addEventListener('input', () => applyHomeCp(false));
+      homeCpEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applyHomeCp(true); } });
+      const saveBtn = $('#homeCpSave');
+      if (saveBtn) saveBtn.addEventListener('click', () => applyHomeCp(true));
+    }
+    // ── 통합 검색 박스 (퀘스트 | 아이템 | 공략) ──
+    const hForm = $('#homeSearchForm');
+    if (hForm) hForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = $('#homeSearch');
+      const q = inp ? inp.value.trim() : '';
+      const checked = document.querySelector('input[name="sbTarget"]:checked');
+      const target = checked ? checked.value : 'quests';
+      if (target === 'quests') {
+        switchTab('quests');
+        const sEl = $('#questSearch');
+        if (sEl) { sEl.value = q; sEl.dispatchEvent(new Event('input', { bubbles: true })); }
+        toast(q ? `📜 퀘스트에서 "${q}" 검색 결과를 보여드려요` : '📜 퀘스트 검색기로 이동했어요');
+      } else if (target === 'items') {
+        switchTab('tools');
+        setTimeout(() => { const el = $('#toolCompare'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
+        toast(q ? `🛡️ 아이템 비교 도구로 이동 — "${q}" 수치는 인게임 툴팁에서 확인해 직접 입력하세요` : '🛡️ 아이템 비교 도구로 이동했어요');
+      } else {
+        switchTab('tools');
+        setTimeout(() => { const el = $('#toolFaq'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
+        toast('📖 공식 가이드 · FAQ로 이동했어요');
+      }
     });
     // 쿠폰 D-day 주기 갱신
     setInterval(() => {
@@ -1596,19 +1724,20 @@
   function init() {
     applyTheme();
     renderHomeHero();
-    renderHomeNews();
+    renderNoticeBoard();
+    renderHomeBoard();
+    renderHomeBossMini();
     renderHomeCoupons();
-    renderHomeTickerWidget();
     renderHomeServers();
     renderHomeQuick();
-    renderSidebar();
+    renderRailOfficial();
     renderTickerBossQuick();
     initMap();
+    renderHomeCp();
     initQuests();
     initDaily();
     initTools();
     initGlobal();
-    setupSideBossClicks();
     updateTickers();
     setInterval(updateTickers, 1000);
     if (location.hash && location.hash.startsWith('#sim=')) switchTab('sim', { noScroll: true });

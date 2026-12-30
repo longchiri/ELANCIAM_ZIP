@@ -5,57 +5,38 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ELANCIA_M — 일랜시아 모바일 비공식 팬 포털 · v1.2.6 세르니카</title>
 <meta name="description" content="일랜시아 모바일 v1.2.6 비공식 팬 가이드. 3대륙 실제 지도, 히든·쪽지 퀘스트 39건, 직업 숙련 시뮬레이터, 하루 숙제·보스 타이머, 소야 계산기, 쿠폰과 서버 안내.">
-<meta name="theme-color" content="#0b262d">
+<meta name="theme-color" content="#1d1f18">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230b262d'/%3E%3Crect x='6' y='6' width='52' height='52' fill='none' stroke='%23c99a3a' stroke-width='3'/%3E%3Cpath d='M14 46V26l8 6V22l8 8V16l8 14V24l8 8v14z' fill='%23ffd35c'/%3E%3Crect x='14' y='46' width='36' height='4' fill='%23c99a3a'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%232d5816'/%3E%3Crect x='5' y='5' width='54' height='54' rx='7' fill='none' stroke='%23ffd35c' stroke-width='3'/%3E%3Cpath d='M14 46V27l9 6V22l9 9V15l10 15V24l8 8v14z' fill='%23c8e66e'/%3E%3Crect x='14' y='46' width='36' height='4' fill='%23ffd35c'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2/dist/galmuri.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <link rel="stylesheet" href="./css/style.css">
 </head>
 <body>
 <a class="skip-link" href="#main">본문으로 건너뛰기</a>
 
 <div class="portal">
-  <header class="site-header">
-    <div class="container header-top">
-      <div class="brand">
-        <svg class="brand-crest" viewBox="0 0 64 64" aria-hidden="true">
-          <rect x="3" y="3" width="58" height="58" fill="#0a2229" stroke="#c99a3a" stroke-width="2.5"/>
-          <path d="M12 46V27l9 6V22l9 9V15l10 15V24l8 8v14z" fill="#ffd35c"/>
-          <rect x="12" y="46" width="40" height="4" fill="#c99a3a"/>
-          <circle cx="49" cy="13" r="4" fill="#ffd35c"/>
-        </svg>
-        <div class="brand-text">
-          <h1 class="brand-title">ELANCIA<span class="brand-m">_M</span></h1>
-          <p class="brand-sub">동서양이 만난 판타지 월드 · 일랜시아 모바일 비공식 팬 포털</p>
+  <header class="site-header" id="siteHeader">
+    <h1 class="sr-only">ELANCIA_M — 일랜시아 모바일 비공식 팬 포털 · v1.2.6 세르니카</h1>
+    <div class="container gnb-inner">
+      <button type="button" class="brand" data-quick-tab="home" aria-label="ELANCIA M 홈으로">
+        <svg class="brand-leaf" viewBox="0 0 60 40" aria-hidden="true"><path d="M4 34 C14 10 38 4 56 6 C46 26 26 38 4 34 Z" fill="#6fae2c"/><path d="M6 34 C20 24 36 14 54 7" stroke="#d9f08a" stroke-width="1.6" fill="none"/><path d="M18 28 C22 22 26 18 32 14 M26 22 C30 23 34 25 37 28" stroke="#c8e66e" stroke-width="1.1" fill="none" opacity=".7"/></svg>
+        <span class="brand-word">Elancia <span class="brand-m">M</span></span>
+        <span class="brand-orb" aria-hidden="true"></span>
+      </button>
+      <nav class="main-tabs" aria-label="주 메뉴">
+        <div class="tabs-scroll" id="mainTabs">
+          <button type="button" class="tab-btn is-active" data-tab="home">새소식</button>
+          <button type="button" class="tab-btn" data-tab="map">3대륙 지도</button>
+          <button type="button" class="tab-btn" data-tab="quests">퀘스트</button>
+          <button type="button" class="tab-btn" data-tab="sim">숙련 시뮬</button>
+          <button type="button" class="tab-btn" data-tab="daily">하루 숙제</button>
+          <button type="button" class="tab-btn" data-tab="tools">도구·계산기</button>
         </div>
-      </div>
+      </nav>
       <div class="header-tools">
-        <span class="ver-badge">v1.2.6 · 세르니카 오픈</span>
-        <button type="button" id="themeToggle" class="icon-btn" aria-label="다크 모드 전환" title="밤/낮 테마 전환">🌙</button>
-      </div>
-    </div>
-    <div class="disclaimer-bar">
-      <div class="container">비공식 팬 가이드 · 기준 버전 v1.2.6 · 최종 확인일 2026-12-30 · 넥슨·게임듀오와 무관 · 스팀 <b>일랜시아 리플레이 온라인(PARPLE)</b>은 별개 게임</div>
-    </div>
-    <nav class="main-tabs" aria-label="주 메뉴">
-      <div class="container tabs-scroll" id="mainTabs">
-        <button type="button" class="tab-btn is-active" data-tab="home">🏰 홈</button>
-        <button type="button" class="tab-btn" data-tab="map">🗺️ 지도</button>
-        <button type="button" class="tab-btn" data-tab="quests">📜 퀘스트</button>
-        <button type="button" class="tab-btn" data-tab="daily">📋 숙제</button>
-        <button type="button" class="tab-btn" data-tab="sim">⚔️ 숙련 시뮬</button>
-        <button type="button" class="tab-btn" data-tab="tools">🧮 도구·도감</button>
-      </div>
-    </nav>
-    <div class="ticker" id="ticker" role="status" aria-live="off">
-      <div class="container ticker-row">
-        <div class="ticker-orc">
-          <span class="ticker-label">⚔️ 변이된 오크 습격</span>
-          <span id="orcCountdown" class="ticker-time">--:--:--</span>
-          <span id="orcWarn" class="ticker-warn" hidden>⚠️ 곧 습격! :55 예고</span>
-        </div>
-        <div class="ticker-bosses" id="bossQuick" aria-label="필드 보스 10종 바로가기"></div>
+        <span class="ver-badge" title="기준 버전 · 최종 확인 2026-12-30">v1.2.6 <em>세르니카</em></span>
+        <button type="button" id="themeToggle" class="icon-btn" aria-label="밤(다크) 모드로 전환" title="밤 테마로">🌙</button>
       </div>
     </div>
   </header>
@@ -63,16 +44,148 @@
   <div class="container layout">
     <main id="main" class="main-col">
 
-      <!-- 🏰 홈 -->
+      <!-- 🏰 홈 (클래식 3단 웹 포털) -->
       <section id="tab-home" class="tab-panel is-active" aria-labelledby="homeTitle">
+        <h2 id="homeTitle" class="sr-only">ELANCIA_M 홈 — 새소식 · 퀘스트 · 쿠폰 · 서버현황</h2>
         <div id="homeHero" class="home-hero"></div>
-        <div id="homeNews" class="stack"></div>
-        <div class="grid-2">
-          <div id="homeCoupons" class="stack"></div>
-          <div id="homeTickerWidget" class="stack"></div>
+        <div class="portal-grid">
+          <!-- 왼쪽 레일 -->
+          <aside class="rail rail-left" aria-label="내 캐릭터 설정 · 보스 시간표 · 바로가기 배너">
+            <section class="paper-card" id="loginCard" aria-labelledby="loginCardTitle">
+              <div class="paper-head">
+                <h3 id="loginCardTitle">내 서버 · 내 투력 설정</h3>
+                <button type="button" class="mini-green" id="homeCpSave" title="내 서버 · 내 투력 저장">저장</button>
+              </div>
+              <p class="paper-lead">로그인 없이 이 기기에만 저장돼요. 내 서버를 고르고 투력을 넣으면 지도에서 권장 투력이 높은 사냥터를 표시해 드려요.</p>
+              <div id="homeServers"></div>
+              <label class="cp-row" for="homeCp"><span>내 투력</span><input id="homeCp" type="number" min="0" step="1" inputmode="numeric" placeholder="예: 3500" autocomplete="off"></label>
+              <p class="paper-foot" id="homeCpState">아직 저장된 투력이 없어요.</p>
+            </section>
+
+            <section class="paper-card" id="bossCard" aria-labelledby="bossCardTitle">
+              <div class="paper-head">
+                <h3 id="bossCardTitle">보스 · 오크 습격</h3>
+                <span class="paper-badge">실시간</span>
+              </div>
+              <div class="boss-mini" id="homeBossMini" aria-live="off"></div>
+              <p class="paper-foot">⚔️ 변이된 오크 습격은 매시 정각, <b>:55</b> 예고. 행을 누르면 지도 좌표로 이동해요.</p>
+            </section>
+
+            <div class="rail-banners">
+              <button type="button" class="gloss-banner" data-quick-tab="sim">
+                <span class="gb-ico" aria-hidden="true">⚔</span>
+                <span class="gb-txt"><b>직업 숙련 시뮬레이터</b><small>7직업 × 12숙련 JP 설계</small></span>
+                <span class="gb-arrow" aria-hidden="true">›</span>
+              </button>
+              <button type="button" class="gloss-banner" data-quick-tab="map">
+                <span class="gb-ico" aria-hidden="true">🗺</span>
+                <span class="gb-txt"><b>3대륙 지도 열기</b><small>실제 게임 화면 인터랙티브 지도</small></span>
+                <span class="gb-arrow" aria-hidden="true">›</span>
+              </button>
+            </div>
+          </aside>
+
+          <!-- 가운데 컬럼 -->
+          <div class="rail-center">
+            <div class="ticker-bar" id="ticker" role="status" aria-live="off">
+              <div class="ticker-line">
+                <span class="ticker-tag">홍보</span>
+                <span class="tk-orc">⚔️ 변이된 오크 습격 <b id="orcCountdown" class="tk-time">--:--:--</b> <span id="orcWarn" class="tk-warn" hidden>⚠️ 곧 습격! :55 예고</span></span>
+                <div class="ticker-window">
+                  <div class="ticker-track">
+                    <span class="tk-grp">📢 <em id="tickerNotice">최신 공지</em> <i>· 정기점검·업데이트 공지 자동 반영 (js/notices.js)</i></span>
+                    <span class="tk-grp">⚔️ 오크 습격은 매시 정각 · :55 예고 · 필드보스 10종은 아래 칩을 눌러 지도로 바로 이동</span>
+                    <span class="tk-grp" aria-hidden="true">📢 <em class="js-ticker-clone">최신 공지</em> <i>· 정기점검·업데이트 공지 자동 반영 (js/notices.js)</i></span>
+                    <span class="tk-grp" aria-hidden="true">⚔️ 오크 습격은 매시 정각 · :55 예고 · 필드보스 10종은 아래 칩을 눌러 지도로 바로 이동</span>
+                  </div>
+                </div>
+              </div>
+              <div class="ticker-bossline">
+                <span class="ticker-boss-tag">필드보스 10종</span>
+                <div class="ticker-bosses" id="bossQuick" aria-label="필드 보스 10종 바로가기"></div>
+              </div>
+            </div>
+
+            <section class="board-news" aria-labelledby="newsBoardTitle">
+              <div class="board-news-head">
+                <h2 id="newsBoardTitle">새소식</h2>
+                <span class="bn-sub">정기점검 · 업데이트</span>
+              </div>
+              <ol class="notice-list" id="noticeList"></ol>
+              <p class="board-foot">📡 정기점검·업데이트 공지 자동 반영 구조 (<code>js/notices.js</code>) — 새 점검 공지를 추가하면 이 보드와 상단 티커에 바로 표시돼요.</p>
+            </section>
+
+            <section class="board-tabbed" aria-label="퀘스트 · 쿠폰 · 공략 게시판">
+              <div class="bb-tabs" id="boardTabs" role="tablist" aria-label="게시판 종류">
+                <button type="button" class="bb-tab is-active" data-bb="quests" role="tab" aria-selected="true">퀘스트</button>
+                <button type="button" class="bb-tab" data-bb="coupons" role="tab" aria-selected="false">쿠폰</button>
+                <button type="button" class="bb-tab" data-bb="guides" role="tab" aria-selected="false">공략</button>
+              </div>
+              <div class="bb-panes">
+                <div class="bb-pane" id="bbQuests" data-bb-pane="quests"></div>
+                <div class="bb-pane" id="bbCoupons" data-bb-pane="coupons" hidden></div>
+                <div class="bb-pane" id="bbGuides" data-bb-pane="guides" hidden></div>
+              </div>
+            </section>
+
+            <section class="map-strip" aria-label="3대륙 지도 미리보기">
+              <div class="ms-tabs">
+                <span class="ms-tab is-active">3대륙 지도 미리보기</span>
+                <span class="ms-tab ms-tab-ghost">팁 &amp; 스크린샷</span>
+              </div>
+              <div class="ms-thumbs">
+                <button type="button" class="ms-thumb" data-thumb-world="world"><span class="ms-thumb-img"><img src="./images/map-world.jpg" width="573" height="470" alt="일랜시아 세계 지도 미리보기"></span><span class="ms-thumb-cap">세계 지도</span></button>
+                <button type="button" class="ms-thumb" data-thumb-world="lorancia"><span class="ms-thumb-img"><img src="./images/map-lorancia.jpg" alt="로랜시아 지도 미리보기"></span><span class="ms-thumb-cap">로랜시아</span></button>
+                <button type="button" class="ms-thumb" data-thumb-world="epiloria"><span class="ms-thumb-img"><img src="./images/map-epiloria.jpg" alt="에필로리아 지도 미리보기"></span><span class="ms-thumb-cap">에필로리아</span></button>
+                <button type="button" class="ms-thumb" data-thumb-world="sernica"><span class="ms-thumb-img"><img src="./images/map-sernica.jpg" alt="세르니카 지도 미리보기"></span><span class="ms-thumb-cap">세르니카</span></button>
+              </div>
+            </section>
+
+            <div id="homeQuick" class="stack"></div>
+          </div>
+
+          <!-- 오른쪽 레일 -->
+          <aside class="rail rail-right" aria-label="공식 가이드 · 검색 · 유효 쿠폰 · 서버현황">
+            <div class="faq-block">
+              <button type="button" class="faq-frame" data-quick-tab="tools" data-quick-anchor="toolFaq" aria-label="공식 사이트 이용 FAQ · 초보 공략 열기">
+                <span class="faq-frame-inner">
+                  <small>공식 사이트 이용</small>
+                  <b>FAQ</b>
+                  <i>초보 공략 · 게임 허브 · PC 런처 ↗</i>
+                </span>
+              </button>
+              <div class="official-links" id="railOfficial"></div>
+            </div>
+
+            <form class="searchbox" id="homeSearchForm" role="search" aria-label="통합 검색">
+              <div class="sb-radios" role="radiogroup" aria-label="검색 대상">
+                <label><input type="radio" name="sbTarget" value="quests" checked><span>퀘스트</span></label>
+                <label><input type="radio" name="sbTarget" value="items"><span>아이템</span></label>
+                <label><input type="radio" name="sbTarget" value="guides"><span>공략</span></label>
+              </div>
+              <div class="sb-inputrow">
+                <label class="sr-only" for="homeSearch">검색어</label>
+                <input id="homeSearch" type="search" placeholder="검색어를 입력하세요" autocomplete="off">
+                <button type="submit" class="sb-btn">검색</button>
+              </div>
+            </form>
+
+            <section id="homeCoupons" class="paper-card coupon-paper" aria-label="유효 쿠폰"></section>
+
+            <section class="plaque" aria-label="서버현황">
+              <div class="plaque-title">서버현황</div>
+              <ul class="plaque-rows">
+                <li><span>엘</span><i class="ok">● 정상</i></li>
+                <li><span>테스</span><i class="ok">● 정상</i></li>
+                <li><span>슈브</span><i class="ok">● 정상</i></li>
+                <li><span>다뉴</span><i class="ok">● 정상</i></li>
+                <li><span>브라키</span><i class="ok">● 정상</i></li>
+                <li><span>크투가</span><i class="ok">● 정상</i><em class="new">NEW</em></li>
+              </ul>
+              <p class="plaque-note">공개 자료 기준 표시 · 점검·혼잡도는 공식 채널 공지가 우선</p>
+            </section>
+          </aside>
         </div>
-        <div id="homeServers" class="stack"></div>
-        <div id="homeQuick" class="stack"></div>
       </section>
 
       <!-- 🗺️ 지도 -->
@@ -308,18 +421,13 @@
       </section>
     </main>
 
-    <aside class="sidebar" aria-label="사이드바">
-      <section class="side-card" id="sideCoupons"></section>
-      <section class="side-card" id="sideBosses"></section>
-      <section class="side-card" id="sideLinks"></section>
-    </aside>
   </div>
 
   <footer class="site-footer">
     <div class="container">
       <p class="footer-brand">ELANCIA_M · 일랜시아 모바일 비공식 팬 가이드</p>
       <p>비공식 팬 가이드 · 기준 버전 v1.2.6 · 최종 확인일 2026-12-30 · 넥슨코리아·게임듀오와 관련이 없습니다.</p>
-      <p>게임 이름과 모든 권리는 각 권리자에게 있어요. 스팀 <b>일랜시아 리플레이 온라인(PARPLE)</b>은 별개의 게임입니다. 로그인·백엔드·현금거래 없음 · 모든 기록은 이 브라우저에만 저장됩니다.</p>
+      <p>게임 이름과 모든 권리는 각 권리자에게 있어요. 스팀 <b>일랜시아 리플레이 온라인(PARPLE)</b>은 별개 게임(별개의 게임)입니다. 로그인·백엔드·현금거래 없음 · 모든 기록은 이 브라우저에만 저장됩니다.</p>
       <p class="footer-links">
         <a href="https://hub.el.gameduo.net/ko" target="_blank" rel="noopener">공식 게임 허브(쿠폰)</a> ·
         <a href="https://play.gameduo.net/el" target="_blank" rel="noopener">공식 홈페이지</a> ·
@@ -343,6 +451,7 @@
 <script src="./js/data.js"></script>
 <script src="./js/mapdata.js"></script>
 <script src="./js/sim.js"></script>
+<script src="./js/notices.js"></script>
 <script src="./js/app.js"></script>
 </body>
 </html>

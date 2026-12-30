@@ -1,8 +1,8 @@
-/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v2: 실제 지도 이미지 포함) */
-const CACHE = 'el-v2';
+/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v3: 클래식 숲+양피지 리스킨 · js/notices.js 공지 모듈 포함) */
+const CACHE = 'el-v3';
 const ASSETS = [
   './', './index.html', './css/style.css',
-  './js/data.js', './js/mapdata.js', './js/sim.js', './js/app.js',
+  './js/data.js', './js/mapdata.js', './js/sim.js', './js/notices.js', './js/app.js',
   './manifest.webmanifest', './icons/icon.svg',
   './images/map-world.jpg', './images/map-lorancia.jpg', './images/map-epiloria.jpg', './images/map-sernica.jpg'
 ];
