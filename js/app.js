@@ -1359,7 +1359,106 @@
   }
 
   // ════════════════════ 석판 축복 시뮬레이터 (도감 → 석판·길드) ════════════════════
-  const TSim = { built: false, order: [], tabs: {}, lv: {}, cur: {} };
+  const TSim = { built: false, order: [], tabs: {}, lv: {}, cur: {}, mode: 'balanced', whyHTML: '', whySig: '' };
+
+  // ── 석판 추천 점수 모델 (el-v8) — data/growth.json 석판 180행의 실제 능력치 이름 기준 ──
+  const TSIM_MODES = {
+    balanced: { label: '가성비 균형 (PvE)' },
+    attack: { label: '공격·명중 우선' },
+    survival: { label: '생존·방어 우선' },
+    pvp: { label: 'PvP 특화' },
+    starter: { label: '저비용 1차 세팅' }
+  };
+  const TSIM_FOCUS = ['balanced', 'attack', 'survival', 'pvp'];
+  // 능력치 +1(또는 +1%)당 기본 점수
+  const TSIM_W = {
+    '공격력': 10, '무기공격력': 8, '추가대미지': 8, '방어관통': 8, '치명타': 6, '극대화': 5, '명중': 5,
+    '상태이상적중': 2, '약화효과적중': 2, '일반몬스터 공격력': 7, '보스몬스터 공격력': 9,
+    'PvE 추가대미지': 8, 'PvE 치명타': 6, 'PvE 명중': 5,
+    'PvP 추가대미지': 8, 'PvP 치명타': 6, 'PvP 명중': 5,
+    '방어력': 8, '일반 방어력': 7, 'PvP 방어력': 8, '최대체력': 3, '체력회복': 10,
+    '회피': 5, '일반 회피': 4, 'PvE 회피': 5, 'PvP 회피': 5, '일반 명중': 4,
+    '대미지감소': 8, '일반 대미지감소': 7, 'PvE 대미지감소': 8, 'PvP 대미지감소': 8,
+    '치명저항': 3, '극대화저항': 3, '상태이상저항': 3, '약화효과저항': 3, 'PvE 치명저항': 3,
+    '일반몬스터 방어력': 6, '보스몬스터 방어력': 7,
+    '스킬 공격력': 1, '스킬 대미지감소': 6, '스킬 명중': 4, '스킬 방어력': 6, '스킬 회피': 4
+  };
+  const TSIM_OFF = new Set(['공격력', '무기공격력', '추가대미지', '방어관통', '치명타', '극대화', '명중', '일반몬스터 공격력', '보스몬스터 공격력', 'PvE 추가대미지', 'PvE 치명타', 'PvE 명중', '스킬 공격력', '스킬 명중', '상태이상적중', '약화효과적중']);
+  const TSIM_DEF = new Set(['방어력', '일반 방어력', '최대체력', '체력회복', '회피', '일반 회피', '대미지감소', '일반 대미지감소', '치명저항', '극대화저항', '상태이상저항', '약화효과저항', 'PvE 회피', 'PvE 대미지감소', 'PvE 치명저항', '일반몬스터 방어력', '보스몬스터 방어력', '스킬 방어력', '스킬 회피', '스킬 대미지감소']);
+  function tsimStatMult(name, mode) {
+    const pvp = name.indexOf('PvP') === 0; const pve = name.indexOf('PvE') === 0;
+    if (mode === 'balanced') { if (pvp) return 0.15; if (pve) return 1.15; return 1.0; }
+    const c = pvp ? 'pvp' : (TSIM_OFF.has(name) ? 'off' : (TSIM_DEF.has(name) ? 'def' : 'util'));
+    if (mode === 'attack') return { off: 1.8, def: 0.35, pvp: 0.3, util: 0.8 }[c];
+    if (mode === 'survival') return { off: 0.35, def: 1.8, pvp: 0.2, util: 0.8 }[c];
+    if (mode === 'pvp') { if (pvp) return 2.2; if (name === '명중') return 1.0; if (pve) return 0.2; return { off: 0.5, def: 0.5, pvp: 2.2, util: 0.4 }[c]; }
+    return 1.0;
+  }
+  // 재료는 거래가 데이터가 없어 등급별 환산가로 체감 비용에만 합산 (원석 500 · 시온 1,000 · 사리온/디온 3,000 G)
+  function tsimMatEq(mat) {
+    if (!mat || !mat.name) return 0;
+    if (/\(원석\)/.test(mat.name)) return 500 * mat.qty;
+    if (/시온$/.test(mat.name)) return 1000 * mat.qty;
+    return 3000 * mat.qty;
+  }
+  function tsimStageScore(s, mode) { return (s.stat.val10 / 10) * (TSIM_W[s.stat.name] || 0) * tsimStatMult(s.stat.name, mode); }
+  function tsimStageCost(s) { return (s.gal || 0) + tsimMatEq(s.mat); }
+  function tsimStageEff(s, mode) { const c = tsimStageCost(s); return c > 0 ? tsimStageScore(s, mode) / (c / 10000) : 0; }
+  function tsimScoreSum(levelMap, mode) {
+    let sum = 0;
+    TSim.order.forEach((n) => {
+      const lv = Math.min(levelMap[n] || 0, TSim.tabs[n].length);
+      for (let i = 0; i < lv; i++) sum += tsimStageScore(TSim.tabs[n][i], mode);
+    });
+    return sum;
+  }
+  function tsimFmtScore(v) { return v.toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
+  function tsimGainText(st) { return `+${st.stat.name} ${fmtTenths(st.stat.val10)}${st.stat.pct ? '%' : ''}`; }
+  // 지금 단계에서 하나 올릴 수 있는 ‘다음 단계(lv+1)’ 후보를 효율 순으로 정렬
+  function tsimBestNext(levelMap, mode) {
+    const out = [];
+    TSim.order.forEach((name, idx) => {
+      const lv = levelMap[name] || 0; const arr = TSim.tabs[name];
+      if (lv >= arr.length) return;
+      const st = arr[lv]; const score = tsimStageScore(st, mode); const cost = tsimStageCost(st);
+      out.push({ name, idx, from: lv, to: lv + 1, st, score, cost, eff: cost > 0 ? score / (cost / 10000) : 0 });
+    });
+    out.sort((a, b) => b.eff - a.eff || b.score - a.score || a.idx - b.idx);
+    return out;
+  }
+  function tsimLvSig() { return TSim.order.map((n) => TSim.lv[n]).join(','); }
+  function tsimPresetTargets(preset, tier) {
+    const lv = {}; TSim.order.forEach((n) => { lv[n] = 0; });
+    if (preset === 'starter') {
+      // 체감비용 4,000 G 이하 초반 구간만: 6종 모두 1~5단계
+      TSim.order.forEach((n) => { let k = 0; const arr = TSim.tabs[n]; while (k < arr.length && tsimStageCost(arr[k]) <= 4000) k++; lv[n] = k; });
+      return lv;
+    }
+    const tierStr = String(tier); const budget = tierStr === 'all' ? Infinity : (parseInt(tierStr, 10) || 0);
+    let spent = 0;
+    for (let guard = 0; guard < 400; guard++) {
+      const cands = tsimBestNext(lv, preset).filter((c) => spent + (c.st.gal || 0) <= budget);
+      if (!cands.length) break;
+      const pick = cands[0];
+      lv[pick.name] = pick.to; spent += pick.st.gal || 0;
+    }
+    return lv;
+  }
+  function tsimMatTotal(mats) { let n = 0; mats.forEach((q) => { n += q; }); return n; }
+  function tsimWhyHTML(preset, tier, lv) {
+    const total = tsimTotals(lv); const mode = preset === 'starter' ? 'balanced' : preset;
+    const steps = Object.keys(lv).reduce((a, k) => a + lv[k], 0);
+    const score = tsimScoreSum(lv, mode);
+    const tierStr = String(tier);
+    const tierLabel = tierStr === 'all' ? '전량 (180단계)' : fmtNum(parseInt(tierStr, 10)) + ' G';
+    const lvText = TSim.order.map((n) => `${n} ${lv[n]}`).join(' · ');
+    let rule; let rest = '';
+    if (preset === 'starter') rule = '체감비용 4,000 G 이하 초반 구간만 6종 1~5단계';
+    else if (tierStr === 'all') rule = '예산 제한 없음 → 효율순으로 6종 30단계 MAX';
+    else { rule = '예산 안에서 효율(점수/체감비용) 높은 다음 단계부터 채움'; rest = ` · 남은 예산 ${fmtNum(Math.max(0, parseInt(tierStr, 10) - total.gal))} G`; }
+    const matTitle = tsimMatText(total.mats).join(' · ');
+    return `<b>${esc(TSIM_MODES[preset].label)}</b> · ${esc(tierLabel)} → ${esc(lvText)}단계 (${fmtNum(steps)}/180단계) · <span class="tsim-why-gal">갈리드 ${fmtNum(total.gal)} G</span> · <span title="${esc(matTitle)}">재료 ${fmtNum(tsimMatTotal(total.mats))}개</span> · 능력치 점수 ${tsimFmtScore(score)}점(${total.stats.size}종)${rest} — ${esc(rule)}`;
+  }
 
   function fmtTenths(v10) {
     const neg = v10 < 0; const a = Math.abs(v10);
@@ -1383,14 +1482,15 @@
 
   function tsimLoadSaved() {
     const saved = store.json(K.tabletSim, null);
-    const out = { lv: {}, cur: {} };
+    const out = { lv: {}, cur: {}, mode: 'balanced' };
     if (saved && typeof saved === 'object') {
       if (saved.lv && typeof saved.lv === 'object') Object.keys(saved.lv).forEach((k) => { out.lv[k] = saved.lv[k]; });
       if (saved.cur && typeof saved.cur === 'object') Object.keys(saved.cur).forEach((k) => { out.cur[k] = saved.cur[k]; });
+      if (typeof saved.mode === 'string' && TSIM_FOCUS.includes(saved.mode)) out.mode = saved.mode;
     }
     return out;
   }
-  function tsimSave() { store.set(K.tabletSim, JSON.stringify({ lv: TSim.lv, cur: TSim.cur })); }
+  function tsimSave() { store.set(K.tabletSim, JSON.stringify({ lv: TSim.lv, cur: TSim.cur, mode: TSim.mode })); }
 
   function tsimInitData() {
     if (TSim.built) return true;
@@ -1409,7 +1509,8 @@
     });
     order.forEach((n) => by[n].sort((a, b) => a.step - b.step));
     const saved = tsimLoadSaved();
-    TSim.order = order; TSim.tabs = by; TSim.lv = {}; TSim.cur = {};
+    TSim.order = order; TSim.tabs = by; TSim.lv = {}; TSim.cur = {}; TSim.mode = saved.mode || 'balanced';
+    TSim.whyHTML = ''; TSim.whySig = '';
     order.forEach((n) => {
       const max = by[n].length;
       TSim.lv[n] = clampInt(saved.lv[n], 0, max, 0);
@@ -1492,7 +1593,51 @@
               <div id="tsimMats" class="tsim-mats"></div>
             </section>
           </div>
+          <section class="tsim-rec" id="tsimRec" aria-label="지금 올릴 추천 TOP 5">
+            <div class="tsim-rec-head">
+              <h4>지금 올릴 추천 TOP 5</h4>
+              <label class="tsim-rec-modelabel">추천 기준 <select id="tsimRecMode">
+                <option value="balanced">균형 (PvE)</option>
+                <option value="attack">공격·명중</option>
+                <option value="survival">생존·방어</option>
+                <option value="pvp">PvP</option>
+              </select></label>
+            </div>
+            <ol class="tsim-rec-list" id="tsimRecList"></ol>
+            <div class="tsim-rec-auto">
+              <label class="tsim-rec-budgetlab">보유 갈리드 예산 <input id="tsimRecBudget" type="number" min="0" step="1000" inputmode="numeric" placeholder="예: 30000"></label>
+              <button type="button" class="tsim-rec-autobtn" data-tsim-rec-auto id="tsimRecAuto">예산 내 자동 추천 적용</button>
+              <span class="tsim-rec-msg" id="tsimRecMsg"></span>
+            </div>
+          </section>
         </div>
+        <section class="tsim-presetbar" id="tsimPresetBar" aria-label="원클릭 세팅 프리셋">
+          <div class="tsim-preset-head">
+            <span class="tsim-preset-title">원클릭 세팅 프리셋</span>
+            <label class="tsim-budgettier">예산 티어 <select id="tsimPresetBudget">
+              <option value="50000">5만 G</option>
+              <option value="150000" selected>15만 G</option>
+              <option value="400000">40만 G</option>
+              <option value="all">전량 (180단계)</option>
+            </select></label>
+          </div>
+          <div class="tsim-preset-btns" role="group" aria-label="석판 세팅 프리셋">
+            <button type="button" data-tsim-preset="balanced">가성비 균형 (PvE)</button>
+            <button type="button" data-tsim-preset="attack">공격·명중 우선</button>
+            <button type="button" data-tsim-preset="survival">생존·방어 우선</button>
+            <button type="button" data-tsim-preset="pvp">PvP 특화</button>
+            <button type="button" data-tsim-preset="starter">저비용 1차 세팅</button>
+          </div>
+          <details class="tsim-crit"><summary>점수 · 효율 계산 기준 (실제 growth.json 석판 180행)</summary>
+            <ul>
+              <li><b>기본 점수</b> = 능력치 값 × 가중치 (＋1 또는 ＋1%당) — 공격력 10 · 무기공격력 8 · 추가대미지 8 · 방어관통 8 · 치명타 6 · 극대화 5 · 명중 5 · 상태이상적중 2 · 약화효과적중 2 · 일반몬스터 공격력 7 · 보스몬스터 공격력 9 · PvE 추가대미지 8 · PvE 치명타 6 · PvE 명중 5 · PvP 추가대미지 8 · PvP 치명타 6 · PvP 명중 5 · 방어력 8 · 일반 방어력 7 · PvP 방어력 8 · 최대체력 3 · 체력회복 10 · 회피 5 · 일반 회피 4 · 일반 명중 4 · PvE 회피 5 · PvP 회피 5 · 대미지감소 8 · 일반 대미지감소 7 · PvE 대미지감소 8 · PvP 대미지감소 8 · 치명저항 3 · 극대화저항 3 · 상태이상저항 3 · 약화효과저항 3 · PvE 치명저항 3 · 일반몬스터 방어력 6 · 보스몬스터 방어력 7 · 스킬 공격력 1 · 스킬 대미지감소 6 · 스킬 명중 4 · 스킬 방어력 6 · 스킬 회피 4</li>
+              <li><b>모드 계수</b> — 균형(PvE): PvE ×1.15 · PvP ×0.15 / 공격·명중: 공격 계열 ×1.8 · 방어 계열 ×0.35 · PvP ×0.3 / 생존·방어: 방어 계열 ×1.8 · 공격 계열 ×0.35 · PvP ×0.2 / PvP: PvP ×2.2 · 명중 ×1.0 · PvE ×0.2 · 일반 공격·방어 ×0.5</li>
+              <li><b>체감 비용</b> = 갈리드 + 재료 환산(원석 1개 500 G · 시온 1개 1,000 G · 사리온·디온 1개 3,000 G) — 재료 거래가 데이터가 없어 등급별 환산가로만 계산해요</li>
+              <li><b>효율</b> = 능력치 점수 ÷ (체감 비용 ÷ 10,000) → <b>점/만G</b>. 예산 티어 프리셋 · TOP 5 · 예산 자동 적용은 모두 지금 단계의 ‘다음 단계(＋1)’만 후보로 두고 효율이 높은 순서대로 고릅니다. 예산 자동 적용의 한도는 실제 갈리드 합계 기준이에요.</li>
+            </ul>
+          </details>
+        </section>
+        <div class="tsim-why" id="tsimPresetWhy"></div>
         <div class="tsim-cards" id="tsimCards">${TSim.order.map((n, i) => tsimCardHTML(n, i)).join('')}</div>`;
       box.dataset.built = '1';
     }
@@ -1545,7 +1690,79 @@
         tr.classList.toggle('is-next', s === lv + 1);
       });
     });
+    tsimRenderRec();
+    const why = $('#tsimPresetWhy');
+    if (why) {
+      if (TSim.whyHTML && TSim.whySig === tsimLvSig()) why.innerHTML = TSim.whyHTML;
+      else if (TSim.whyHTML) why.innerHTML = '<span class="tsim-why-stale">프리셋 적용 뒤 단계가 바뀌었어요 — 프리셋을 다시 누르면 지금 단계 기준으로 계산해요.</span>';
+      else why.innerHTML = '<span class="tsim-why-hint">프리셋을 누르면 6종 석판 단계를 한 번에 맞추고, 왜 그렇게 골랐는지 여기에 적어요.</span>';
+    }
     tsimSave();
+  }
+
+  function tsimRenderRec() {
+    const sel = $('#tsimRecMode');
+    if (sel && sel.value !== TSim.mode) sel.value = TSim.mode;
+    const list = $('#tsimRecList'); if (!list) return;
+    const cands = tsimBestNext(TSim.lv, TSim.mode);
+    if (!cands.length) {
+      list.innerHTML = '<li class="tsim-rec-empty">6종 석판이 모두 30단계 MAX예요 — 지금 올릴 다음 단계가 없어요.</li>';
+      return;
+    }
+    list.innerHTML = cands.slice(0, 5).map((c, i) => {
+      const st = c.st;
+      return `<li class="tsim-rec-row${i === 0 ? ' is-top' : ''}" data-tsim-rec-tablet="${esc(c.name)}" data-tsim-rec-to="${c.to}">
+        <span class="tsim-rank">${i + 1}위</span>
+        <span class="tsim-rec-main">
+          <b class="tsim-rec-name">${esc(c.name)} <span class="tsim-rec-trans">${c.from}→${c.to}</span></b>
+          <span class="tsim-rec-stat">${esc(tsimGainText(st))}</span>
+          <span class="tsim-rec-cost">${fmtNum(st.gal)} G${st.matRaw ? ' · ' + esc(st.matRaw) : ''}</span>
+        </span>
+        <span class="tsim-rec-eff" title="능력치 점수 ${tsimFmtScore(c.score)}점 ÷ 체감비용 ${fmtNum(Math.round(c.cost))} G">효율 ${c.eff.toFixed(1)}점/만G</span>
+        <button type="button" class="tsim-rec-apply" data-tsim-rec-apply aria-label="${esc(c.name)} ${c.to}단계 적용">적용</button>
+      </li>`;
+    }).join('');
+  }
+
+  function tsimApplyPreset(preset, tier) {
+    if (!TSIM_MODES[preset]) return;
+    const target = tsimPresetTargets(preset, tier);
+    TSim.order.forEach((n) => { TSim.lv[n] = target[n]; });
+    TSim.mode = preset === 'starter' ? 'balanced' : preset;
+    TSim.whyHTML = tsimWhyHTML(preset, tier, TSim.lv);
+    TSim.whySig = tsimLvSig();
+    const msg = $('#tsimRecMsg'); if (msg) msg.textContent = '';
+    tsimUpdateAll();
+    const total = tsimTotals(TSim.lv);
+    toast(`✨ ${TSIM_MODES[preset].label} 적용 — ${fmtNum(total.gal)} G · 재료 ${fmtNum(tsimMatTotal(total.mats))}개 · ${total.steps}단계`);
+  }
+
+  function tsimRecAutoApply() {
+    const inp = $('#tsimRecBudget'); const msg = $('#tsimRecMsg');
+    const budget = parseInt(String(inp ? inp.value : '').replace(/[^0-9]/g, ''), 10);
+    if (!Number.isFinite(budget) || budget <= 0) {
+      if (msg) msg.textContent = '⚠️ 보유 갈리드 예산을 숫자로 입력해 주세요.';
+      toast('⚠️ 보유 갈리드 예산을 먼저 입력해 주세요');
+      return;
+    }
+    let spent = 0; let applied = 0;
+    for (let guard = 0; guard < 400; guard++) {
+      const cands = tsimBestNext(TSim.lv, TSim.mode).filter((c) => spent + (c.st.gal || 0) <= budget);
+      if (!cands.length) break;
+      const pick = cands[0];
+      TSim.lv[pick.name] = pick.to; spent += pick.st.gal || 0; applied++;
+    }
+    if (!applied) {
+      const likes = tsimBestNext(TSim.lv, TSim.mode);
+      const cheapest = likes.length ? likes.reduce((m, c) => Math.min(m, c.st.gal || 0), Infinity) : null;
+      if (msg) msg.textContent = `0단계 적용 · 예산 ${fmtNum(budget)} G로는 지금 다음 단계(${cheapest == null ? '—' : fmtNum(cheapest) + ' G'})를 올릴 수 없어요.`;
+      toast('예산이 부족해서 적용한 단계가 없어요');
+      return;
+    }
+    tsimUpdateAll();
+    const left = budget - spent;
+    if (msg) msg.textContent = `${applied}단계 적용 · ${fmtNum(spent)} G 사용 · 남은 예산 ${fmtNum(left)} G`;
+    toast(`✨ 예산 내 추천 ${applied}단계 적용 — ${fmtNum(spent)} G 사용, ${fmtNum(left)} G 남음`);
   }
 
   function renderGuildView() {
@@ -1587,6 +1804,22 @@
     if (!box) return;
     box.addEventListener('click', (e) => {
       if (!TSim.built) return;
+      const pb = e.target.closest('[data-tsim-preset]');
+      if (pb) {
+        const sel = $('#tsimPresetBudget');
+        tsimApplyPreset(pb.dataset.tsimPreset, sel ? sel.value : '150000');
+        return;
+      }
+      if (e.target.closest('[data-tsim-rec-auto]')) { tsimRecAutoApply(); return; }
+      const recRow = e.target.closest('.tsim-rec-row');
+      if (recRow && e.target.closest('[data-tsim-rec-apply]')) {
+        const rname = recRow.dataset.tsimRecTablet;
+        if (!rname || !TSim.tabs[rname]) return;
+        const from = TSim.lv[rname]; const to = Math.min(from + 1, TSim.tabs[rname].length);
+        tsimSet(rname, to);
+        const rmsg = $('#tsimRecMsg'); if (rmsg) rmsg.textContent = `✓ ${rname} ${from}→${to}단계 적용`;
+        return;
+      }
       const gb = e.target.closest('[data-tsim-global]');
       if (gb) {
         const act = gb.dataset.tsimGlobal;
@@ -1622,6 +1855,15 @@
       const card = range.closest('.tsim-card'); if (!card) return;
       const name = TSim.order[+card.dataset.tsimIdx]; if (!name) return;
       tsimSet(name, +range.value);
+    });
+    box.addEventListener('change', (e) => {
+      if (!TSim.built) return;
+      const ms = e.target.closest('#tsimRecMode');
+      if (ms && TSIM_FOCUS.includes(ms.value) && ms.value !== TSim.mode) {
+        TSim.mode = ms.value;
+        const msg = $('#tsimRecMsg'); if (msg) msg.textContent = '';
+        tsimUpdateAll();
+      }
     });
   }
 
