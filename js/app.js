@@ -1508,7 +1508,7 @@
             const tds = [];
             for (let j = 0; j < cols; j++) {
               const v = row[j] == null ? '' : row[j];
-              const cls = ratesCellClass(v);
+              const cls = j === 0 ? '' : ratesCellClass(v);
               tds.push(`<td${cls ? ` class="${cls}"` : ''}>${esc(v)}</td>`);
             }
             return `<tr>${tds.join('')}</tr>`;
