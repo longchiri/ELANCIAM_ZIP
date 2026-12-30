@@ -2253,8 +2253,7 @@
       <p class="card-desc">요구 낚시 레벨과 대표 어종이에요. 자연인 전직은 낚시 Lv.5. 어종 도감 293건(+v1.2.6 174건 확장)으로 영구 스탯을 올리고, 고급 이상 어종은 어부의 증표로 교환해 구름돌 상인에게 쓰세요.</p>
       <div class="table-scroll"><table class="data-table"><thead><tr><th>낚시터</th><th>대륙</th><th>요구 Lv</th><th>구분</th><th>대표 어종 · 메모</th></tr></thead><tbody>
         ${D.FISHING.map((f) => `<tr><td><b>${esc(f.name)}</b></td><td>${esc(f.world)}</td><td>Lv.${f.lv}</td><td>${esc(f.type)}</td><td>${esc(f.note)}</td></tr>`).join('')}
-      </tbody></table></div>
-      <p class="fine">심층 도감(어종 역검색 · 467건)은 <a href="https://elantool.com/craft/#tab=fishing" target="_blank" rel="noopener">일랜m툴 낚시터 도감</a>에서 확인하세요.</p>`;
+      </tbody></table></div>`;
   }
 
   // 직업 도감 + 퀴즈

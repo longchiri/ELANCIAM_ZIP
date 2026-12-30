@@ -1,5 +1,5 @@
-/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v6: 아이템 아이콘 694장 lazy 런타임 캐시 · 석판 축복 시뮬레이터) */
-const CACHE = 'el-v6';
+/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v7: 외부 팬사이트 언급·링크 정리) */
+const CACHE = 'el-v7';
 const ASSETS = [
   './', './index.html', './css/style.css',
   './js/data.js', './js/mapdata.js', './js/sim.js', './js/notices.js', './js/app.js',
