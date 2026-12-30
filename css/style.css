@@ -1229,3 +1229,152 @@ html[data-theme="dark"] .codex-modal-panel { background: linear-gradient(180deg,
   .cx-dl { grid-template-columns: 74px minmax(0, 1fr); }
   #qextLv { flex: 1 1 130px; }
 }
+
+/* ══════════ 아이템 아이콘 · 석판 축복 시뮬레이터 (el-v6) ══════════ */
+.cx-ico {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--panel-2); border: 2px solid var(--line); border-radius: 3px; overflow: hidden; line-height: 1;
+}
+.cx-ico-32 { width: 32px; height: 32px; padding: 2px; }
+.cx-ico-48 { width: 48px; height: 48px; padding: 3px; border-color: var(--paper-edge); }
+.cx-ico img { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.cx-ico-ph { font-family: var(--font-disp); font-weight: 700; font-size: 13px; color: var(--ink-soft); background: var(--panel); }
+.cx-ico-48.cx-ico-ph { font-size: 19px; }
+.cx-dhero { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 4px; }
+.cx-dhero-main { flex: 1 1 auto; min-width: 0; }
+
+.guild-viewbar { display: flex; flex-wrap: wrap; gap: 4px; }
+.guild-viewbar[hidden] { display: none !important; }
+.guild-viewbtn {
+  font-family: var(--font-disp); font-weight: 700; font-size: 13px; padding: 7px 14px; min-height: 38px;
+  border: 2px solid var(--olive-deep); border-radius: 3px; background: linear-gradient(180deg, var(--panel), var(--panel-2));
+  color: var(--ink-soft); cursor: pointer;
+}
+.guild-viewbtn:hover { border-color: var(--gold); color: var(--ink); }
+.guild-viewbtn.is-active {
+  background: linear-gradient(180deg, var(--olive-hi), var(--olive-2)); color: #fffce8; border-color: #b3a84a;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+#guildSim[hidden] { display: none !important; }
+#tab-codex.is-guild-sim .codex-toolbar,
+#tab-codex.is-guild-sim .codex-meta-row,
+#tab-codex.is-guild-sim #codexList,
+#tab-codex.is-guild-sim #codexPager { display: none !important; }
+
+.tsim { display: flex; flex-direction: column; gap: 10px; color: var(--ink); }
+.tsim-top {
+  background: linear-gradient(180deg, var(--panel), var(--panel-2)); border: 2px solid var(--line); border-top: 4px solid var(--olive);
+  border-radius: 3px; padding: 12px; box-shadow: inset 0 0 0 1px var(--panel-outline), 0 3px 10px rgba(0, 0, 0, .22);
+}
+.tsim-tophead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.tsim-h { font-family: var(--font-disp); font-weight: 700; font-size: 17px; color: var(--ink); }
+.tsim-note { font-size: 12px; color: var(--ink-soft); }
+.tsim-acts { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+.tsim-acts .btn { min-height: 36px; padding: 5px 12px; border-radius: 3px; font-size: 12.5px; font-weight: 700; }
+.tsim-summary { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, .8fr) minmax(0, 1.4fr); gap: 8px; }
+.tsim-sum { background: var(--panel-2); border: 2px solid var(--line); border-radius: 3px; padding: 8px 10px; min-width: 0; }
+.tsim-sum h4 {
+  font-family: var(--font-disp); font-weight: 700; font-size: 13px; color: var(--ink); margin: 0 0 6px;
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px;
+}
+.tsim-sum h4 small { font-family: var(--font-px); font-weight: 600; font-size: 10.5px; color: var(--ink-soft); }
+.tsim-sum-gal { background: linear-gradient(180deg, var(--olive-hi), var(--olive-2)); border-color: var(--olive-deep); color: #fffbe8; }
+.tsim-sum-gal h4 { color: #fff3c4; }
+.tsim-sum-gal h4 small { color: #e2d79b; }
+.tsim-galtotal {
+  display: block; font-family: var(--font-px); font-size: 22px; line-height: 1.15; color: var(--gold-bright);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .4); overflow-wrap: anywhere;
+}
+.tsim-galsub { display: block; font-size: 11px; color: #e2d79b; margin-top: 3px; }
+.tsim-stats, .tsim-mats { display: flex; flex-wrap: wrap; gap: 4px; }
+.tsim-chip {
+  display: inline-flex; align-items: baseline; gap: 4px; font-size: 12px; padding: 2px 7px; line-height: 1.5;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 2px; color: var(--ink);
+}
+.tsim-chip b { font-weight: 700; }
+.tsim-chip-stat.is-pct b { color: var(--accent-2); }
+.tsim-chip-mat b { color: var(--hot); }
+.tsim-empty { font-size: 12px; color: var(--ink-soft); }
+
+.tsim-cards { display: flex; flex-direction: column; gap: 8px; }
+.tsim-card {
+  background: linear-gradient(180deg, var(--panel), var(--panel-2)); border: 2px solid var(--line); border-left: 5px solid var(--olive);
+  border-radius: 3px; padding: 9px 11px; box-shadow: 0 2px 7px rgba(0, 0, 0, .16);
+}
+.tsim-card.is-zero { border-left-color: var(--line); }
+.tsim-card.is-max { border-left-color: var(--gold); }
+.tsim-chead { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 9px; }
+.tsim-name { font-family: var(--font-disp); font-weight: 700; font-size: 16px; color: var(--ink); }
+.tsim-lvbadge {
+  font-family: var(--font-px); font-size: 11px; background: linear-gradient(180deg, var(--olive-hi), var(--olive-2));
+  border: 2px solid var(--olive-deep); color: #fff3c4; padding: 1px 7px; border-radius: 2px;
+}
+.tsim-lvbadge b { color: var(--gold-bright); font-size: 13px; }
+.tsim-lvbadge small { font-size: 10px; color: #e2d79b; }
+.tsim-curwrap { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--ink-soft); }
+.tsim-curwrap b { color: var(--ink); }
+.tsim-mark {
+  font-size: 11px; padding: 2px 6px; min-height: 0; border: 1px solid var(--line); background: var(--panel);
+  color: var(--ink-soft); border-radius: 2px; cursor: pointer;
+}
+.tsim-mark:hover { border-color: var(--gold); color: var(--ink); }
+.tsim-ctl { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.tsim-pm {
+  flex: 0 0 auto; width: 40px; height: 40px; padding: 0; font-size: 20px; font-weight: 800; line-height: 1;
+  background: linear-gradient(180deg, var(--forest), var(--forest-deep)); color: var(--gold-bright);
+  border: 2px solid var(--line); border-radius: 4px; cursor: pointer;
+}
+.tsim-pm:hover:not(:disabled) { border-color: var(--gold); }
+.tsim-pm:disabled { opacity: .4; cursor: default; }
+.tsim-range { flex: 1 1 140px; min-width: 90px; height: 26px; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.tsim-range::-webkit-slider-runnable-track { height: 10px; border: 1px solid var(--line); border-radius: 2px; background: linear-gradient(90deg, var(--leaf) 0, var(--leaf) var(--p, 0%), var(--panel-3) var(--p, 0%), var(--panel-3) 100%); }
+.tsim-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 22px; margin-top: -7px; background: linear-gradient(180deg, var(--olive-hi), var(--olive-2)); border: 2px solid var(--olive-deep); border-radius: 3px; box-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
+.tsim-range::-moz-range-track { height: 10px; border: 1px solid var(--line); border-radius: 2px; background: var(--panel-3); }
+.tsim-range::-moz-range-progress { height: 10px; background: var(--leaf); }
+.tsim-range::-moz-range-thumb { width: 16px; height: 20px; background: linear-gradient(180deg, var(--olive-hi), var(--olive-2)); border: 2px solid var(--olive-deep); border-radius: 3px; }
+.tsim-quick { display: flex; gap: 4px; flex: 0 0 auto; }
+.tsim-quick button {
+  min-height: 34px; padding: 3px 9px; font-family: var(--font-disp); font-weight: 700; font-size: 12px;
+  border: 2px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 3px; cursor: pointer;
+}
+.tsim-quick button:hover { border-color: var(--gold); }
+.tsim-currow { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; margin-top: 6px; font-size: 12px; }
+.tsim-curstats { color: var(--ink); font-weight: 600; }
+.tsim-curcost { color: var(--ink-soft); font-weight: 600; }
+.tsim-next {
+  margin-top: 5px; font-size: 12px; background: var(--panel); border: 1px dashed var(--line);
+  border-radius: 2px; padding: 4px 7px; color: var(--ink-soft);
+}
+.tsim-next b { color: var(--ink); }
+.tsim-nstat { color: var(--accent-2); font-weight: 700; }
+.tsim-ngal { color: var(--gold-deep); font-weight: 700; }
+.tsim-nlabel { font-family: var(--font-disp); font-weight: 700; color: var(--olive-3); }
+.tsim-nsep { color: var(--line); }
+.tsim-maxed { color: var(--gold-deep); font-weight: 700; }
+.tsim-steps { margin-top: 6px; }
+.tsim-steps summary { cursor: pointer; font-family: var(--font-disp); font-weight: 700; font-size: 12.5px; color: var(--ink-soft); }
+.tsim-steps .table-scroll { max-height: 260px; overflow: auto; margin-top: 4px; }
+.tsim-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.tsim-table th, .tsim-table td { border: 1px solid var(--line); padding: 3px 6px; text-align: left; }
+.tsim-table th {
+  background: linear-gradient(180deg, var(--olive), var(--olive-2)); color: #fffbe8; font-weight: 700;
+  white-space: nowrap; position: sticky; top: 0; z-index: 1;
+}
+.tsim-table td.tsim-stp { font-family: var(--font-px); width: 40px; color: var(--ink-soft); }
+.tsim-table td.tsim-num { text-align: right; white-space: nowrap; }
+.tsim-table tr.is-on td { background: var(--panel-3); }
+.tsim-table tr.is-on td.tsim-stp { color: var(--accent-2); font-weight: 700; }
+.tsim-table tr.is-next td { background: #f8f0cc; border-top: 2px solid var(--gold); border-bottom: 2px solid var(--gold); }
+html[data-theme="dark"] .tsim-table tr.is-next td { background: #3d3a1c; }
+html[data-theme="dark"] .tsim-nlabel,
+html[data-theme="dark"] .tsim-ngal,
+html[data-theme="dark"] .tsim-maxed { color: var(--gold-bright); }
+html[data-theme="dark"] .tsim-range::-webkit-slider-runnable-track { background: linear-gradient(90deg, #4f8a2a 0, #4f8a2a var(--p, 0%), var(--panel-3) var(--p, 0%), var(--panel-3) 100%); }
+
+@media (max-width: 760px) {
+  .tsim-summary { grid-template-columns: minmax(0, 1fr); }
+  .tsim-curwrap { margin-left: 0; flex: 1 1 100%; }
+  .tsim-quick { flex: 1 1 100%; }
+  .tsim-quick button { flex: 1 1 0; min-height: 38px; }
+  .guild-viewbtn { flex: 1 1 auto; font-size: 12.5px; padding: 7px 9px; }
+}

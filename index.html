@@ -307,6 +307,11 @@
           <button type="button" class="codex-subtab" data-codex="echo" role="tab" aria-selected="false">메아리돌</button>
           <button type="button" class="codex-subtab" data-codex="guild" role="tab" aria-selected="false">석판·길드</button>
         </div>
+        <div class="guild-viewbar" id="guildViewBar" role="tablist" aria-label="석판·길드 보기" hidden>
+          <button type="button" class="guild-viewbtn is-active" data-guild-view="sim" role="tab" aria-selected="true">석판 축복 시뮬레이터</button>
+          <button type="button" class="guild-viewbtn" data-guild-view="table" role="tab" aria-selected="false">전체 단계표 · 길드 연구 · 생활</button>
+        </div>
+        <div id="guildSim" class="tsim" hidden></div>
         <div class="codex-toolbar">
           <label class="codex-search">
             <span class="sr-only">도감 검색</span>

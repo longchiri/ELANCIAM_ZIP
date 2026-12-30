@@ -19,7 +19,7 @@
     theme: 'el_m_theme', quests: 'el_m_quests', daily: 'el_m_daily', bosses: 'el_m_bosses',
     server: 'el_m_server', notify: 'el_m_notify', cmp: 'el_m_cmp', quiz: 'el_m_quiz',
     map: 'el_m_map', mapDone: 'el_m_mapdone',
-    codexDone: 'el_m_codex_done', qextDone: 'el_m_qext_done'
+    codexDone: 'el_m_codex_done', qextDone: 'el_m_qext_done', tabletSim: 'el_m_tablet_sim'
   };
 
   const WORLD_NAME = { lorancia: '로랜시아', epiloria: '에필로리아', sernica: '세르니카' };
@@ -41,7 +41,7 @@
     questDone: new Set(store.json(K.quests, [])),
     qext: { q: '', lv: 'all', page: 0 },
     qextDone: new Set(store.json(K.qextDone, [])),
-    codex: { tab: 'items', q: '', f1: '', f2: '', page: 0 },
+    codex: { tab: 'items', q: '', f1: '', f2: '', page: 0, guildView: 'sim' },
     map: { view: 'world', cp: null, pins: [], off: [], selected: null },
     mapDone: new Set(store.json(K.mapDone, [])),
     daily: { coreOnly: false, store: store.json(K.daily, null) },
@@ -1081,6 +1081,25 @@
   function gradeTag(g) { return g ? `<span class="cx-tag ${GRADE_CLS[g] || ''}">${esc(g)}</span>` : ''; }
   function low(arr) { return arr.filter((x) => x != null && x !== '').join(' ').toLowerCase(); }
 
+  // 아이템 아이콘 (32px 목록 / 48px 상세) — 아이콘이 없거나 로드 실패 시 이름 첫 글자로 대체
+  function itemIconHTML(img, name, size) {
+    const s = size === 48 ? 48 : 32;
+    const ch = name ? String(name).trim().charAt(0) : '?';
+    if (img) {
+      return `<span class="cx-ico cx-ico-${s}" data-ch="${esc(ch)}" aria-hidden="true"><img class="cx-ico-img" src="${esc(img)}" alt="" width="${s}" height="${s}" loading="lazy" decoding="async"></span>`;
+    }
+    return `<span class="cx-ico cx-ico-${s} cx-ico-ph" aria-hidden="true">${esc(ch)}</span>`;
+  }
+  // 이미지 로드 실패 시 빈 사각형 + 첫 글자 fallback (error 는 버블되지 않아 capture 로 받음)
+  function iconErrorFallback(e) {
+    const img = e.target;
+    if (!img || !img.tagName || img.tagName !== 'IMG' || !img.classList || !img.classList.contains('cx-ico-img')) return;
+    const wrap = img.parentElement;
+    if (!wrap) return;
+    wrap.classList.add('cx-ico-ph');
+    wrap.textContent = wrap.dataset.ch || '?';
+  }
+
   function loadCodexDone() {
     const o = store.json(K.codexDone, {}) || {};
     cxDone.items = new Set(Array.isArray(o.items) ? o.items : []);
@@ -1214,6 +1233,7 @@
       const done = cxDone.items.has(r[0]);
       return `<div class="cx-row${done ? ' is-done' : ''}" data-cx-row="${i}" data-cx-modal="1" role="button" tabindex="0">
         <input type="checkbox" class="cx-check" data-cx-check="items" data-cx-key="${esc(r[0])}" ${done ? 'checked' : ''} aria-label="${esc(r[0])} 보유 체크">
+        ${itemIconHTML(r[13], r[0], 32)}
         ${gradeTag(r[1])}
         <span class="cx-main"><b class="cx-name">${esc(r[0])}</b><small>${esc([r[2], r[3], r[7]].filter(Boolean).join(' · '))}</small></span>
         <span class="cx-side">${r[6] != null ? fmtNum(r[6]) + ' G' : (r[12] ? '강화 +' + r[12].length : '')}</span>
@@ -1235,6 +1255,7 @@
     if (tab === 'recipes') {
       return `<div class="cx-row" data-cx-row="${i}" data-cx-modal="1" role="button" tabindex="0">
         <span class="cx-tag">${esc(r[1] || '제작')}</span>
+        ${itemIconHTML(r[6], r[0], 32)}
         <span class="cx-main"><b class="cx-name">${esc(r[0])}</b><small>${esc([r[2], r[4]].filter(Boolean).join(' · '))}</small></span>
         <span class="cx-side">${esc(r[3] || '')}</span>
       </div>`;
@@ -1328,11 +1349,280 @@
 
   function renderCodexExtra(tab) {
     const box = $('#codexExtra');
+    if (box) {
+      const d = cxData[tab];
+      if (tab === 'monsters' && d && d.meta.bosses && d.meta.bosses.length) {
+        box.innerHTML = `<details class="cx-boss-details"><summary>보스 체력표 ${d.meta.bosses.length}종 펼치기</summary><div class="table-scroll"><table class="data-table"><thead><tr><th>분류</th><th>보스</th><th>체력</th><th>방어력</th><th>재출현(초)</th></tr></thead><tbody>${d.meta.bosses.map((b) => `<tr><td>${esc(b[0])}</td><td><b>${esc(b[1])}</b></td><td>${fmtNum(b[2])}</td><td>${b[3] != null ? fmtNum(b[3]) : '—'}</td><td>${b[4] != null ? fmtNum(b[4]) : '—'}</td></tr>`).join('')}</tbody></table></div></details>`;
+      } else box.innerHTML = '';
+    }
+    renderGuildView();
+  }
+
+  // ════════════════════ 석판 축복 시뮬레이터 (도감 → 석판·길드) ════════════════════
+  const TSim = { built: false, order: [], tabs: {}, lv: {}, cur: {} };
+
+  function fmtTenths(v10) {
+    const neg = v10 < 0; const a = Math.abs(v10);
+    const whole = Math.floor(a / 10); const frac = a % 10;
+    return (neg ? '-' : '') + fmtNum(whole) + (frac ? '.' + frac : '');
+  }
+  function parseSlabStat(s) {
+    const str = String(s == null ? '' : s).trim();
+    const m = /^(.+?)\s*\+\s*([0-9]+(?:\.[0-9]+)?)\s*(%?)$/.exec(str);
+    if (!m) return { name: str || '능력치', val10: 0, pct: false };
+    return { name: m[1].trim(), val10: Math.round(parseFloat(m[2]) * 10), pct: m[3] === '%' };
+  }
+  function parseSlabMat(s) {
+    const str = String(s == null ? '' : s).trim();
+    if (!str) return null;
+    const m = /^(.+?)\s*[×xX]\s*([0-9]+)$/.exec(str);
+    if (!m) return { name: str, qty: 1 };
+    return { name: m[1].trim(), qty: parseInt(m[2], 10) };
+  }
+  function slabStatText(st) { return `${st.name} +${fmtTenths(st.val10)}${st.pct ? '%' : ''}`; }
+
+  function tsimLoadSaved() {
+    const saved = store.json(K.tabletSim, null);
+    const out = { lv: {}, cur: {} };
+    if (saved && typeof saved === 'object') {
+      if (saved.lv && typeof saved.lv === 'object') Object.keys(saved.lv).forEach((k) => { out.lv[k] = saved.lv[k]; });
+      if (saved.cur && typeof saved.cur === 'object') Object.keys(saved.cur).forEach((k) => { out.cur[k] = saved.cur[k]; });
+    }
+    return out;
+  }
+  function tsimSave() { store.set(K.tabletSim, JSON.stringify({ lv: TSim.lv, cur: TSim.cur })); }
+
+  function tsimInitData() {
+    if (TSim.built) return true;
+    const d = cxData.guild;
+    if (!d) return false;
+    const order = []; const by = {};
+    d.rows.forEach((x) => {
+      if (x[0] !== 'slab') return;
+      const r = x[1]; const name = r[0]; if (!name) return;
+      if (!by[name]) { by[name] = []; order.push(name); }
+      by[name].push({
+        step: r[1] || by[name].length + 1, gal: r[2] || 0,
+        mat: parseSlabMat(r[3]), matRaw: r[3] || '',
+        stat: parseSlabStat(r[4]), statRaw: r[4] || ''
+      });
+    });
+    order.forEach((n) => by[n].sort((a, b) => a.step - b.step));
+    const saved = tsimLoadSaved();
+    TSim.order = order; TSim.tabs = by; TSim.lv = {}; TSim.cur = {};
+    order.forEach((n) => {
+      const max = by[n].length;
+      TSim.lv[n] = clampInt(saved.lv[n], 0, max, 0);
+      TSim.cur[n] = clampInt(saved.cur[n], 0, max, 0);
+    });
+    TSim.built = true;
+    return true;
+  }
+
+  function tsimTotals(levelMap) {
+    const stats = new Map(); const mats = new Map();
+    let gal = 0, steps = 0;
+    TSim.order.forEach((n) => {
+      const lv = levelMap[n] || 0; const arr = TSim.tabs[n];
+      for (let i = 0; i < lv && i < arr.length; i++) {
+        const s = arr[i];
+        steps++; gal += s.gal;
+        if (s.mat && s.mat.qty) mats.set(s.mat.name, (mats.get(s.mat.name) || 0) + s.mat.qty);
+        const key = s.stat.name + (s.stat.pct ? '%' : '');
+        const cur = stats.get(key) || { name: s.stat.name, pct: s.stat.pct, val10: 0 };
+        cur.val10 += s.stat.val10; stats.set(key, cur);
+      }
+    });
+    return { stats, mats, gal, steps };
+  }
+  function tsimSortedStats(stats) { return [...stats.values()].sort((a, b) => b.val10 - a.val10 || a.name.localeCompare(b.name, 'ko')); }
+  function tsimMatText(mats) { return [...mats.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko')).map(([n, q]) => `${n} ×${fmtNum(q)}`); }
+
+  function tsimCardHTML(name, idx) {
+    const steps = TSim.tabs[name]; const max = steps.length;
+    const rows = steps.map((s, i) => `<tr data-tsim-row="${i + 1}"><td class="tsim-stp">${s.step}</td><td>${esc(s.statRaw || '—')}</td><td class="tsim-num">${s.gal ? fmtNum(s.gal) + ' G' : '0 G'}</td><td>${esc(s.matRaw || '—')}</td></tr>`).join('');
+    return `<article class="tsim-card" data-tsim-idx="${idx}" data-tsim-tablet="${esc(name)}">
+      <div class="tsim-chead">
+        <span class="tsim-name">${esc(name)}</span>
+        <span class="tsim-lvbadge">Lv.<b data-tsim-lv>0</b> <small>/ ${max}</small></span>
+        <span class="tsim-curwrap">내 현재 <b data-tsim-curlv>0</b>단계 <button type="button" class="tsim-mark" data-tsim-markcur title="지금 단계를 내 현재 단계로 저장">현재로 지정</button></span>
+      </div>
+      <div class="tsim-ctl">
+        <button type="button" class="tsim-pm" data-tsim-dec aria-label="${esc(name)} 1단계 내리기">−</button>
+        <input type="range" class="tsim-range" min="0" max="${max}" step="1" value="0" data-tsim-range aria-label="${esc(name)} 석판 단계">
+        <button type="button" class="tsim-pm" data-tsim-inc aria-label="${esc(name)} 1단계 올리기">+</button>
+        <div class="tsim-quick">
+          <button type="button" data-tsim-set="0">0</button>
+          <button type="button" data-tsim-set="cur" title="내 현재 단계로 되돌리기">현재</button>
+          <button type="button" data-tsim-set="max">MAX</button>
+        </div>
+      </div>
+      <div class="tsim-currow"><span class="tsim-curstats" data-tsim-curstats>0단계 · 적용 능력치 없음</span><span class="tsim-curcost" data-tsim-curcost></span></div>
+      <div class="tsim-next" data-tsim-next></div>
+      <details class="tsim-steps"><summary>${esc(name)} 1~${max}단계 전체 표</summary>
+        <div class="table-scroll"><table class="tsim-table"><thead><tr><th>단계</th><th>능력치</th><th>갈리드</th><th>재료</th></tr></thead><tbody>${rows}</tbody></table></div>
+      </details>
+    </article>`;
+  }
+
+  function tsimRenderBox() {
+    const box = $('#guildSim');
+    if (!box || !TSim.built) return;
+    if (!box.dataset.built) {
+      const totalSteps = TSim.order.reduce((a, n) => a + TSim.tabs[n].length, 0);
+      box.innerHTML = `<div class="tsim-top">
+          <div class="tsim-tophead"><h3 class="tsim-h">석판 축복 시뮬레이터</h3><span class="tsim-note">석판 ${TSim.order.length}종 · ${fmtNum(totalSteps)}단계 — 단계를 올리면 능력치·갈리드·재료가 바로 합산돼요</span></div>
+          <div class="tsim-acts">
+            <button type="button" class="btn small ghost" data-tsim-global="reset">전체 초기화</button>
+            <button type="button" class="btn small" data-tsim-global="step1">+1씩</button>
+            <button type="button" class="btn small primary" data-tsim-global="max">전체 MAX</button>
+          </div>
+          <div class="tsim-summary">
+            <section class="tsim-sum tsim-sum-stats">
+              <h4>누적 총 능력치 합계 <small id="tsimStepCount">0 / ${fmtNum(totalSteps)}단계</small></h4>
+              <div id="tsimStatList" class="tsim-stats"></div>
+            </section>
+            <section class="tsim-sum tsim-sum-gal">
+              <h4>누적 소모 갈리드</h4>
+              <b class="tsim-galtotal" id="tsimGal">0 G</b>
+              <small class="tsim-galsub" id="tsimGalSub"></small>
+            </section>
+            <section class="tsim-sum tsim-sum-mats">
+              <h4>누적 필요 재료</h4>
+              <div id="tsimMats" class="tsim-mats"></div>
+            </section>
+          </div>
+        </div>
+        <div class="tsim-cards" id="tsimCards">${TSim.order.map((n, i) => tsimCardHTML(n, i)).join('')}</div>`;
+      box.dataset.built = '1';
+    }
+    tsimUpdateAll();
+  }
+
+  function tsimUpdateAll() {
+    if (!TSim.built) return;
+    const box = $('#guildSim'); if (!box || !box.dataset.built) return;
+    const total = tsimTotals(TSim.lv);
+    const statArr = tsimSortedStats(total.stats);
+    const statList = $('#tsimStatList');
+    if (statList) statList.innerHTML = statArr.length
+      ? statArr.map((st) => `<span class="tsim-chip tsim-chip-stat${st.pct ? ' is-pct' : ''}"><b>${esc(st.name)}</b> +${fmtTenths(st.val10)}${st.pct ? '%' : ''}</span>`).join('')
+      : '<span class="tsim-empty">0단계예요 — 석판 단계를 올리면 누적 능력치가 여기에 표시돼요.</span>';
+    const totalStepsAll = TSim.order.reduce((a, n) => a + TSim.tabs[n].length, 0);
+    const sc = $('#tsimStepCount'); if (sc) sc.textContent = `${fmtNum(total.steps)} / ${fmtNum(totalStepsAll)}단계`;
+    const gal = $('#tsimGal'); if (gal) gal.textContent = fmtNum(total.gal) + ' G';
+    const galSub = $('#tsimGalSub'); if (galSub) galSub.textContent = total.steps ? `${fmtNum(total.steps)}단계 누적` : '';
+    const mats = $('#tsimMats');
+    if (mats) mats.innerHTML = total.mats.size
+      ? tsimMatText(total.mats).map((t) => { const i = t.lastIndexOf(' ×'); return `<span class="tsim-chip tsim-chip-mat">${esc(t.slice(0, i))} <b>${esc(t.slice(i + 1))}</b></span>`; }).join('')
+      : '<span class="tsim-empty">아직 필요한 재료가 없어요.</span>';
+
+    TSim.order.forEach((name, idx) => {
+      const card = box.querySelector(`.tsim-card[data-tsim-idx="${idx}"]`);
+      if (!card) return;
+      const steps = TSim.tabs[name]; const max = steps.length; const lv = TSim.lv[name];
+      const lvEl = card.querySelector('[data-tsim-lv]'); if (lvEl) lvEl.textContent = lv;
+      const curEl = card.querySelector('[data-tsim-curlv]'); if (curEl) curEl.textContent = TSim.cur[name];
+      const range = card.querySelector('[data-tsim-range]'); if (range) { range.value = lv; range.style.setProperty('--p', (max ? (lv / max) * 100 : 0).toFixed(1) + '%'); }
+      const dec = card.querySelector('[data-tsim-dec]'); if (dec) dec.disabled = lv <= 0;
+      const inc = card.querySelector('[data-tsim-inc]'); if (inc) inc.disabled = lv >= max;
+      card.classList.toggle('is-max', lv >= max);
+      card.classList.toggle('is-zero', lv <= 0);
+      const sub = tsimTotals({ [name]: lv });
+      const subStats = tsimSortedStats(sub.stats);
+      const cs = card.querySelector('[data-tsim-curstats]');
+      if (cs) cs.textContent = lv ? `${lv}단계 · ${subStats.map(slabStatText).join(' · ')}` : '0단계 · 적용 능력치 없음';
+      const cc = card.querySelector('[data-tsim-curcost]');
+      if (cc) cc.textContent = lv ? `${fmtNum(sub.gal)} G` + (sub.mats.size ? ' · ' + tsimMatText(sub.mats).join(' · ') : '') : '';
+      const nx = lv < max ? steps[lv] : null;
+      const nextEl = card.querySelector('[data-tsim-next]');
+      if (nextEl) nextEl.innerHTML = nx
+        ? `<span class="tsim-nlabel">다음 +1단계</span> <b>${nx.step}단계</b> → <span class="tsim-nstat">${esc(nx.statRaw || '—')}</span> <span class="tsim-nsep">·</span> <span class="tsim-ngal">${nx.gal ? fmtNum(nx.gal) + ' G' : '0 G'}</span>${nx.matRaw ? ` <span class="tsim-nsep">·</span> <span class="tsim-nmat">${esc(nx.matRaw)}</span>` : ''}`
+        : `<span class="tsim-maxed">MAX · ${esc(name)} 석판 ${max}단계 완료</span>`;
+      card.querySelectorAll('[data-tsim-row]').forEach((tr) => {
+        const s = +tr.dataset.tsimRow;
+        tr.classList.toggle('is-on', s <= lv);
+        tr.classList.toggle('is-next', s === lv + 1);
+      });
+    });
+    tsimSave();
+  }
+
+  function renderGuildView() {
+    const bar = $('#guildViewBar'); const box = $('#guildSim'); const panel = $('#tab-codex');
+    if (!panel) return;
+    if (cx.tab !== 'guild') {
+      if (bar) bar.hidden = true;
+      if (box) box.hidden = true;
+      panel.classList.remove('is-guild-sim');
+      return;
+    }
+    if (bar) bar.hidden = false;
+    const view = cx.guildView === 'table' ? 'table' : 'sim';
+    cx.guildView = view;
+    if (bar) bar.querySelectorAll('[data-guild-view]').forEach((b) => { const on = b.dataset.guildView === view; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    const simMode = view === 'sim';
+    panel.classList.toggle('is-guild-sim', simMode);
+    if (box) box.hidden = !simMode;
+    if (simMode && tsimInitData()) tsimRenderBox();
+  }
+
+  function tsimReload() {
+    TSim.built = false;
+    const box = $('#guildSim');
+    if (box) { delete box.dataset.built; box.innerHTML = ''; }
+    if (state.tab === 'codex' && cx.tab === 'guild' && cxData.guild && cx.guildView !== 'table') {
+      if (tsimInitData()) tsimRenderBox();
+    }
+  }
+
+  function tsimSet(name, lv) {
+    const max = TSim.tabs[name].length;
+    TSim.lv[name] = clampInt(lv, 0, max, 0);
+    tsimUpdateAll();
+  }
+
+  function initTabletSim() {
+    const box = $('#guildSim');
     if (!box) return;
-    const d = cxData[tab];
-    if (tab === 'monsters' && d && d.meta.bosses && d.meta.bosses.length) {
-      box.innerHTML = `<details class="cx-boss-details"><summary>보스 체력표 ${d.meta.bosses.length}종 펼치기</summary><div class="table-scroll"><table class="data-table"><thead><tr><th>분류</th><th>보스</th><th>체력</th><th>방어력</th><th>재출현(초)</th></tr></thead><tbody>${d.meta.bosses.map((b) => `<tr><td>${esc(b[0])}</td><td><b>${esc(b[1])}</b></td><td>${fmtNum(b[2])}</td><td>${b[3] != null ? fmtNum(b[3]) : '—'}</td><td>${b[4] != null ? fmtNum(b[4]) : '—'}</td></tr>`).join('')}</tbody></table></div></details>`;
-    } else box.innerHTML = '';
+    box.addEventListener('click', (e) => {
+      if (!TSim.built) return;
+      const gb = e.target.closest('[data-tsim-global]');
+      if (gb) {
+        const act = gb.dataset.tsimGlobal;
+        if (act === 'reset') TSim.order.forEach((n) => { TSim.lv[n] = 0; });
+        else if (act === 'step1') TSim.order.forEach((n) => { TSim.lv[n] = Math.min(TSim.lv[n] + 1, TSim.tabs[n].length); });
+        else if (act === 'max') TSim.order.forEach((n) => { TSim.lv[n] = TSim.tabs[n].length; });
+        tsimUpdateAll();
+        return;
+      }
+      const card = e.target.closest('.tsim-card');
+      if (!card) return;
+      const idx = +card.dataset.tsimIdx; const name = TSim.order[idx];
+      if (!name) return;
+      const max = TSim.tabs[name].length;
+      if (e.target.closest('[data-tsim-inc]')) { tsimSet(name, TSim.lv[name] + 1); return; }
+      if (e.target.closest('[data-tsim-dec]')) { tsimSet(name, TSim.lv[name] - 1); return; }
+      const setBtn = e.target.closest('[data-tsim-set]');
+      if (setBtn) {
+        const v = setBtn.dataset.tsimSet;
+        tsimSet(name, v === 'max' ? max : v === 'cur' ? TSim.cur[name] : 0);
+        return;
+      }
+      if (e.target.closest('[data-tsim-markcur]')) {
+        TSim.cur[name] = TSim.lv[name];
+        tsimUpdateAll();
+        toast(`📌 ${name} 석판 내 현재 단계를 ${TSim.lv[name]}단계로 저장했어요`);
+      }
+    });
+    box.addEventListener('input', (e) => {
+      if (!TSim.built) return;
+      const range = e.target.closest('[data-tsim-range]');
+      if (!range) return;
+      const card = range.closest('.tsim-card'); if (!card) return;
+      const name = TSim.order[+card.dataset.tsimIdx]; if (!name) return;
+      tsimSet(name, +range.value);
+    });
   }
 
   function renderCodexSubtabs() {
@@ -1347,6 +1637,9 @@
     const cnt = $('#codexCount'); if (cnt) cnt.textContent = '불러오는 중…';
     const pg = $('#codexPager'); if (pg) pg.innerHTML = '';
     const ex = $('#codexExtra'); if (ex) ex.innerHTML = '';
+    const gb = $('#guildViewBar'); if (gb) gb.hidden = true;
+    const gs = $('#guildSim'); if (gs) gs.hidden = true;
+    const panel = $('#tab-codex'); if (panel) panel.classList.remove('is-guild-sim');
   }
 
   function codexShown() {
@@ -1377,6 +1670,7 @@
   function openCodex(tab, q) {
     const t = CODEX_TABS.find((x) => x.id === tab) || CODEX_TABS[0];
     cx.tab = t.id; cx.q = q != null ? String(q) : ''; cx.f1 = ''; cx.f2 = ''; cx.page = 0;
+    if (t.id === 'guild') cx.guildView = 'sim';
     closeCodexModal();
     renderCodexSubtabs();
     codexShown();
@@ -1396,8 +1690,13 @@
       const enh = r[12] && r[12].length ? `<table class="cx-enh-table"><thead><tr><th>단계</th><th>추가 능력치</th><th>비용</th></tr></thead><tbody>${r[12].map((e) => `<tr><td>+${e[0]}</td><td>${esc(e[1] || '—')}</td><td>${e[2] != null ? fmtNum(e[2]) + ' G' : '—'}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">강화 정보가 없는 아이템이에요.</p>';
       return {
         title: r[0],
-        body: `<div class="cx-badges">${badges}</div>
-          ${r[7] ? `<div class="cx-stat-main">기본 능력치 · ${esc(r[7])}</div>` : '<div class="cx-stat-main muted">기본 능력치 없음</div>'}
+        body: `<div class="cx-dhero">
+            ${itemIconHTML(r[13], r[0], 48)}
+            <div class="cx-dhero-main">
+              <div class="cx-badges">${badges}</div>
+              ${r[7] ? `<div class="cx-stat-main">기본 능력치 · ${esc(r[7])}</div>` : '<div class="cx-stat-main muted">기본 능력치 없음</div>'}
+            </div>
+          </div>
           <h4>기본 정보</h4><dl class="cx-dl">${meta.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
           <h4>입수처 (${r[11] ? r[11].length : 0})</h4>${src}
           <h4>강화 ${r[12] && r[12].length ? `(+1 ~ +${r[12][r[12].length - 1][0]})` : ''}</h4>${enh}`
@@ -1424,7 +1723,10 @@
       const dl = [['제작 분류', r[1]], ['필요 어빌리티', r[2]], ['얻는 경험치', r[3]], ['재료·비용', r[4]], ['기타', r[5]]].filter((x) => x[1] != null && x[1] !== '');
       return {
         title: r[0],
-        body: `<div class="cx-badges">${r[1] ? `<span class="cx-tag">${esc(r[1])}</span>` : ''}${r[3] ? `<span class="cx-tag g-unc">${esc(r[3])}</span>` : ''}</div>
+        body: `<div class="cx-dhero">
+            ${itemIconHTML(r[6], r[0], 48)}
+            <div class="cx-dhero-main"><div class="cx-badges">${r[1] ? `<span class="cx-tag">${esc(r[1])}</span>` : ''}${r[3] ? `<span class="cx-tag g-unc">${esc(r[3])}</span>` : ''}</div></div>
+          </div>
           <h4>제작 정보</h4><dl class="cx-dl">${dl.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`
       };
     }
@@ -1482,9 +1784,18 @@
       if (!b) return;
       const t = CODEX_TABS.find((x) => x.id === b.dataset.codex) || CODEX_TABS[0];
       cx.tab = t.id; cx.q = ''; cx.f1 = ''; cx.f2 = ''; cx.page = 0;
+      if (t.id === 'guild') cx.guildView = 'sim';
       closeCodexModal();
       codexShown();
     });
+    const gbar = $('#guildViewBar');
+    if (gbar) gbar.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-guild-view]');
+      if (!b) return;
+      cx.guildView = b.dataset.guildView === 'table' ? 'table' : 'sim';
+      renderGuildView();
+    });
+    initTabletSim();
     const search = $('#codexSearch');
     if (search) search.addEventListener('input', () => { cx.q = search.value; cx.page = 0; if (cxData[cx.tab]) renderCodexList(); });
     const f1 = $('#codexFilter1');
@@ -1526,6 +1837,9 @@
     const modal = $('#codexModal');
     if (modal) modal.addEventListener('click', (e) => { if (e.target.closest('[data-modal-close]')) closeCodexModal(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modal && !modal.hidden) closeCodexModal(); });
+    // 아이콘 로드 실패 시 첫 글자 fallback
+    if (list) list.addEventListener('error', iconErrorFallback, true);
+    if (modal) modal.addEventListener('error', iconErrorFallback, true);
   }
 
   // ════════════════════ 숙제 · 초기화 · 보스 타이머 ════════════════════
@@ -1994,7 +2308,7 @@
   // 백업
   function collectBackup() {
     const data = {};
-    ['el_m_theme', 'el_m_quests', 'el_m_daily', 'el_m_bosses', 'el_m_server', 'el_m_notify', 'el_m_cmp', 'el_m_sim', 'el_m_sim_slots'].forEach((k) => {
+    ['el_m_theme', 'el_m_quests', 'el_m_daily', 'el_m_bosses', 'el_m_server', 'el_m_notify', 'el_m_cmp', 'el_m_sim', 'el_m_sim_slots', 'el_m_tablet_sim'].forEach((k) => {
       try { const v = localStorage.getItem(k); if (v !== null) data[k] = v; } catch (e) {}
     });
     try {
@@ -2054,6 +2368,7 @@
     state.questDone = new Set(store.json(K.quests, []));
     state.qextDone = new Set(store.json(K.qextDone, []));
     loadCodexDone();
+    tsimReload();
     state.bosses = store.json(K.bosses, {}) || {};
     state.daily.store = store.json(K.daily, null);
     normalizeDaily(); saveDaily();
