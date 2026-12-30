@@ -42,7 +42,7 @@
     questDone: new Set(store.json(K.quests, [])),
     qext: { q: '', lv: 'all', page: 0 },
     qextDone: new Set(store.json(K.qextDone, [])),
-    codex: { tab: 'items', q: '', f1: '', f2: '', page: 0, guildView: 'sim', lifeView: 'furniture', ratesSheet: 'prob', ratesSec: -1 },
+    codex: { tab: 'items', q: '', f1: '', f2: '', page: 0, guildView: 'sim', lifeView: 'furniture', ratesSheet: 'prob', ratesSec: -1, recView: 'crafts', recIng: '' },
     map: { view: 'world', cp: null, pins: [], off: [], selected: null },
     mapDone: new Set(store.json(K.mapDone, [])),
     todo: { items: [], edit: false },
@@ -1090,7 +1090,7 @@
 
   // 아이템 아이콘 (32px 목록 / 48px 상세) — 아이콘이 없거나 로드 실패 시 이름 첫 글자로 대체
   function itemIconHTML(img, name, size) {
-    const s = size === 48 ? 48 : 32;
+    const s = size === 48 ? 48 : (size === 20 ? 20 : 32);
     const ch = name ? String(name).trim().charAt(0) : '?';
     if (img) {
       return `<span class="cx-ico cx-ico-${s}" data-ch="${esc(ch)}" aria-hidden="true"><img class="cx-ico-img" src="${esc(img)}" alt="" width="${s}" height="${s}" loading="lazy" decoding="async"></span>`;
@@ -1137,8 +1137,17 @@
       hay = rows.map((r) => low([r[1], r[2], r[10], r[15], r[16]]));
       meta = { bosses: json.bosses || [], bossCols: json.bossCols || [] };
     } else if (tab === 'recipes') {
-      rows = json.rows || [];
-      hay = rows.map((r) => low([r[0], r[1], r[2], r[3], r[4], r[5]]));
+      // el-v10: 제작법(402 = rich 355 + 구 자료 47) ↔ 재료 모음(57) 하위 보기
+      const craftRows = json.rows || [];
+      const matRows = json.materials || [];
+      cxData.recipes = {
+        views: {
+          crafts: { rows: craftRows, hay: craftRows.map((r) => low([r[0], r[1], r[2], r[3], r[4], r[5], r[10], r[11], r[14], (r[13] || []).map((g) => g.name + ' ' + g.qty).join(' ')])) },
+          materials: { rows: matRows, hay: matRows.map((r) => low([r[0], r[1], r[3], r[4], r[5]])) }
+        },
+        meta: { matCols: json.matCols || [] }
+      };
+      return cxData.recipes;
     } else if (tab === 'collection') {
       rows = json.rows || [];
       hay = rows.map((r) => low([r[0], r[1], r[2], r[3], r[4]]));
@@ -1182,6 +1191,10 @@
       const d = cxData.life;
       return d ? d.views[cx.lifeView] : null;
     }
+    if (tab === 'recipes') {
+      const d = cxData.recipes;
+      return d ? d.views[cx.recView] : null;
+    }
     return cxData[tab];
   }
 
@@ -1200,7 +1213,15 @@
       f2: { label: '대분류 필터', opts: [['', '전체 대분류']].concat(uniq(rows.map((r) => r[2])).map((v) => [v, v])) }
     };
     if (tab === 'monsters') return { f1: { label: '종류 필터', opts: [['', '전체 종류'], ['필드 보스', '필드 보스'], ['던전 보스', '던전 보스'], ['몬스터', '몬스터'], ['광물', '광물'], ['사물', '사물']] }, f2: null };
-    if (tab === 'recipes') return { f1: { label: '제작 분류 필터', opts: [['', '전체 분류']].concat(uniq(rows.map((r) => r[1])).map((v) => [v, v])) }, f2: null };
+    if (tab === 'recipes') {
+      if (cx.recView === 'materials') {
+        return { f1: { label: '재료 등급 필터', opts: [['', '전체 등급']].concat(uniq(rows.map((r) => r[1])).map((v) => [v, v])) }, f2: null };
+      }
+      return {
+        f1: { label: '제작 분류 필터', opts: [['', '전체 분류']].concat(uniq(rows.map((r) => r[2])).map((v) => [v, v])) },
+        f2: { label: '등급 필터', opts: [['', '전체 등급'], ['신화', '신화'], ['전설', '전설'], ['영웅', '영웅'], ['희귀', '희귀'], ['고급', '고급'], ['일반', '일반']] }
+      };
+    }
     if (tab === 'collection') return { f1: { label: '수집 분류 필터', opts: [['', '전체 분류']].concat(uniq(rows.map((r) => r[0])).map((v) => [v, v])) }, f2: null };
     if (tab === 'growth') return {
       f1: { label: '구분 필터', opts: [['', '전체 구분'], ['skill', '스킬'], ['pet', '펫'], ['mount', '탈것']] },
@@ -1270,7 +1291,13 @@
     }
     if (tab === 'items') return (!f1 || r[1] === f1) && (!f2 || r[2] === f2);
     if (tab === 'monsters') return !f1 || r[2] === f1;
-    if (tab === 'recipes') return !f1 || r[1] === f1;
+    if (tab === 'recipes') {
+      if (cx.recView === 'materials') return !f1 || r[1] === f1;
+      if (f1 && r[2] !== f1) return false;
+      if (f2 && r[1] !== f2) return false;
+      if (cx.recIng && !(r[13] || []).some((g) => g.name === cx.recIng)) return false;
+      return true;
+    }
     if (tab === 'collection') return !f1 || r[0] === f1;
     if (tab === 'growth') {
       if (f1 && r[0] !== f1) return false;
@@ -1281,6 +1308,17 @@
     if (tab === 'echo') return (!f1 || r[0] === f1) && (!f2 || r[1] === f2);
     if (tab === 'guild') return !f1 || r[0] === f1;
     return true;
+  }
+
+  function recipeRateBadges(r) {
+    const out = [];
+    if (r[6] != null) out.push(`<span class="cx-rate r-ok" title="성공 확률">성공 ${r[6]}%</span>`);
+    if (r[7] != null) out.push(`<span class="cx-rate r-great" title="대성공 확률">대성공 ${r[7]}%</span>`);
+    if (r[8] != null) out.push(`<span class="cx-rate r-fail" title="실패 확률">실패 ${r[8]}%</span>`);
+    return out.join('');
+  }
+  function recipeIngChips(r) {
+    return (r[13] || []).map((g) => `<span class="cx-ing" data-cx-ing="${esc(g.name)}" role="button" tabindex="0" title="${esc(g.name)} ×${fmtNum(g.qty)} — 이 재료로 만드는 제작법만 보기">${itemIconHTML(g.img, g.name, 20)}<span class="cx-ing-t">${esc(g.name)} ×${fmtNum(g.qty)}</span></span>`).join('');
   }
 
   function codexRowHTML(tab, i, r) {
@@ -1308,11 +1346,31 @@
       </div>`;
     }
     if (tab === 'recipes') {
-      return `<div class="cx-row" data-cx-row="${i}" data-cx-modal="1" role="button" tabindex="0">
-        <span class="cx-tag">${esc(r[1] || '제작')}</span>
-        ${itemIconHTML(r[6], r[0], 32)}
-        <span class="cx-main"><b class="cx-name">${esc(r[0])}</b><small>${esc([r[2], r[4]].filter(Boolean).join(' · '))}</small></span>
-        <span class="cx-side">${esc(r[3] || '')}</span>
+      if (cx.recView === 'materials') {
+        const srcTxt = r[4] ? String(r[4]) : '등록된 입수처가 없어요.';
+        const usedTxt = r[5] ? String(r[5]) : '—';
+        return `<div class="cx-row cx-row-mat" data-cx-ing="${esc(r[0])}" role="button" tabindex="0" title="${esc(r[0])}(으)로 만드는 제작법 보기">
+          ${itemIconHTML(r[2], r[0], 32)}
+          ${gradeTag(r[1])}
+          <span class="cx-main">
+            <b class="cx-name">${esc(r[0])}</b>
+            <small class="cx-mat-line">쓰이는 제작 <b>${fmtNum(r[3])}</b>건</small>
+            <small class="cx-mat-src" title="${esc(srcTxt)}"><span class="cx-mini-label">얻는 곳</span>${esc(srcTxt)}</small>
+            <small class="cx-mat-used" title="${esc(usedTxt)}"><span class="cx-mini-label">쓰이는 곳</span>${esc(usedTxt)}</small>
+          </span>
+          <button type="button" class="btn small ghost cx-mat-go" data-cx-ing="${esc(r[0])}">제작법 보기</button>
+        </div>`;
+      }
+      return `<div class="cx-row cx-row-rc" data-cx-row="${i}" data-cx-modal="1" role="button" tabindex="0">
+        ${itemIconHTML(r[12], r[0], 32)}
+        ${gradeTag(r[1])}
+        <span class="cx-tag cx-cat">${esc(r[2] || '제작')}</span>
+        <span class="cx-main">
+          <span class="cx-rc-title"><b class="cx-name">${esc(r[0])}</b>${r[15] ? '<span class="cx-tag cx-legacy" title="이전 제작법 목록에만 있던 항목">구 자료</span>' : ''}</span>
+          <small>${esc([r[3], r[4], r[5] != null ? fmtNum(r[5]) + ' G' : ''].filter(Boolean).join(' · '))}</small>
+          <span class="cx-ingchips">${recipeIngChips(r)}</span>
+        </span>
+        <span class="cx-rates">${recipeRateBadges(r)}</span>
       </div>`;
     }
     if (tab === 'collection') {
@@ -1427,6 +1485,13 @@
   }
 
   function renderCodexExtra(tab) {
+    const ib = $('#recipeIngBar');
+    if (ib) {
+      if (tab === 'recipes' && cx.recIng) {
+        ib.hidden = false;
+        ib.innerHTML = `<span>재료 <b>${esc(cx.recIng)}</b>이(가) 들어가는 제작법만 보고 있어요 (역검색)</span><button type="button" class="btn small ghost" data-cx-ing-clear="1">필터 해제 ✕</button>`;
+      } else { ib.hidden = true; ib.innerHTML = ''; }
+    }
     const box = $('#codexExtra');
     if (box) {
       const d = cxData[tab];
@@ -1542,6 +1607,11 @@
     }
     const rs = $('#codexRates'); if (rs) rs.hidden = !isRates;
     const sel = $('#ratesSection'); if (sel) sel.hidden = !isRates;
+    const rvb = $('#recipeViewBar');
+    if (rvb) {
+      rvb.hidden = cx.tab !== 'recipes';
+      rvb.querySelectorAll('[data-rec-view]').forEach((b) => { const on = b.dataset.recView === cx.recView; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    }
   }
 
   function renderCodexActive() {
@@ -2034,6 +2104,8 @@
     const gs = $('#guildSim'); if (gs) gs.hidden = true;
     const lb = $('#lifeViewBar'); if (lb) lb.hidden = true;
     const rb = $('#ratesViewBar'); if (rb) rb.hidden = true;
+    const rvb = $('#recipeViewBar'); if (rvb) rvb.hidden = true;
+    const rib = $('#recipeIngBar'); if (rib) { rib.hidden = true; rib.innerHTML = ''; }
     const rs = $('#codexRates'); if (rs) { rs.hidden = true; rs.innerHTML = ''; }
     const panel = $('#tab-codex'); if (panel) { panel.classList.remove('is-guild-sim'); panel.classList.remove('is-rates'); }
   }
@@ -2068,6 +2140,7 @@
     if (t.id === 'guild') cx.guildView = 'sim';
     if (t.id === 'life') cx.lifeView = 'furniture';
     if (t.id === 'rates') { cx.ratesSheet = 'prob'; cx.ratesSec = -1; }
+    if (t.id === 'recipes') { cx.recView = 'crafts'; cx.recIng = ''; }
     closeCodexModal();
     renderCodexSubtabs();
     codexShown();
@@ -2117,14 +2190,32 @@
       };
     }
     if (tab === 'recipes') {
-      const dl = [['제작 분류', r[1]], ['필요 어빌리티', r[2]], ['얻는 경험치', r[3]], ['재료·비용', r[4]], ['기타', r[5]]].filter((x) => x[1] != null && x[1] !== '');
+      const ings = r[13] || [];
+      const badges = [r[2] ? `<span class="cx-tag">${esc(r[2])}</span>` : '', gradeTag(r[1]), r[15] ? '<span class="cx-tag cx-legacy" title="이전 제작법 목록에만 있던 항목">구 자료</span>' : ''].join('');
+      const meta = [['제작 분류', r[2]], ['필요 어빌리티', r[3] || '누구나']];
+      if (r[4]) meta.push(['얻는 경험치', r[4]]);
+      meta.push(['갈리드', r[5] != null ? fmtNum(r[5]) + ' 갈리드' : '—']);
+      if (r[10]) meta.push(['비고', r[10]]);
+      if (r[14]) meta.push(['다른 이름', r[14]]);
+      const rateBox = (cls, label, v) => v != null
+        ? `<span class="cx-ratebox r-${cls}"><small>${label}</small><b>${v}%</b></span>`
+        : `<span class="cx-ratebox is-none" title="이 제작에는 해당 확률이 없어요"><small>${label}</small><b>—</b></span>`;
+      const rateBoxes = [rateBox('ok', '성공', r[6]), rateBox('great', '대성공', r[7]), rateBox('fail', '실패', r[8])];
+      const ingHtml = ings.length ? `<ul class="cx-ing-list">${ings.map((g) => `<li><button type="button" class="cx-ing-btn" data-cx-ing="${esc(g.name)}" title="재료 모음에서 ${esc(g.name)} 보기">${itemIconHTML(g.img, g.name, 32)}<span class="cx-ing-nm">${esc(g.name)}</span><b class="cx-ing-q">×${fmtNum(g.qty)}</b><span class="cx-ing-go">재료 모음 →</span></button></li>`).join('')}</ul>` : '<p class="muted">등록된 재료가 없어요.</p>';
       return {
         title: r[0],
         body: `<div class="cx-dhero">
-            ${itemIconHTML(r[6], r[0], 48)}
-            <div class="cx-dhero-main"><div class="cx-badges">${r[1] ? `<span class="cx-tag">${esc(r[1])}</span>` : ''}${r[3] ? `<span class="cx-tag g-unc">${esc(r[3])}</span>` : ''}</div></div>
+            ${itemIconHTML(r[12], r[0], 48)}
+            <div class="cx-dhero-main">
+              <div class="cx-badges">${badges}</div>
+              <div class="cx-stat-main">${esc([r[3], r[4], r[5] != null ? fmtNum(r[5]) + ' 갈리드' : ''].filter(Boolean).join(' · ') || '제작 정보')}</div>
+            </div>
           </div>
-          <h4>제작 정보</h4><dl class="cx-dl">${dl.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`
+          <h4>제작 정보</h4><dl class="cx-dl">${meta.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+          <h4>성공 · 대성공 · 실패</h4>
+          <div class="cx-rateboxes">${rateBoxes.join('')}</div>
+          ${r[7] != null && r[9] ? `<p class="cx-great-out">대성공하면 <b>${esc(r[9])}</b>이(가) 나와요.</p>` : ''}
+          <h4>재료 (${ings.length}종${r[5] != null ? ' + 갈리드' : ''})</h4>${ingHtml}`
       };
     }
     if (tab === 'growth') {
@@ -2150,7 +2241,7 @@
 
   let cxModalFocus = null;
   function openCodexModal(tab, i) {
-    const d = cxData[tab];
+    const d = activeCodexRows(tab);
     if (!d) return;
     const c = codexModalContent(tab, i, d);
     const modal = $('#codexModal');
@@ -2173,6 +2264,28 @@
     cxModalFocus = null;
   }
 
+  function applyRecipeIngFilter(ingName) {
+    if (!ingName) return;
+    cx.tab = 'recipes';
+    cx.recView = 'crafts';
+    cx.recIng = ingName;
+    cx.q = ''; cx.f1 = ''; cx.f2 = ''; cx.page = 0;
+    const search = $('#codexSearch'); if (search) search.value = '';
+    renderCodexSubtabs();
+    if (cxData.recipes) { codexToolbarInit(); renderCodexMain('recipes'); }
+    else codexShown();
+  }
+  function openMaterialByName(name) {
+    cx.tab = 'recipes';
+    cx.recView = 'materials';
+    cx.recIng = '';
+    cx.q = name || ''; cx.f1 = ''; cx.f2 = ''; cx.page = 0;
+    const search = $('#codexSearch'); if (search) search.value = cx.q;
+    renderCodexSubtabs();
+    if (cxData.recipes) { codexToolbarInit(); renderCodexMain('recipes'); }
+    else codexShown();
+  }
+
   function initCodex() {
     loadCodexDone();
     const sub = $('#codexSubtabs');
@@ -2184,6 +2297,7 @@
       if (t.id === 'guild') cx.guildView = 'sim';
       if (t.id === 'life') cx.lifeView = 'furniture';
       if (t.id === 'rates') { cx.ratesSheet = 'prob'; cx.ratesSec = -1; }
+      if (t.id === 'recipes') { cx.recView = 'crafts'; cx.recIng = ''; }
       closeCodexModal();
       codexShown();
     });
@@ -2215,6 +2329,17 @@
       if (cxData.rates) { codexToolbarInit(); renderCodexMain('rates'); }
       else { syncCodexChrome(); codexShown(); }
     });
+    const recbar = $('#recipeViewBar');
+    if (recbar) recbar.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-rec-view]');
+      if (!b) return;
+      cx.recView = b.dataset.recView === 'materials' ? 'materials' : 'crafts';
+      cx.recIng = '';
+      cx.q = ''; cx.f1 = ''; cx.f2 = ''; cx.page = 0;
+      const search = $('#codexSearch'); if (search) search.value = '';
+      if (cxData.recipes) { codexToolbarInit(); renderCodexMain('recipes'); }
+      else { syncCodexChrome(); codexShown(); }
+    });
     const rsel = $('#ratesSection');
     if (rsel) rsel.addEventListener('change', () => {
       cx.ratesSec = parseInt(rsel.value, 10);
@@ -2242,12 +2367,16 @@
         updateCodexProgress(cx.tab);
       });
       list.addEventListener('click', (e) => {
+        const ingEl = e.target.closest('[data-cx-ing]');
+        if (ingEl) { e.preventDefault(); e.stopPropagation(); applyRecipeIngFilter(ingEl.dataset.cxIng); return; }
         if (e.target.closest('.cx-check, button, [data-copy]')) return;
         const row = e.target.closest('[data-cx-row][data-cx-modal]');
         if (row) openCodexModal(cx.tab, +row.dataset.cxRow);
       });
       list.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
+        const ingEl = e.target.closest('[data-cx-ing]');
+        if (ingEl) { e.preventDefault(); applyRecipeIngFilter(ingEl.dataset.cxIng); return; }
         const row = e.target.closest('[data-cx-row][data-cx-modal]');
         if (!row || e.target !== row) return;
         e.preventDefault();
@@ -2261,8 +2390,21 @@
       cx.page += +b.dataset.cxPage;
       renderCodexActive();
     });
+    ['#codexExtra', '#recipeIngBar'].forEach((sel) => {
+      const box = $(sel);
+      if (box) box.addEventListener('click', (e) => {
+        if (e.target.closest('[data-cx-ing-clear]')) {
+          cx.recIng = ''; cx.page = 0;
+          if (cx.tab === 'recipes' && cxData.recipes) renderCodexMain('recipes');
+        }
+      });
+    });
     const modal = $('#codexModal');
-    if (modal) modal.addEventListener('click', (e) => { if (e.target.closest('[data-modal-close]')) closeCodexModal(); });
+    if (modal) modal.addEventListener('click', (e) => {
+      if (e.target.closest('[data-modal-close]')) { closeCodexModal(); return; }
+      const ingEl = e.target.closest('[data-cx-ing]');
+      if (ingEl) { const nm = ingEl.dataset.cxIng; closeCodexModal(); openMaterialByName(nm); }
+    });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modal && !modal.hidden) closeCodexModal(); });
     // 아이콘 로드 실패 시 첫 글자 fallback
     if (list) list.addEventListener('error', iconErrorFallback, true);

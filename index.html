@@ -326,6 +326,10 @@
           <button type="button" class="guild-viewbtn is-active" data-rates-sheet="prob" role="tab" aria-selected="true">확률표</button>
           <button type="button" class="guild-viewbtn" data-rates-sheet="growth" role="tab" aria-selected="false">성장·생활 표</button>
         </div>
+        <div class="guild-viewbar recipe-viewbar" id="recipeViewBar" role="tablist" aria-label="제작법 보기" hidden>
+          <button type="button" class="guild-viewbtn is-active" data-rec-view="crafts" role="tab" aria-selected="true">제작법 <small>402건</small></button>
+          <button type="button" class="guild-viewbtn" data-rec-view="materials" role="tab" aria-selected="false">재료 모음 <small>57</small></button>
+        </div>
         <div id="guildSim" class="tsim" hidden></div>
         <div class="codex-toolbar">
           <label class="codex-search">
@@ -337,6 +341,7 @@
           <select id="ratesSection" class="codex-select rates-section" aria-label="표 섹션 선택" hidden></select>
           <span id="codexProgress" class="progress-badge codex-progress">완료 0 / 1,935</span>
         </div>
+        <div id="recipeIngBar" class="cx-ingbar" hidden></div>
         <div class="codex-meta-row">
           <span id="codexCount" class="codex-count">불러오는 중…</span>
         </div>
