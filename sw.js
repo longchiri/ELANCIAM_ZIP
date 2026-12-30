@@ -1,6 +1,11 @@
-/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 */
-const CACHE = 'elancia-m-v1';
-const ASSETS = ['./', './index.html', './css/style.css', './js/data.js', './js/sim.js', './js/app.js', './manifest.webmanifest', './icons/icon.svg'];
+/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v2: 실제 지도 이미지 포함) */
+const CACHE = 'el-v2';
+const ASSETS = [
+  './', './index.html', './css/style.css',
+  './js/data.js', './js/mapdata.js', './js/sim.js', './js/app.js',
+  './manifest.webmanifest', './icons/icon.svg',
+  './images/map-world.jpg', './images/map-lorancia.jpg', './images/map-epiloria.jpg', './images/map-sernica.jpg'
+];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).catch(() => {}).then(() => self.skipWaiting()));

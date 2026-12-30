@@ -79,16 +79,17 @@
   ];
 
   const BOSSES = [
-    { id: 'gorem', name: '고렘 대장', world: 'lorancia', zone: '고렘 봉인 구역', x: 1607, y: 696, cycleH: 6, schedule: '매일 02:30 · 08:30 · 14:30 · 20:30', hp: 70000, atk: 50, def: 14, drops: '깃털 투구(군청) · 해골의 실드 · 강화 주문서 · 별가루 · 고렘 대장의 토벌 증표' },
-    { id: 'yuing', name: '유익인 대장', world: 'lorancia', zone: '유익인 대장섬', x: 594, y: 2031, cycleH: 12, schedule: '매일 03:00 · 15:00', hp: 481250, atk: 86, def: 28, drops: '데브우든 보우/하프 · 결박/출혈 화살 · 치유의 찬가 · 토벌 증표' },
-    { id: 'orc', name: '오크 대장', world: 'lorancia', zone: '왕의 영토', x: 2307, y: 1783, cycleH: 24, schedule: '매일 16:00', hp: 1562500, atk: 132, def: 45, drops: '데브롱 스피어 · 선풍각 · 내공 각성 · 철옹성 · 토벌 증표' },
-    { id: 'pepe', name: '페페 대장', world: 'epiloria', zone: '페페 대장의 영토', x: 1827, y: 140, cycleH: 48, schedule: '이틀마다 17:00', hp: 3125000, atk: 224, def: 56, drops: '페페 대장의 토벌 증표 · 별의 영혼 · 골드바 · 정령의 보석' },
-    { id: 'icegorem', name: '고대 아이스고렘', world: 'epiloria', zone: '아이스고렘 봉인 구역', x: 470, y: 1500, cycleH: 48, schedule: '이틀마다 18:00', hp: 6250000, atk: 275, def: 70, drops: '고대 아이스고렘의 토벌 증표 · 별의 영혼 · 골드바 · 정령의 보석' },
-    { id: 'goblin', name: '고블린왕', world: 'epiloria', zone: '고블린왕의 영토', x: 1871, y: 1508, cycleH: 48, schedule: '이틀마다 19:00', hp: 12500000, atk: 319, def: 80, drops: '골드바 · 정령의 보석' },
-    { id: 'rimohaz', name: '지배자 리모하즈', world: 'epiloria', zone: '비룡의 둥지', x: 1665, y: 1077, cycleH: 168, schedule: '매주 토요일 21:00', hp: 62500000, atk: 555, def: 210, drops: '토벌 증표 등 보상 상세는 인게임 보스현황·도감 확인' },
-    { id: 'demon', name: '마의정령 군주', world: 'sernica', zone: '군주의 영토', x: 280, y: 587, cycleH: null, schedule: '인게임 보스현황 확인', hp: null, atk: null, def: null, drops: '토벌 증표 등 보상 상세는 인게임 보스현황·도감 확인' },
-    { id: 'tree', name: '천년 나무귀신', world: 'sernica', zone: '천년 고목의 숲', x: 891, y: 1748, cycleH: null, schedule: '인게임 보스현황 확인', hp: null, atk: null, def: null, drops: '토벌 증표 등 보상 상세는 인게임 보스현황·도감 확인' },
-    { id: 'ogre', name: '다크오우거 근위대장', world: 'sernica', zone: '오우거 근위대 진지', x: 1831, y: 1772, cycleH: null, schedule: '인게임 보스현황 확인', hp: null, atk: null, def: null, drops: '토벌 증표 등 보상 상세는 인게임 보스현황·도감 확인' }
+    // 출현 시간표·체력은 2026-12-30 사용자 제공 지도(비공식 일랜m툴 자료) 기준
+    { id: 'gorem', name: '고렘 대장', world: 'lorancia', zone: '고렘 봉인 구역', x: 1391, y: 1547, cycleH: 6, cycleLabel: '6h', schedule: '6시간마다 · 매일 02:30 · 08:30 · 14:30 · 20:30', times: [150, 510, 870, 1230], hp: 70000, atk: 50, def: 14, drops: '깃털 투구(군청) · 해골의 실드 · 강화 주문서 · 별가루 · 고렘 대장의 토벌 증표' },
+    { id: 'yuing', name: '유익인 대장', world: 'lorancia', zone: '유익인 대장섬', x: 558, y: 393, cycleH: 12, cycleLabel: '12h', schedule: '12시간마다 · 매일 03:00 · 15:00', times: [180, 900], hp: 481250, atk: 86, def: 28, drops: '데브우든 보우/하프 · 결박/출혈 화살 · 치유의 찬가 · 토벌 증표' },
+    { id: 'orc', name: '오크 대장', world: 'lorancia', zone: '왕의 영토', x: 1951, y: 624, cycleH: 24, cycleLabel: '매일 16:00', schedule: '매일 16:00', times: [960], hp: 1562500, atk: 132, def: 45, drops: '데브롱 스피어 · 선풍각 · 내공 각성 · 철옹성 · 토벌 증표' },
+    { id: 'pepe', name: '페페 대장', world: 'epiloria', zone: '페페 대장의 영토', x: 1905, y: 1573, cycleH: 48, cycleLabel: '2일 17:00', schedule: '이틀마다 17:00', hp: 3125000, atk: 224, def: 56, drops: '페페 대장의 토벌 증표 · 별의 영혼 · 골드바 · 정령의 보석' },
+    { id: 'icegorem', name: '고대 아이스고렘', world: 'epiloria', zone: '아이스고렘 봉인 구역', x: 629, y: 236, cycleH: 48, cycleLabel: '2일 18:00', schedule: '이틀마다 18:00', hp: 6250000, atk: 275, def: 70, drops: '고대 아이스고렘의 토벌 증표 · 별의 영혼 · 골드바 · 정령의 보석' },
+    { id: 'goblin', name: '고블린왕', world: 'epiloria', zone: '고블린왕의 영토', x: 1860, y: 229, cycleH: 48, cycleLabel: '2일 19:00', schedule: '이틀마다 19:00', hp: 12500000, atk: 319, def: 80, drops: '골드바 · 정령의 보석' },
+    { id: 'rimohaz', name: '지배자 리모하즈', world: 'epiloria', zone: '비룡의 둥지', x: 1713, y: 684, cycleH: 168, cycleLabel: '토 21:00', schedule: '매주 토요일 21:00', times: 'sat', hp: 62500000, atk: 555, def: 210, drops: '토벌 증표 등 보상 상세는 인게임 보스현황·도감 확인' },
+    { id: 'demon', name: '마의정령 군주', world: 'sernica', zone: '군주의 영토', x: 336, y: 1476, cycleH: null, cycleLabel: '확인 중', schedule: '주기 확인 중 · 인게임 보스현황에서 확인', hp: null, atk: null, def: null, drops: '토벌 증표 등 보상 상세는 인게임 보스현황·도감 확인' },
+    { id: 'tree', name: '천년 나무귀신', world: 'sernica', zone: '천년 고목의 숲', x: 804, y: 436, cycleH: null, cycleLabel: '확인 중', schedule: '주기 확인 중 · 인게임 보스현황에서 확인', hp: null, atk: null, def: null, drops: '토벌 증표 등 보상 상세는 인게임 보스현황·도감 확인' },
+    { id: 'ogre', name: '다크오우거 근위대장', world: 'sernica', zone: '오우거 근위대 진지', x: 1640, y: 415, cycleH: null, cycleLabel: '확인 중', schedule: '주기 확인 중 · 인게임 보스현황에서 확인', hp: null, atk: null, def: null, drops: '토벌 증표 등 보상 상세는 인게임 보스현황·도감 확인' }
   ];
 
   // 39건: 쪽지 13(로랜시아 #1~#11 + 에필 #1 + 세르니카 #1) + 히든 14 + 시간 한정 3 + 해금·퀴즈 9

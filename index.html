@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ELANCIA_M — 일랜시아 모바일 비공식 팬 포털 · v1.2.6 세르니카</title>
-<meta name="description" content="일랜시아 모바일 v1.2.6 비공식 팬 가이드. 3대륙 좌표 지도, 히든·쪽지 퀘스트 39건, 직업 숙련 시뮬레이터, 하루 숙제·보스 타이머, 소야 계산기, 쿠폰과 서버 안내.">
+<meta name="description" content="일랜시아 모바일 v1.2.6 비공식 팬 가이드. 3대륙 실제 지도, 히든·쪽지 퀘스트 39건, 직업 숙련 시뮬레이터, 하루 숙제·보스 타이머, 소야 계산기, 쿠폰과 서버 안내.">
 <meta name="theme-color" content="#0b262d">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230b262d'/%3E%3Crect x='6' y='6' width='52' height='52' fill='none' stroke='%23c99a3a' stroke-width='3'/%3E%3Cpath d='M14 46V26l8 6V22l8 8V16l8 14V24l8 8v14z' fill='%23ffd35c'/%3E%3Crect x='14' y='46' width='36' height='4' fill='%23c99a3a'/%3E%3C/svg%3E">
@@ -78,36 +78,53 @@
       <!-- 🗺️ 지도 -->
       <section id="tab-map" class="tab-panel" aria-labelledby="mapTitle" hidden>
         <div class="panel-head">
-          <h2 id="mapTitle" class="panel-title">🗺️ 3대륙 인터랙티브 좌표 지도</h2>
-          <p class="panel-desc">자작 페더/판올림 지도 위에 확인된 좌표만 표시해요. 실제 게임 지형을 복제한 것이 아닌 개략도입니다.</p>
+          <h2 id="mapTitle" class="panel-title">🗺️ 일랜시아 인터랙티브 지도</h2>
+          <p class="panel-desc">실제 게임 화면 지도 위에 사냥터 · 마을 · 필드 보스 · 퀘스트 · 느낌표를 표시했어요. 끌어서 이동, 휠 · 핀치 · ＋/－ 확대로 둘러보고 핀을 누르면 상세 카드가 열려요. 내 핀과 완료 체크는 이 기기에 저장돼요.</p>
         </div>
-        <div class="world-tabs" id="worldTabs" role="tablist" aria-label="대륙 선택"></div>
-        <div class="map-layers" id="mapLayers" aria-label="레이어 표시"></div>
-        <div class="map-wrap" id="mapWrap">
-          <svg id="mapSvg" class="map-svg" role="img" aria-label="일랜시아 모바일 3대륙 좌표 지도" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <pattern id="gridPat" width="200" height="200" patternUnits="userSpaceOnUse">
-                <path d="M200 0H0V200" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="2"/>
-              </pattern>
-              <filter id="pinShadow" x="-50%" y="-50%" width="200%" height="200%">
-                <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity=".35"/>
-              </filter>
-            </defs>
-            <rect id="mapSea" x="0" y="0" width="100%" height="100%" class="map-sea"/>
-            <g id="mapViewport"><g id="mapTerrain"></g><g id="mapGrid"></g><g id="mapPins"></g></g>
-          </svg>
-          <div class="map-controls" role="group" aria-label="지도 조작">
+        <div class="world-tabs" id="worldTabs" role="tablist" aria-label="지도 선택"></div>
+        <div class="map-toolbar">
+          <label class="map-search">
+            <span class="sr-only">지도 검색</span>
+            <input id="mapSearch" type="search" inputmode="search" placeholder="🔍 사냥터 · 몬스터 · 퀘스트 · 보스 검색" autocomplete="off">
+          </label>
+          <label class="map-cp-field">
+            <span>내 투력</span>
+            <input id="mapCp" type="number" min="0" step="1" inputmode="numeric" placeholder="예: 3500" aria-label="내 투력">
+          </label>
+        </div>
+        <div class="map-best-row"><span id="mapBest" class="map-best" aria-live="polite"></span></div>
+        <div class="map-layers" id="mapLayers" role="group" aria-label="표시할 핀 종류"></div>
+        <div class="map-stage" id="mapStage">
+          <div class="map-view" id="mapView" aria-label="지도 영역">
+            <div class="map-canvas" id="mapCanvas" hidden>
+              <img id="mapImg" class="map-img" alt="" draggable="false">
+              <div class="map-marks" id="mapMarks"></div>
+            </div>
+            <div class="map-world" id="mapWorld">
+              <div class="map-world-inner">
+                <img src="./images/map-world.jpg" width="573" height="470" alt="일랜시아 세계 지도 — 대륙을 누르면 해당 대륙 지도로 이동" draggable="false">
+                <div class="map-regions" id="mapRegions"></div>
+              </div>
+            </div>
+          </div>
+          <div class="map-controls" id="mapControls" role="group" aria-label="지도 조작" hidden>
             <button type="button" id="mapZoomIn" title="확대" aria-label="확대">＋</button>
             <button type="button" id="mapZoomOut" title="축소" aria-label="축소">－</button>
-            <button type="button" id="mapReset" title="전체 보기" aria-label="전체 보기">⟲</button>
+            <button type="button" id="mapReset" title="전체 보기" aria-label="전체 보기">전체</button>
+            <button type="button" id="mapPinAdd" title="내 핀 추가" aria-label="내 핀 추가" aria-pressed="false">핀</button>
           </div>
-          <div class="map-legend" id="mapLegend"></div>
-          <div class="map-detail" id="mapDetail" hidden></div>
+          <div class="map-detail" id="mapDetail" hidden aria-live="polite"></div>
         </div>
-        <p class="map-hint">💡 지도를 드래그해 이동하고, 휠·＋/－ 버튼으로 확대/축소하세요. 핀을 누르면 상세 카드가 열려요.</p>
+        <p class="map-hint">💡 핀을 누르면 상세 카드가 열려요. <b>핀</b> 버튼을 켜고 지도를 누르면 <b>내 핀</b>을 남길 수 있어요. 완료 체크 · 내 핀 · 내 투력은 백업 JSON에도 함께 저장됩니다.</p>
+        <div class="map-list-head">
+          <h3 class="panel-title small">📋 핀 목록</h3>
+          <span class="muted" id="mapCount"></span>
+        </div>
+        <div class="map-list" id="mapList" aria-live="polite"></div>
+        <p class="map-attribution">지도: 2026-12-30 사용자 제공 게임 화면 · 권리자 요청 시 즉시 교체/삭제합니다.</p>
         <div id="mapIndoor" class="stack"></div>
         <div class="notice-box">
-          <p>전체 <b>832개 핀</b>의 원본 클라이언트 지도(메아리돌 56곳·퀘스트 595건 등)는 <a href="https://elantool.com/map/" target="_blank" rel="noopener">일랜m툴 월드 지도</a>에서 확인할 수 있어요. 이 사이트는 공개 확인된 좌표 중 핵심만 정리했습니다.</p>
+          <p>레벨 · 몬스터 · 보스 · 퀘스트 수치는 비공식 <a href="https://elantool.com/map/" target="_blank" rel="noopener">일랜m툴</a> 공개 자료를 참고해 정리했으며 실제와 다를 수 있어요. 퀘스트 위치는 좌표를 옮긴 대략적인 자리예요. 전체 832개 핀의 원본 클라이언트 지도는 <a href="https://elantool.com/map/" target="_blank" rel="noopener">일랜m툴 월드 지도</a>에서 확인할 수 있어요.</p>
         </div>
       </section>
 
@@ -324,6 +341,7 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="./js/data.js"></script>
+<script src="./js/mapdata.js"></script>
 <script src="./js/sim.js"></script>
 <script src="./js/app.js"></script>
 </body>

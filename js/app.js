@@ -17,7 +17,8 @@
 
   const K = {
     theme: 'el_m_theme', quests: 'el_m_quests', daily: 'el_m_daily', bosses: 'el_m_bosses',
-    server: 'el_m_server', notify: 'el_m_notify', cmp: 'el_m_cmp', quiz: 'el_m_quiz'
+    server: 'el_m_server', notify: 'el_m_notify', cmp: 'el_m_cmp', quiz: 'el_m_quiz',
+    map: 'el_m_map', mapDone: 'el_m_mapdone'
   };
 
   const WORLD_NAME = { lorancia: '로랜시아', epiloria: '에필로리아', sernica: '세르니카' };
@@ -37,7 +38,8 @@
     theme: store.get(K.theme, 'light') === 'dark' ? 'dark' : 'light',
     quests: { filter: 'all', query: '' },
     questDone: new Set(store.json(K.quests, [])),
-    map: { world: 'lorancia', k: 1, tx: 0, ty: 0, selected: null, layers: { boss: true, quest: true, timed: true, unlock: true, indoor: true } },
+    map: { view: 'world', cp: null, pins: [], off: [], selected: null },
+    mapDone: new Set(store.json(K.mapDone, [])),
     daily: { coreOnly: false, store: store.json(K.daily, null) },
     bosses: store.json(K.bosses, {}) || {},
     server: store.get(K.server, '') || '',
@@ -91,7 +93,7 @@
     state.tab = tab;
     $$('.tab-panel').forEach((p) => { const on = p.id === 'tab-' + tab; p.hidden = !on; p.classList.toggle('is-active', on); });
     $$('#mainTabs .tab-btn, #bottomBar .bbtn').forEach((b) => b.classList.toggle('is-active', b.dataset.tab === tab));
-    if (tab === 'map') renderPins();
+    if (tab === 'map') mapShown();
     if (!opts.noScroll) window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
@@ -111,7 +113,7 @@
       <div class="hero-copy">
         <p class="hero-kicker">CLASSIC FANTASY PORTAL · UNOFFICIAL FAN GUIDE</p>
         <h2 class="hero-title">동서양이 만난<br><span>판타지 월드</span>, 일랜시아</h2>
-        <p class="hero-sub">일랜시아 모바일 v1.2.6 — 세 번째 대륙 <b>세르니카</b> 오픈. 3대륙 좌표 지도, 히든·쪽지 39건, 직업 숙련 시뮬레이터, 하루 숙제와 소야 계산기까지 한곳에.</p>
+        <p class="hero-sub">일랜시아 모바일 v1.2.6 — 세 번째 대륙 <b>세르니카</b> 오픈. 3대륙 실제 지도, 히든·쪽지 39건, 직업 숙련 시뮬레이터, 하루 숙제와 소야 계산기까지 한곳에.</p>
         <div class="hero-badges">
           <span class="hero-badge gold">v1.2.6 · 2026-12-29 세르니카</span>
           <span class="hero-badge">필드 보스 10종</span>
@@ -253,7 +255,7 @@
   function renderHomeQuick() {
     const el = $('#homeQuick');
     const tiles = [
-      { ico: '🗺️', label: '3대륙 좌표 지도', sub: '보스 10 · 퀘스트 39', tab: 'map' },
+      { ico: '🗺️', label: '3대륙 실제 지도', sub: '사냥터 · 보스 · 퀘스트 핀', tab: 'map' },
       { ico: '📜', label: '퀘스트 검색기', sub: '쪽지·히든·시간·해금', tab: 'quests' },
       { ico: '📋', label: '하루 숙제 체크', sub: '초기화 카운트다운', tab: 'daily' },
       { ico: '⚔️', label: '숙련 시뮬레이터', sub: '7직업 × 12숙련', tab: 'sim' },
@@ -268,255 +270,555 @@
   function renderTickerBossQuick() {
     const el = $('#bossQuick');
     if (!el) return;
-    el.innerHTML = D.BOSSES.map((b) => `<button type="button" class="ticker-boss-chip${b.cycleH ? '' : ' new'}" data-boss-jump="${esc(b.id)}" title="${esc(WORLD_NAME[b.world])} · ${esc(b.zone)} (${b.x}, ${b.y})">${esc(b.name)}</button>`).join('');
+    el.innerHTML = D.BOSSES.map((b) => `<button type="button" class="ticker-boss-chip${b.cycleH ? '' : ' new'}" data-boss-jump="${esc(b.id)}" title="${esc(WORLD_NAME[b.world])} · ${esc(b.zone)} · ${esc(b.schedule)}">${esc(b.name)}</button>`).join('');
   }
 
   function renderSidebar() {
     $('#sideCoupons').innerHTML = `<h3>🎟️ 사용 가능 쿠폰</h3>${D.COUPONS.map((c) => couponHTML(c, true)).join('')}<p class="side-note">만료·미확인 쿠폰은 표시하지 않아요. 코드 교환: <a href="${esc(D.META.hubUrl)}" target="_blank" rel="noopener" style="color:var(--gold-bright)">hub.el.gameduo.net/ko</a></p>`;
-    $('#sideBosses').innerHTML = `<h3>👹 필드 보스 10종</h3>${D.BOSSES.map((b) => `<div class="side-boss"><div><b>${esc(b.name)}</b><small>${WORLD_NAME[b.world]} · ${esc(b.zone)}</small></div><span class="sb-cycle">${b.cycleH ? b.cycleH + 'h' : '확인 중'}</span></div>`).join('')}<p class="side-note">보스를 누르면 지도 좌표로 이동해요.</p>`;
+    $('#sideBosses').innerHTML = `<h3>👹 필드 보스 10종</h3>${D.BOSSES.map((b) => `<div class="side-boss"><div><b>${esc(b.name)}</b><small>${WORLD_NAME[b.world]} · ${esc(b.zone)}</small></div><span class="sb-cycle">${esc(b.cycleLabel || (b.cycleH ? b.cycleH + 'h' : '확인 중'))}</span></div>`).join('')}<p class="side-note">보스를 누르면 지도 좌표로 이동해요.</p>`;
     $$('#sideBosses .side-boss').forEach((row) => { row.style.cursor = 'pointer'; row.setAttribute('role', 'button'); row.setAttribute('tabindex', '0'); });
     $('#sideLinks').innerHTML = `<h3>🔗 공식 · 참고 링크</h3><div class="side-links">${D.META.official.map((o) => `<a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(o.name)} ↗</a>`).join('')}<a href="https://elantool.com/map/" target="_blank" rel="noopener">일랜m툴 월드 지도 (832핀) ↗</a><a href="https://molancia.co.kr/codex/quests/hidden" target="_blank" rel="noopener">모랜시아 퀘스트 도감 ↗</a></div><p class="side-note">비공식 팬 가이드 · 기준 v1.2.6 · 최종 확인 2026-12-30. 스팀 <b>일랜시아 리플레이 온라인(PARPLE)</b>은 별개 게임.</p>`;
   }
 
-  // ════════════════════ 지도 ════════════════════
-  const mapSvg = $('#mapSvg');
-  const mapViewport = $('#mapViewport');
-  const mapTerrain = $('#mapTerrain');
-  const mapGrid = $('#mapGrid');
-  const mapPins = $('#mapPins');
-  const mapSea = $('#mapSea');
+  // ════════════════════ 지도 (실제 게임 화면 지도) ════════════════════
+  const MD = window.EL_MAPDATA || { images: {}, tabs: [], regions: [], kinds: [], pins: [], questLinks: {}, bossLinks: {} };
+  const mapStage = $('#mapStage');
+  const mapView = $('#mapView');
+  const mapCanvas = $('#mapCanvas');
+  const mapImg = $('#mapImg');
+  const mapMarks = $('#mapMarks');
+  const mapWorld = $('#mapWorld');
+  const mapRegions = $('#mapRegions');
+  const mapControls = $('#mapControls');
   const mapDetail = $('#mapDetail');
-  let drag = null;
+  const mapList = $('#mapList');
+  const mapBest = $('#mapBest');
+  const mapSearchEl = $('#mapSearch');
+  const mapCpEl = $('#mapCp');
+  const mapPinAddBtn = $('#mapPinAdd');
 
-  function pinsForWorld(world) {
-    const arr = [];
-    D.BOSSES.filter((b) => b.world === world).forEach((b) => arr.push({ id: 'boss-' + b.id, layer: 'boss', cat: 'boss', ch: '보', x: b.x, y: b.y, title: b.name, kind: 'boss', ref: b }));
-    D.QUESTS.filter((q) => q.world === world).forEach((q) => {
-      const layer = (q.cat === 'note' || q.cat === 'hidden') ? 'quest' : q.cat;
-      const ch = q.cat === 'note' ? '쪽' : q.cat === 'hidden' ? '숨' : q.cat === 'timed' ? '시' : '해';
-      arr.push({ id: 'q-' + q.id, layer, cat: q.cat, ch, x: q.x, y: q.y, title: q.title, kind: 'quest', ref: q });
-    });
-    D.INDOOR.filter((i) => i.world === world).forEach((i) => arr.push({ id: 'in-' + i.id, layer: 'indoor', cat: 'indoor', ch: '입', x: i.x, y: i.y, title: i.name, kind: 'indoor', ref: i }));
-    return arr;
-  }
-  function allPins() { return ['lorancia', 'epiloria', 'sernica'].flatMap((w) => pinsForWorld(w)); }
+  const KIND_BY = {};
+  (MD.kinds || []).forEach((k) => { KIND_BY[k.k] = k; });
+  const CODE_TO_VIEW = { R: 'lorancia', E: 'epiloria', S: 'sernica' };
+  const VIEW_TO_CODE = { lorancia: 'R', epiloria: 'E', sernica: 'S', world: 'W' };
+  const CNAME = { R: '로랜시아', E: '에필로리아', S: '세르니카', W: '세계' };
 
-  function renderWorldTabs() {
-    $('#worldTabs').innerHTML = D.WORLDS_MAP.map((w) => `<button type="button" class="world-tab${state.map.world === w.id ? ' is-active' : ''}" role="tab" aria-selected="${state.map.world === w.id}" data-world="${w.id}">${esc(w.name)}<small>${esc(w.sub)}</small></button>`).join('');
-  }
-  function renderLayerToggles() {
-    $('#mapLayers').innerHTML = LAYER_DEF.map((l) => `<label class="layer-toggle"><input type="checkbox" data-layer="${l.id}" ${state.map.layers[l.id] ? 'checked' : ''}><span class="layer-dot" style="background:${l.color}"></span>${esc(l.label)}</label>`).join('');
-    $('#mapLegend').innerHTML = LAYER_DEF.map((l) => `<div class="legend-row"><span class="layer-dot" style="background:${l.color}"></span>${esc(l.label)}</div>`).join('') + '<div class="legend-row"><span class="layer-dot" style="background:#8a641c"></span>숨 = 히든</div>';
-  }
+  const mv = { x: 0, y: 0, s: 1 }; // 지도 확대·이동 (CSS px)
+  let mapNeedsFit = true;
+  let addingPin = false;
+  let mapQuery = '';
+  let pinHay = new Map();
 
-  function buildTerrain(world) {
-    const W = D.MAPS[world];
-    mapSvg.setAttribute('viewBox', `0 0 ${W.width} ${W.height}`);
-    mapSea.setAttribute('x', 0); mapSea.setAttribute('y', 0); mapSea.setAttribute('width', W.width); mapSea.setAttribute('height', W.height);
-    let s = `<path class="map-land" d="${W.land}"/>`;
-    s += `<path class="map-land-inner" d="${W.land}" transform="translate(${W.width * 0.05} ${W.height * 0.05}) scale(0.9)" opacity=".35"/>`;
-    (W.rivers || []).forEach((r) => { s += `<path class="map-river" d="${r}"/>`; });
-    (W.mountains || []).forEach(([x, y]) => { s += `<path class="map-mountain" d="M${x - 30} ${y + 24} L${x} ${y - 26} L${x + 30} ${y + 24} Z"/><path class="map-mountain" d="M${x - 10} ${y - 4} L${x} ${y - 26} L${x + 10} ${y - 4} Z" opacity=".35"/>`; });
-    (W.forests || []).forEach(([x, y]) => { s += `<circle class="map-forest" cx="${x}" cy="${y}" r="28"/><circle class="map-forest" cx="${x + 24}" cy="${y + 12}" r="20"/>`; });
-    (W.zones || []).forEach(([name, x, y]) => {
-      const anchor = x > W.width * 0.72 ? 'end' : 'start';
-      const dx = anchor === 'end' ? -16 : 16;
-      s += `<text class="map-zone" x="${x + dx}" y="${y - 22}" text-anchor="${anchor}">${esc(name)}</text>`;
-    });
-    const cx = W.width - 110, cy = 110;
-    s += `<g class="map-compass" transform="translate(${cx} ${cy})"><circle r="42" fill="none" stroke="currentColor" stroke-width="4" opacity=".6"/><path d="M0 -34 L10 0 L0 34 L-10 0 Z" fill="currentColor"/><path d="M-34 0 L0 -10 L34 0 L0 10 Z" fill="currentColor" opacity=".45"/><text x="0" y="-48" text-anchor="middle" font-size="24" font-family="Galmuri11" fill="currentColor">N</text></g>`;
-    mapTerrain.innerHTML = s;
+  function loadMapState() {
+    const saved = store.json(K.map, null) || {};
+    const cpRaw = saved.cp;
+    state.map.cp = (cpRaw === '' || cpRaw == null || !isFinite(+cpRaw)) ? null : Math.max(0, Math.floor(+cpRaw));
+    state.map.pins = Array.isArray(saved.pins) ? saved.pins.filter((p) => p && p.id && p.c && isFinite(p.x) && isFinite(p.y)).map((p) => ({ id: String(p.id), c: String(p.c), k: 'p', n: String(p.n || '내 핀'), x: +p.x, y: +p.y })) : [];
+    state.map.off = Array.isArray(saved.off) ? saved.off.filter((k) => k !== 'p' && KIND_BY[k]) : [];
+    state.mapDone = new Set((store.json(K.mapDone, []) || []).filter((x) => typeof x === 'string'));
+  }
+  function saveMapState() {
+    store.set(K.map, JSON.stringify({ cp: state.map.cp == null ? '' : state.map.cp, pins: state.map.pins, off: state.map.off }));
+  }
+  function saveMapDone() { store.set(K.mapDone, JSON.stringify([...state.mapDone])); }
 
-    let g = '';
-    for (let x = 0; x <= W.width; x += 200) g += `<line class="map-grid-line" x1="${x}" y1="0" x2="${x}" y2="${W.height}"/>`;
-    for (let y = 0; y <= W.height; y += 200) g += `<line class="map-grid-line" x1="0" y1="${y}" x2="${W.width}" y2="${y}"/>`;
-    for (let x = 0; x <= W.width; x += 400) g += `<text class="map-grid-label" x="${x + 10}" y="${W.height - 16}">${x}</text>`;
-    for (let y = 400; y <= W.height; y += 400) g += `<text class="map-grid-label" x="14" y="${y - 10}">${y}</text>`;
-    mapGrid.innerHTML = g;
+  function basePins() { return MD.pins || []; }
+  function allPins() {
+    const base = basePins();
+    if (!state.map.pins.length) return base;
+    return base.concat(state.map.pins.map((p) => ({ ...p, k: 'p' })));
   }
-
-  function applyViewTransform() {
-    mapViewport.setAttribute('transform', `translate(${state.map.tx} ${state.map.ty}) scale(${state.map.k})`);
+  function findPin(id) { return allPins().find((p) => p.id === id) || null; }
+  function pinHayText(p) {
+    const q = p.qid ? (D.QUESTS.find((x) => x.id === p.qid) || {}) : {};
+    return [p.n, p.m, p.z, p.h, p.g, p.note, q.clue, q.answer, q.place, CNAME[p.c]].filter(Boolean).join(' ').toLowerCase();
   }
-  function clampView() {
-    const W = D.MAPS[state.map.world], st = state.map;
-    if (st.k <= 1.001) { st.k = 1; st.tx = 0; st.ty = 0; return; }
-    const minX = -(st.k - 1) * W.width, minY = -(st.k - 1) * W.height;
-    st.tx = Math.max(minX, Math.min(0, st.tx));
-    st.ty = Math.max(minY, Math.min(0, st.ty));
+  function rebuildPinHay() {
+    pinHay = new Map();
+    allPins().forEach((p) => pinHay.set(p.id, pinHayText(p)));
   }
-  function zoomBy(factor) {
-    const W = D.MAPS[state.map.world], st = state.map;
-    const cx = W.width / 2, cy = W.height / 2;
-    const k2 = Math.max(1, Math.min(5, st.k * factor));
-    if (Math.abs(k2 - st.k) < 0.0001) return;
-    st.tx = cx - (cx - st.tx) * (k2 / st.k);
-    st.ty = cy - (cy - st.ty) * (k2 / st.k);
-    st.k = k2;
-    clampView();
-    applyViewTransform();
-    renderPins();
+  function visPins() {
+    const q = mapQuery.trim().toLowerCase();
+    return allPins().filter((p) => !state.map.off.includes(p.k) && (!q || (pinHay.get(p.id) != null ? pinHay.get(p.id) : pinHayText(p)).includes(q)));
+  }
+  function isHi(p) { return p && p.v != null && state.map.cp != null && p.v > state.map.cp; }
+  function isPinDone(p) {
+    if (p.qid) return state.questDone.has(p.qid);
+    return state.mapDone.has(p.id);
   }
 
-  function renderPins() {
-    const st = state.map;
-    const W = D.MAPS[st.world];
-    const rect = mapSvg.getBoundingClientRect();
-    const cw = rect.width > 0 ? rect.width : 900;
-    const ch = rect.height > 0 ? rect.height : 600;
-    const inv = Math.max(W.width / cw, W.height / ch); // 화면 픽셀 기준 일정한 핀 크기
-    const pins = pinsForWorld(st.world).filter((p) => st.layers[p.layer]);
-    mapPins.innerHTML = pins.map((p) => {
-      const done = p.kind === 'quest' && state.questDone.has(p.ref.id);
-      const color = p.cat === 'boss' ? PIN_COLOR.boss : PIN_COLOR[p.cat] || '#555';
-      return `<g class="map-pin${st.selected === p.id ? ' is-selected' : ''}${done ? ' done' : ''}" data-pin="${esc(p.id)}" data-layerpin="${p.layer}" transform="translate(${p.x} ${p.y}) scale(${inv})" tabindex="0" role="button" aria-label="${esc(p.title)} (${p.x}, ${p.y})">
-        <circle class="pin-ring" cx="0" cy="0" r="17"></circle>
-        <circle class="pin-bg" cx="0" cy="0" r="12" fill="${color}"></circle>
-        <text x="0" y="0">${p.ch}</text>
-      </g>`;
+  function updateMapBest() {
+    if (!mapBest) return;
+    if (state.map.cp == null) {
+      mapBest.textContent = '💪 내 투력을 입력하면 맞는 사냥터를 알려드려요';
+      return;
+    }
+    const hunts = basePins().filter((p) => p.k === 'h' && p.v != null);
+    const fit = hunts.filter((p) => p.v <= state.map.cp).sort((a, b) => b.v - a.v);
+    if (fit.length) {
+      const b = fit[0];
+      mapBest.innerHTML = `🎯 맞는 곳: <b>${esc(b.n)}</b> <small>(${esc(CNAME[b.c])} · 권장 투력 ${fmtNum(b.v)})</small>`;
+    } else {
+      const low = Math.min.apply(null, hunts.map((p) => p.v));
+      mapBest.innerHTML = `아직 추천 사냥터가 없어요 · 최저 권장 투력은 ${fmtNum(low)}이에요`;
+    }
+  }
+
+  function renderMapTabs() {
+    const el = $('#worldTabs');
+    if (!el) return;
+    el.innerHTML = (MD.tabs || []).map((t) => `<button type="button" class="world-tab${state.map.view === t.id ? ' is-active' : ''}" role="tab" aria-selected="${state.map.view === t.id}" data-world="${esc(t.id)}">${esc(t.name)}<small>${esc(t.sub)}</small></button>`).join('');
+  }
+  function renderMapLayers() {
+    const el = $('#mapLayers');
+    if (!el) return;
+    el.innerHTML = (MD.kinds || []).map((k) => {
+      const on = !state.map.off.includes(k.k);
+      return `<button type="button" class="layer-chip" data-layer="${esc(k.k)}" aria-pressed="${on}"><span class="layer-dot" style="background:${esc(k.color)}"></span>${esc(k.name)}</button>`;
     }).join('');
+  }
+  function renderMapRegions() {
+    if (!mapRegions) return;
+    mapRegions.innerHTML = (MD.regions || []).map((r) => `<button type="button" class="map-region" data-region="${esc(r.t)}" aria-label="${esc(r.name)} 지도 열기" style="left:${r.left}%;top:${r.top}%;width:${r.width}%;height:${r.height}%"><span>${esc(r.name)} ↗</span></button>`).join('');
+  }
+
+  function renderMapMarks() {
+    if (!mapMarks) return;
+    if (state.map.view === 'world') { mapMarks.innerHTML = ''; return; }
+    const c = VIEW_TO_CODE[state.map.view];
+    const list = visPins().filter((p) => p.c === c);
+    mapMarks.innerHTML = list.map((p) => {
+      const k = KIND_BY[p.k] || { color: '#888' };
+      const done = isPinDone(p);
+      const hi = isHi(p);
+      const sel = state.map.selected === p.id;
+      const glyph = p.k === 'q' ? 'Q' : p.k === 'n' ? '!' : p.k === 'p' ? '★' : '';
+      const ring = 'htbi'.indexOf(p.k) >= 0 ? ' is-ring' : '';
+      const label = `${p.n}${p.v != null ? ' · 권장 투력 ' + fmtNum(p.v) : ''}${p.l != null ? ' · Lv.' + p.l : ''}`;
+      return `<div class="map-mk k-${p.k}${done ? ' is-done' : ''}${sel ? ' is-sel' : ''}${hi ? ' is-hi' : ''}" data-pin="${esc(p.id)}" data-kind="${p.k}" data-c="${p.c}" style="left:${p.x}px;top:${p.y}px;--c:${k.color}">` +
+        `<button type="button" class="map-mk-btn${ring}" data-pin="${esc(p.id)}" aria-label="${esc(label)}"><u>${glyph}</u></button>` +
+        (p.v != null ? `<em class="map-mk-cp${hi ? ' hi' : ''}">${fmtNum(p.v)}</em>` : '') +
+        `</div>`;
+    }).join('');
+  }
+
+  function renderMapList() {
+    if (!mapList) return;
+    const q = mapQuery.trim();
+    const list = visPins().filter((p) => q || state.map.view === 'world' || p.c === VIEW_TO_CODE[state.map.view]);
+    const cnt = $('#mapCount');
+    if (cnt) cnt.textContent = `${list.length}개`;
+    if (!list.length) {
+      mapList.innerHTML = '<p class="map-list-empty">🔎 맞는 항목이 없어요. 다른 말로 찾아보거나 위 종류 버튼을 켜 보세요.</p>';
+      return;
+    }
+    mapList.innerHTML = list.map((p) => {
+      const k = KIND_BY[p.k] || { color: '#888' };
+      const done = isPinDone(p);
+      const hi = isHi(p);
+      const small = (q || state.map.view === 'world') ? ` <small>${esc(CNAME[p.c])} · ${esc(k.name)}</small>` : '';
+      const val = p.v != null ? fmtNum(p.v) : (p.l != null ? 'Lv.' + p.l : (p.k === 'b' ? '보스' : ''));
+      return `<button type="button" class="map-list-item${done ? ' is-done' : ''}${hi ? ' is-hi' : ''}${state.map.selected === p.id ? ' is-sel' : ''}" data-pin="${esc(p.id)}"><i class="ml-dot" style="background:${esc(k.color)}"></i><span class="ml-name">${esc(p.n)}${small}</span><small class="ml-val">${esc(val)}</small></button>`;
+    }).join('');
+  }
+
+  // 고정 시간표 보스: 다음 출현 시각 (KST 기준)
+  function bossFixedNext(b, now) {
+    if (!b) return null;
+    now = now || Date.now();
+    const k = new Date(now + 9 * 3600000); // UTC 필드 = KST 벽시계
+    const dayStart = Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate()) - 9 * 3600000;
+    if (b.times === 'sat') {
+      const day = k.getUTCDay(); // 0=일 … 6=토
+      let t = dayStart + ((6 - day + 7) % 7) * 86400000 + 1260 * 60000;
+      if (t <= now) t += 7 * 86400000;
+      return t;
+    }
+    if (Array.isArray(b.times) && b.times.length) {
+      for (let i = 0; i < b.times.length; i++) {
+        const t = dayStart + b.times[i] * 60000;
+        if (t > now) return t;
+      }
+      return dayStart + b.times[0] * 60000 + 86400000;
+    }
+    return null;
+  }
+
+  function hideMapCard() { if (mapDetail) { mapDetail.hidden = true; mapDetail.innerHTML = ''; } }
+
+  function showMapCard(p) {
+    if (!p || !mapDetail) return;
+    const k = KIND_BY[p.k] || { name: p.k };
+    const cname = CNAME[p.c] || '';
+    const done = isPinDone(p);
+    const parts = [];
+    parts.push(`<div class="map-detail-head"><div><div class="map-detail-title">${esc(p.n)}</div><div class="map-detail-badges"><span class="badge kind-${esc(p.k)}">${esc(k.name)}</span><span class="badge">${esc(cname)}</span>${p.l != null ? `<span class="badge">Lv.${p.l}</span>` : ''}${p.v != null ? `<span class="badge">권장 투력 ${fmtNum(p.v)}</span>` : ''}</div></div><button type="button" class="map-detail-close" data-detail-close aria-label="닫기">×</button></div>`);
+    if (p.k === 'h') {
+      if (state.map.cp == null) parts.push(`<p>권장 투력 <b>${fmtNum(p.v)}</b> · 내 투력을 입력하면 지금 갈 수 있는지 알려드려요.</p>`);
+      else if (isHi(p)) parts.push(`<p class="cp-warn">⚠️ 권장 투력 ${fmtNum(p.v)} — 내 투력보다 ${fmtNum(p.v - state.map.cp)} 높아요.</p>`);
+      else parts.push(`<p class="cp-ok">✔ 권장 투력 ${fmtNum(p.v)} — 지금 투력으로 갈 수 있어요.</p>`);
+      if (p.m) parts.push(`<p>몬스터: ${esc(p.m)}</p>`);
+      else parts.push('<p class="muted">레벨과 몬스터 자료는 아직 없어요.</p>');
+    } else if (p.k === 't') {
+      if (p.h) parts.push(`<p>${esc(p.h)}</p>`);
+    } else if (p.k === 'b') {
+      const boss = p.bossId ? D.BOSSES.find((b) => b.id === p.bossId) : null;
+      if (p.z) parts.push(`<p>위치: ${esc(p.z)}</p>`);
+      if (p.hp) parts.push(`<p>체력 <b>${esc(p.hp)}</b></p>`);
+      const sched = boss ? boss.schedule : (p.s || '');
+      if (sched) parts.push(`<p>출현: ${esc(sched)}</p>`);
+      const nx = bossFixedNext(boss, Date.now());
+      if (boss && nx) parts.push(`<p class="md-next">⏰ 다음 출현: <b>${fmtKST(nx)}</b> · <span data-map-cd="${esc(p.id)}">${fmtHMS(nx - Date.now())}</span> 남음</p>`);
+      else if (!boss && p.s) parts.push(`<p class="md-next">⏰ ${esc(p.s)}</p>`);
+      else if (!p.s) parts.push('<p class="muted">출현 시간은 게임의 보스 현황에서 확인해주세요.</p>');
+      if (boss && boss.drops) parts.push(`<p class="muted">주요 보상: ${esc(boss.drops)}</p>`);
+    } else if (p.k === 'q') {
+      if (p.h) parts.push(`<p>${esc(p.h)}</p>`);
+      if (p.r) parts.push(`<p class="muted">먼저 할 것: ${esc(p.r)}</p>`);
+      if (p.g) parts.push(`<p class="muted">좌표 ${esc(p.g)}</p>`);
+      const q = p.qid ? D.QUESTS.find((x) => x.id === p.qid) : null;
+      if (q) {
+        parts.push(`<dl><dt>단계</dt><dd>${esc(q.step)} · ${esc(q.place)}</dd>${p.h ? '' : `<dt>단서</dt><dd>${esc(q.clue)}</dd>`}<dt>정답</dt><dd><b>${esc(q.answer)}</b></dd><dt>보상</dt><dd>${esc(q.reward)}</dd></dl>`);
+      }
+    } else if (p.k === 'n') {
+      if (p.h) parts.push(`<p>${esc(p.h)}</p>`);
+    } else if (p.k === 'i') {
+      if (p.h) parts.push(`<p>${esc(p.h)}</p>`);
+      if (p.note) parts.push(`<p class="muted">${esc(p.note)}</p>`);
+    } else if (p.k === 'p') {
+      parts.push('<p class="muted">내가 지도에 남긴 핀 · 이 기기에만 저장되고 백업 JSON에도 함께 담겨요.</p>');
+    }
+    const acts = [];
+    if (p.k === 'q' || p.k === 'n' || p.k === 'b') {
+      acts.push(`<button type="button" class="btn small${done ? '' : ' primary'}" data-map-done="${esc(p.id)}" aria-pressed="${done}">${done ? '✔ 완료함 (해제)' : '✔ 완료 체크'}</button>`);
+    }
+    if (p.g) acts.push(`<button type="button" class="btn small" data-copy="${esc(p.g)}">📋 좌표 복사</button>`);
+    if (p.qid) acts.push(`<button type="button" class="btn small ghost" data-goto-quest="${esc(p.qid)}">📜 퀘스트 카드로</button>`);
+    if (p.k === 'b' && p.bossId) acts.push(`<button type="button" class="btn small ghost" data-boss-goto="${esc(p.bossId)}">⏱️ 숙제 탭 보스 타이머</button>`);
+    if (p.k === 'p') acts.push(`<button type="button" class="btn small danger" data-pin-del="${esc(p.id)}">🗑️ 핀 지우기</button>`);
+    acts.push('<button type="button" class="btn small ghost" data-detail-close>닫기</button>');
+    parts.push(`<div class="map-detail-actions">${acts.join('')}</div>`);
+    mapDetail.innerHTML = parts.join('');
+    mapDetail.hidden = false;
+  }
+  function refreshMapCard() {
+    if (!state.map.selected) return;
+    const p = findPin(state.map.selected);
+    if (p) showMapCard(p); else { state.map.selected = null; hideMapCard(); }
+  }
+
+  function toggleMapDone(pinId) {
+    const p = findPin(pinId);
+    if (!p) return;
+    if (p.qid) {
+      if (state.questDone.has(p.qid)) state.questDone.delete(p.qid); else state.questDone.add(p.qid);
+      saveQuestDone(); updateQuestProgress(); renderQuests();
+      toast(state.questDone.has(p.qid) ? `✔ 완료: ${p.n}` : `↩ 완료 해제: ${p.n}`);
+    } else {
+      if (state.mapDone.has(p.id)) state.mapDone.delete(p.id); else state.mapDone.add(p.id);
+      saveMapDone();
+      toast(state.mapDone.has(p.id) ? `✔ 완료: ${p.n}` : `↩ 완료 해제: ${p.n}`);
+    }
+    renderMapMarks(); renderMapList(); showMapCard(p);
+  }
+
+  function curImage() { return MD.images[VIEW_TO_CODE[state.map.view]] || MD.images.W || { w: 573, h: 470, src: './images/map-world.jpg' }; }
+  function applyMapTransform() {
+    const im = curImage();
+    const r = mapView.getBoundingClientRect();
+    if (!r.width || !r.height) { mapNeedsFit = true; return; }
+    const minS = Math.min(r.width / im.w, r.height / im.h) * 0.9;
+    mv.s = Math.max(minS, Math.min(3, mv.s));
+    mv.x = Math.min(r.width / 2, Math.max(r.width / 2 - im.w * mv.s, mv.x));
+    mv.y = Math.min(r.height / 2, Math.max(r.height / 2 - im.h * mv.s, mv.y));
+    mapCanvas.style.transform = `translate(${mv.x}px, ${mv.y}px) scale(${mv.s})`;
+    mapCanvas.style.setProperty('--s', String(1 / mv.s));
+  }
+  function fitMap() {
+    const im = curImage();
+    const r = mapView.getBoundingClientRect();
+    if (!r.width || !r.height) { mapNeedsFit = true; return; }
+    mv.s = Math.min(r.width / im.w, r.height / im.h);
+    mv.x = (r.width - im.w * mv.s) / 2;
+    mv.y = (r.height - im.h * mv.s) / 2;
+    applyMapTransform();
+    mapNeedsFit = false;
+  }
+  function zoomMapAt(f, cx, cy) {
+    const r = mapView.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    if (cx == null) cx = r.width / 2;
+    if (cy == null) cy = r.height / 2;
+    const im = curImage();
+    const minS = Math.min(r.width / im.w, r.height / im.h) * 0.9;
+    const old = mv.s;
+    const ns = Math.max(minS, Math.min(3, mv.s * f));
+    if (Math.abs(ns - old) < 0.0001) return;
+    mv.x = cx - (cx - mv.x) * (ns / old);
+    mv.y = cy - (cy - mv.y) * (ns / old);
+    mv.s = ns;
+    applyMapTransform();
+  }
+
+  function setAddingPin(on) {
+    addingPin = !!on;
+    if (mapView) mapView.classList.toggle('add-pin', addingPin);
+    if (mapPinAddBtn) mapPinAddBtn.setAttribute('aria-pressed', String(addingPin));
+  }
+
+  function setMapView(vid) {
+    if (!VIEW_TO_CODE[vid]) vid = 'world';
+    state.map.view = vid;
+    state.map.selected = null;
+    hideMapCard();
+    const isWorld = vid === 'world';
+    mapWorld.hidden = !isWorld;
+    mapCanvas.hidden = isWorld;
+    if (mapControls) mapControls.hidden = isWorld;
+    setAddingPin(false);
+    if (isWorld) {
+      mapMarks.innerHTML = '';
+      mapNeedsFit = false;
+      sizeMapWorld();
+    } else {
+      const im = curImage();
+      if (mapImg.getAttribute('data-src') !== im.src) {
+        mapImg.setAttribute('data-src', im.src);
+        mapImg.src = im.src;
+        mapImg.width = im.w; mapImg.height = im.h;
+        mapImg.alt = im.name + ' 지도';
+      }
+      if (state.tab === 'map' && mapView.getBoundingClientRect().width > 0) fitMap(); else mapNeedsFit = true;
+      renderMapMarks();
+    }
+    renderMapTabs();
+    renderMapList();
+    updateMapBest();
+  }
+
+  function sizeMapWorld() {
+    if (!mapWorld) return;
+    const inner = mapWorld.querySelector('.map-world-inner');
+    const r = mapView.getBoundingClientRect();
+    if (!inner || !r.width || !r.height) return;
+    const w = Math.min(r.width, r.height * 573 / 470);
+    inner.style.width = w + 'px';
+    inner.style.height = (w * 470 / 573) + 'px';
+  }
+
+  function mapShown() {
+    renderMapTabs();
+    if (state.map.view === 'world') { sizeMapWorld(); renderMapList(); updateMapBest(); return; }
+    if (mapNeedsFit) fitMap(); else applyMapTransform();
+    renderMapMarks(); renderMapList(); updateMapBest();
+    if (state.map.selected) showMapCard(findPin(state.map.selected) || undefined);
+  }
+
+  function centerOnPin(p) {
+    const r = mapView.getBoundingClientRect();
+    if (!r.width || !r.height) { mapNeedsFit = true; return; }
+    const im = curImage();
+    const fitS = Math.min(r.width / im.w, r.height / im.h);
+    mv.s = Math.min(3, Math.max(mv.s, fitS * 2.4, 0.55));
+    // 상세 카드(데스크톱 왼쪽 아래 · 모바일 아래쪽)에 가리지 않는 자리에 핀을 둔다
+    const wide = r.width >= 700;
+    mv.x = r.width * (wide ? 0.64 : 0.5) - p.x * mv.s;
+    mv.y = r.height * (wide ? 0.46 : 0.34) - p.y * mv.s;
+    applyMapTransform();
+  }
+
+  function pickPin(id, opts = {}) {
+    const p = findPin(id);
+    if (!p) return;
+    const view = CODE_TO_VIEW[p.c] || state.map.view;
+    if (state.map.view !== view) setMapView(view);
+    state.map.selected = p.id;
+    if (opts.move) centerOnPin(p);
+    renderMapMarks(); renderMapList(); showMapCard(p);
+  }
+
+  function resolveMapPin(world, pinId) {
+    if (!pinId) return null;
+    if (pinId.indexOf('q-') === 0) return MD.questLinks[pinId.slice(2)] || null;
+    if (pinId.indexOf('boss-') === 0) return MD.bossLinks[pinId.slice(5)] || null;
+    if (pinId.indexOf('in-') === 0) return 'I' + pinId.slice(3);
+    return pinId;
+  }
+
+  function openMap(world, pinId) {
+    const target = resolveMapPin(world, pinId);
+    let pin = target ? findPin(target) : null;
+    if (!pin && pinId) pin = findPin(pinId);
+    const view = pin ? (CODE_TO_VIEW[pin.c] || 'lorancia') : (world || 'lorancia');
+    switchTab('map', { noScroll: true });
+    setMapView(view);
+    if (pin) {
+      if (state.map.off.includes(pin.k)) {
+        state.map.off = state.map.off.filter((k) => k !== pin.k);
+        saveMapState(); renderMapLayers(); renderMapMarks();
+      }
+      if (mapQuery && !((pinHay.get(pin.id) || pinHayText(pin)).includes(mapQuery.trim().toLowerCase()))) {
+        mapQuery = ''; if (mapSearchEl) mapSearchEl.value = '';
+        renderMapMarks(); renderMapList();
+      }
+      pickPin(pin.id, { move: true });
+    }
+    if (mapStage && mapStage.scrollIntoView) mapStage.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+
+  function addCustomPin(clientX, clientY) {
+    if (state.map.view === 'world') return;
+    const r = mapView.getBoundingClientRect();
+    const x = (clientX - r.left - mv.x) / mv.s;
+    const y = (clientY - r.top - mv.y) / mv.s;
+    const im = curImage();
+    if (x < 0 || y < 0 || x > im.w || y > im.h) { toast('지도 안쪽을 눌러 주세요'); return; }
+    let n = 1;
+    state.map.pins.forEach((p) => { const mm = /^내 핀 (\d+)/.exec(p.n || ''); if (mm) n = Math.max(n, +mm[1] + 1); });
+    const pin = { id: 'p' + Date.now(), c: VIEW_TO_CODE[state.map.view], k: 'p', n: '내 핀 ' + n, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
+    state.map.pins.push(pin);
+    state.map.off = state.map.off.filter((k) => k !== 'p');
+    saveMapState(); rebuildPinHay(); setAddingPin(false); renderMapLayers();
+    state.map.selected = pin.id;
+    renderMapMarks(); renderMapList(); showMapCard(pin);
+    toast(`📍 ${pin.n}을(를) 추가했어요 (이 기기에 저장)`);
+  }
+  function deleteCustomPin(id) {
+    const p = state.map.pins.find((x) => x.id === id);
+    if (!p) return;
+    state.map.pins = state.map.pins.filter((x) => x.id !== id);
+    saveMapState(); rebuildPinHay();
+    state.map.selected = null; hideMapCard();
+    renderMapMarks(); renderMapList();
+    toast(`🗑️ ${p.n}을(를) 지웠어요`);
   }
 
   function renderIndoorList() {
     $('#mapIndoor').innerHTML = `
     <div class="card">
       <h3 class="card-title">🏛️ 실내 · 동굴 메아리돌 입구 요약 <span class="badge">로랜시아 6곳 · 에필로리아 3곳</span></h3>
-      <p class="card-desc">야외만 돌고 9개가 모자라면 건물·지하 통로·동굴 안을 확인하세요. 실내 메아리돌은 로랜시아 6곳(서쪽 지하 통로 2 · 해저 동굴 1 · 공용 스킬북 상점 1 · 신전 1 · 은행 1), 에필로리아 3곳(여관 · 보석+잡화 상점 · 요새 본부)이에요.</p>
+      <p class="card-desc">야외만 돌고 9개가 모자라면 건물·지하 통로·동굴 안을 확인하세요. 실내 메아리돌은 로랜시아 6곳(서쪽 지하 통로 2 · 해저 동굴 1 · 공용 스킬북 상점 1 · 신전 1 · 은행 1), 에필로리아 3곳(여관 · 보석+잡화 상점 · 요새 본부)이에요. 위치는 대략적인 자리예요.</p>
       <div class="indoor-list">
-        ${D.INDOOR.map((i) => `<button type="button" class="indoor-item" data-indoor-pin="in-${esc(i.id)}"><span>${esc(i.name)}<small>${esc(i.count)} · ${esc(i.note)}</small></span><span class="badge">${esc(WORLD_NAME[i.world])} ↗</span></button>`).join('')}
+        ${D.INDOOR.map((i) => `<button type="button" class="indoor-item" data-indoor-pin="in-${esc(i.id)}" data-indoor-world="${esc(i.world)}"><span>${esc(i.name)}<small>${esc(i.count)} · ${esc(i.note)}</small></span><span class="badge">${esc(WORLD_NAME[i.world])} ↗</span></button>`).join('')}
       </div>
     </div>`;
   }
 
-  function loadWorld(world, keepView) {
-    state.map.world = world;
-    if (!keepView) { state.map.k = 1; state.map.tx = 0; state.map.ty = 0; state.map.selected = null; hideDetail(); }
-    renderWorldTabs();
-    buildTerrain(world);
-    applyViewTransform();
-    renderPins();
-    renderIndoorList();
-  }
-
   function catBadge(cat) { return `<span class="badge ${cat}">${CAT_LABEL[cat] || cat}</span>`; }
 
-  function showDetail(p) {
-    const r = p.ref;
-    let html = '';
-    if (p.kind === 'boss') {
-      html = `<div class="map-detail-head"><div><div class="map-detail-title">👹 ${esc(r.name)}</div><div class="map-detail-badges"><span class="badge boss">필드 보스</span><span class="badge">${esc(WORLD_NAME[r.world])}</span><span class="badge">${r.cycleH ? r.cycleH + '시간 주기' : '주기 확인 중'}</span></div></div><button type="button" class="map-detail-close" data-detail-close aria-label="닫기">×</button></div>
-      <dl><dt>위치</dt><dd>${esc(r.zone)} (${r.x}, ${r.y})</dd><dt>출현</dt><dd>${esc(r.schedule)}</dd>${r.hp ? `<dt>능력치</dt><dd>HP ${fmtNum(r.hp)} · 공격 ${r.atk} · 방어 ${r.def}</dd>` : ''}<dt>주요 보상</dt><dd>${esc(r.drops)}</dd></dl>
-      <div class="map-detail-actions"><button type="button" class="btn small" data-copy="${r.x}, ${r.y}">📋 좌표 복사</button><button type="button" class="btn small ghost" data-boss-goto="${esc(r.id)}">⏱️ 숙제 탭 보스 타이머</button><a class="btn small ghost" href="https://elantool.com/monsters/bosses/" target="_blank" rel="noopener">보스 정보 ↗</a></div>`;
-    } else if (p.kind === 'quest') {
-      const done = state.questDone.has(r.id);
-      html = `<div class="map-detail-head"><div><div class="map-detail-title">📜 ${esc(r.title)}</div><div class="map-detail-badges">${catBadge(r.cat)}<span class="badge">${esc(WORLD_NAME[r.world])}</span><span class="badge">Lv.${r.lv}</span><span class="badge">${esc(r.step)}</span></div></div><button type="button" class="map-detail-close" data-detail-close aria-label="닫기">×</button></div>
-      <dl><dt>위치</dt><dd>${esc(r.place)} (${r.x}, ${r.y})</dd><dt>단서</dt><dd>${esc(r.clue)}</dd><dt>정답</dt><dd><b>${esc(r.answer)}</b></dd><dt>선행</dt><dd>${esc(r.prereq)}</dd><dt>보상</dt><dd>${esc(r.reward)}</dd></dl>
-      <div class="map-detail-actions"><button type="button" class="btn small${done ? '' : ' primary'}" data-detail-done="${esc(r.id)}">${done ? '✔ 완료됨 (해제)' : '✔ 완료 체크'}</button><button type="button" class="btn small" data-copy="${r.x}, ${r.y}">📋 좌표 복사</button><button type="button" class="btn small ghost" data-goto-quest="${esc(r.id)}">📜 퀘스트 카드로</button></div>`;
-    } else {
-      html = `<div class="map-detail-head"><div><div class="map-detail-title">🏛️ ${esc(r.name)}</div><div class="map-detail-badges"><span class="badge indoor">실내 메아리돌 입구</span><span class="badge">${esc(WORLD_NAME[r.world])}</span></div></div><button type="button" class="map-detail-close" data-detail-close aria-label="닫기">×</button></div>
-      <dl><dt>입구 좌표</dt><dd>(${r.x}, ${r.y})</dd><dt>내용</dt><dd>${esc(r.count)}</dd><dt>메모</dt><dd>${esc(r.note)}</dd></dl>
-      <div class="map-detail-actions"><button type="button" class="btn small" data-copy="${r.x}, ${r.y}">📋 좌표 복사</button></div>`;
-    }
-    mapDetail.innerHTML = html;
-    mapDetail.hidden = false;
-  }
-  function hideDetail() { mapDetail.hidden = true; mapDetail.innerHTML = ''; }
-
-  function selectPin(id, opts = {}) {
-    const p = allPins().find((x) => x.id === id);
-    if (!p) return;
-    if (p.ref.world !== state.map.world) {
-      state.map.world = p.ref.world;
-      renderWorldTabs();
-      buildTerrain(state.map.world);
-      renderIndoorList();
-    }
-    state.map.selected = id;
-    if (opts.focus) {
-      const W = D.MAPS[state.map.world], st = state.map;
-      st.k = Math.max(st.k, 2.1);
-      st.tx = W.width / 2 - p.x * st.k;
-      st.ty = W.height / 2 - p.y * st.k;
-      clampView();
-      applyViewTransform();
-    }
-    renderPins();
-    showDetail(p);
-  }
-
-  function openMap(world, pinId) {
-    switchTab('map', { noScroll: true });
-    if (world !== state.map.world) loadWorld(world, true);
-    if (pinId) selectPin(pinId, { focus: true });
-    const mv = $('#mapWrap');
-    if (mv && mv.scrollIntoView) mv.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  function mapHydrate() {
+    loadMapState(); rebuildPinHay();
+    if (mapCpEl) mapCpEl.value = state.map.cp == null ? '' : state.map.cp;
+    renderMapLayers(); renderMapTabs();
+    if (state.map.selected && !findPin(state.map.selected)) { state.map.selected = null; hideMapCard(); }
+    if (state.tab === 'map') mapShown();
+    else { renderMapMarks(); renderMapList(); updateMapBest(); }
   }
 
   function initMap() {
-    renderLayerToggles();
-    loadWorld('lorancia', false);
+    loadMapState();
+    rebuildPinHay();
+    renderMapRegions();
+    renderMapLayers();
+    renderIndoorList();
+    if (mapCpEl) mapCpEl.value = state.map.cp == null ? '' : state.map.cp;
+    setMapView('world');
+
     $('#worldTabs').addEventListener('click', (e) => {
       const b = e.target.closest('[data-world]');
-      if (b) loadWorld(b.dataset.world, false);
+      if (b) setMapView(b.dataset.world);
     });
-    $('#mapLayers').addEventListener('change', (e) => {
-      const cb = e.target.closest('input[data-layer]');
-      if (!cb) return;
-      state.map.layers[cb.dataset.layer] = cb.checked;
-      renderPins();
+    if (mapRegions) mapRegions.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-region]');
+      if (!b) return;
+      const v = CODE_TO_VIEW[b.dataset.region];
+      if (v) setMapView(v);
     });
-    $('#mapZoomIn').addEventListener('click', () => zoomBy(1.3));
-    $('#mapZoomOut').addEventListener('click', () => zoomBy(1 / 1.3));
-    $('#mapReset').addEventListener('click', () => { state.map.k = 1; state.map.tx = 0; state.map.ty = 0; state.map.selected = null; applyViewTransform(); renderPins(); hideDetail(); });
-    mapSvg.addEventListener('wheel', (e) => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
-    window.addEventListener('resize', () => { if (state.tab === 'map') renderPins(); });
-    mapSvg.addEventListener('pointerdown', (e) => {
-      if (e.button && e.button !== 0) return;
-      drag = { x: e.clientX, y: e.clientY, tx: state.map.tx, ty: state.map.ty, moved: false };
-      mapSvg.classList.add('dragging');
-      try { mapSvg.setPointerCapture(e.pointerId); } catch (err) {}
+    $('#mapLayers').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-layer]');
+      if (!b) return;
+      const k = b.dataset.layer;
+      state.map.off = state.map.off.includes(k) ? state.map.off.filter((x) => x !== k) : state.map.off.concat(k);
+      saveMapState(); renderMapLayers();
+      if (state.map.selected) {
+        const sel = findPin(state.map.selected);
+        if (sel && state.map.off.includes(sel.k)) { state.map.selected = null; hideMapCard(); }
+      }
+      renderMapMarks(); renderMapList();
     });
-    mapSvg.addEventListener('pointermove', (e) => {
-      if (!drag) return;
-      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      if (!drag.moved && Math.hypot(dx, dy) > 5) drag.moved = true;
-      if (!drag.moved) return;
-      const W = D.MAPS[state.map.world], rect = mapSvg.getBoundingClientRect();
-      const upp = Math.max(W.width / Math.max(rect.width, 1), W.height / Math.max(rect.height, 1));
-      state.map.tx = drag.tx - dx * upp;
-      state.map.ty = drag.ty - dy * upp;
-      clampView();
-      applyViewTransform();
+    mapSearchEl.addEventListener('input', () => { mapQuery = mapSearchEl.value; renderMapMarks(); renderMapList(); });
+    mapCpEl.addEventListener('input', () => {
+      const raw = mapCpEl.value.trim();
+      state.map.cp = raw === '' ? null : Math.max(0, parseInt(raw, 10) || 0);
+      saveMapState(); renderMapMarks(); renderMapList(); updateMapBest(); refreshMapCard();
     });
-    const endDrag = (e) => {
-      if (!drag) return;
-      const moved = drag.moved;
-      drag = null;
-      mapSvg.classList.remove('dragging');
-      if (!moved) {
-        const el = document.elementFromPoint(e.clientX, e.clientY);
-        const pin = el && el.closest ? el.closest('.map-pin') : null;
-        if (pin) selectPin(pin.dataset.pin);
+    $('#mapZoomIn').addEventListener('click', () => zoomMapAt(1.4));
+    $('#mapZoomOut').addEventListener('click', () => zoomMapAt(1 / 1.4));
+    $('#mapReset').addEventListener('click', () => { if (state.map.view !== 'world') fitMap(); });
+    mapPinAddBtn.addEventListener('click', () => {
+      if (state.map.view === 'world') { toast('대륙 지도에서 내 핀을 남길 수 있어요'); return; }
+      setAddingPin(!addingPin);
+      toast(addingPin ? '📍 지도를 눌러 내 핀을 남기세요' : '핀 추가를 취소했어요');
+    });
+
+    const pt = new Map();
+    let mapMoved = false, pinchDist = 0;
+    mapView.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('#mapDetail, #mapControls, #mapWorld')) return;
+      if (state.map.view === 'world') return;
+      pt.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pt.size === 1) mapMoved = false;
+      pinchDist = 0;
+    });
+    window.addEventListener('pointermove', (e) => {
+      const p = pt.get(e.pointerId);
+      if (!p) return;
+      const dx = e.clientX - p[0], dy = e.clientY - p[1];
+      if (!mapMoved && pt.size === 1 && Math.hypot(dx, dy) < 5) return;
+      mapMoved = true;
+      mapView.classList.add('dragging');
+      pt.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pt.size === 1) {
+        mv.x += dx; mv.y += dy; applyMapTransform();
+      } else {
+        const vals = Array.from(pt.values());
+        const a = vals[0], b2 = vals[1];
+        const n = Math.hypot(a[0] - b2[0], a[1] - b2[1]);
+        const r = mapView.getBoundingClientRect();
+        if (pinchDist) zoomMapAt(n / pinchDist, (a[0] + b2[0]) / 2 - r.left, (a[1] + b2[1]) / 2 - r.top);
+        pinchDist = n;
+      }
+    });
+    const endPointer = (e) => {
+      if (!pt.delete(e.pointerId)) return;
+      pinchDist = 0;
+      mapView.classList.remove('dragging');
+      if (addingPin && !mapMoved && e.type === 'pointerup' && !(e.target.closest && e.target.closest('.map-mk, .map-mk-btn'))) {
+        addCustomPin(e.clientX, e.clientY);
       }
     };
-    mapSvg.addEventListener('pointerup', endDrag);
-    mapSvg.addEventListener('pointercancel', () => { drag = null; mapSvg.classList.remove('dragging'); });
-    mapPins.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      const pin = e.target.closest('.map-pin');
-      if (pin) { e.preventDefault(); selectPin(pin.dataset.pin); }
+    window.addEventListener('pointerup', endPointer);
+    window.addEventListener('pointercancel', endPointer);
+
+    mapView.addEventListener('click', (e) => {
+      if (mapMoved) return;
+      const btn = e.target.closest('.map-mk-btn[data-pin]');
+      if (btn) pickPin(btn.dataset.pin);
     });
+    mapView.addEventListener('wheel', (e) => {
+      if (e.target.closest('#mapDetail')) return;
+      if (state.map.view === 'world') return;
+      e.preventDefault();
+      const r = mapView.getBoundingClientRect();
+      zoomMapAt(Math.exp(-e.deltaY * 0.002), e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false });
+
     mapDetail.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
-      if (b.hasAttribute('data-detail-close')) { state.map.selected = null; hideDetail(); renderPins(); return; }
-      if (b.dataset.copy) { copyText(b.dataset.copy); return; }
-      if (b.dataset.detailDone) {
-        toggleQuestDone(b.dataset.detailDone);
-        const p = allPins().find((x) => x.id === 'q-' + b.dataset.detailDone);
-        if (p) showDetail(p);
-        return;
-      }
+      if (b.hasAttribute('data-detail-close')) { state.map.selected = null; hideMapCard(); renderMapMarks(); renderMapList(); return; }
+      if (b.dataset.mapDone) { toggleMapDone(b.dataset.mapDone); return; }
+      if (b.dataset.pinDel) { deleteCustomPin(b.dataset.pinDel); return; }
       if (b.dataset.gotoQuest) { gotoQuestCard(b.dataset.gotoQuest); return; }
       if (b.dataset.bossGoto) {
         switchTab('daily', { noScroll: true });
@@ -525,11 +827,25 @@
         return;
       }
     });
+    mapList.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-pin]');
+      if (b) pickPin(b.dataset.pin, { move: true });
+    });
     $('#mapIndoor').addEventListener('click', (e) => {
       const b = e.target.closest('[data-indoor-pin]');
-      if (b) openMap(state.map.world, b.dataset.indoorPin);
+      if (b) openMap(b.dataset.indoorWorld || state.map.view, b.dataset.indoorPin);
     });
+    if (window.ResizeObserver && mapView) {
+      new ResizeObserver(() => {
+        if (state.tab !== 'map') return;
+        if (state.map.view === 'world') sizeMapWorld();
+        else if (mapNeedsFit) fitMap(); else applyMapTransform();
+      }).observe(mapView);
+    }
   }
+
+  // 기존 코드 호환용 (퀘스트 완료 변경 등 지도 갱신)
+  function renderPins() { renderMapMarks(); renderMapList(); updateMapBest(); refreshMapCard(); }
 
   // ════════════════════ 퀘스트 ════════════════════
   function saveQuestDone() { store.set(K.quests, JSON.stringify([...state.questDone])); }
@@ -726,18 +1042,29 @@
     $('#bossTracker').innerHTML = D.BOSSES.map((b) => {
       const rec = state.bosses[b.id];
       const cyc = bossCycle(b);
-      const next = bossNext(b);
-      const soon = next && next > now && next - now <= 5 * 60000;
+      const recNext = bossNext(b);
+      const fixed = bossFixedNext(b, now);
+      const unknown = b.cycleH == null && cyc == null;
+      const focus = fixed || recNext;
+      const soon = focus && focus > now && focus - now <= 5 * 60000;
       let nextText;
-      if (b.cycleH == null && cyc == null) nextText = '<span class="muted">주기 확인 중 — 인게임 보스현황에서 확인한 주기를 오른쪽에 입력해 주세요.</span>';
-      else if (!rec) nextText = `기록 없음 · 처치 후 자동 계산 (${cyc ? cyc + '시간 주기' : b.schedule})`;
-      else if (next <= now) nextText = `예정 시각(${fmtKST(next)})이 지났어요 · 처치 기록을 다시 남겨 주세요`;
-      else nextText = `다음 출현: <b>${fmtKST(next)}</b> · <span data-boss-cd="${esc(b.id)}">${fmtHMS(next - now)}</span> 남음`;
+      if (fixed) {
+        nextText = `⏰ 고정 시간표 다음 출현: <b>${fmtKST(fixed)}</b> · <span data-boss-cd="${esc(b.id)}">${fmtHMS(fixed - now)}</span> 남음`;
+        if (rec && recNext) nextText += `<br><span class="muted">처치 기록 ${fmtKST(rec.t)} 기준 다음: ${fmtKST(recNext)}${recNext > now ? ` (${fmtHMS(recNext - now)} 남음)` : ' (지남)'}</span>`;
+      } else if (unknown) {
+        nextText = '<span class="muted">주기 확인 중 — 인게임 보스현황에서 확인한 주기를 오른쪽에 입력해 주세요.</span>';
+      } else if (!rec) {
+        nextText = `기록 없음 · 처치 기록을 남기면 다음 출현을 계산해요 (${cyc ? cyc + '시간 주기' : esc(b.schedule)})`;
+      } else if (recNext <= now) {
+        nextText = `예정 시각(${fmtKST(recNext)})이 지났어요 · 처치 기록을 다시 남겨 주세요`;
+      } else {
+        nextText = `다음 출현: <b>${fmtKST(recNext)}</b> · <span data-boss-cd="${esc(b.id)}">${fmtHMS(recNext - now)}</span> 남음`;
+      }
       return `<div class="boss-row${soon ? ' soon' : ''}" data-boss-row="${esc(b.id)}">
         <div>
           <div class="boss-name-line"><span class="boss-name">👹 ${esc(b.name)}</span>${b.cycleH == null ? '<span class="badge" style="background:#6d3f8c;color:#fff">세르니카 NEW</span>' : ''}<span class="badge">${esc(WORLD_NAME[b.world])} · ${esc(b.zone)}</span></div>
           <div class="boss-sub">${esc(b.schedule)}${cyc ? ` · ${cyc}시간 주기` : ''}${rec ? ` · 마지막 처치 ${fmtKST(rec.t)}` : ''}</div>
-          <div class="boss-next${b.cycleH == null && cyc == null ? ' unknown' : ''}" data-boss-next="${esc(b.id)}">${nextText}</div>
+          <div class="boss-next${unknown ? ' unknown' : ''}" data-boss-next="${esc(b.id)}">${nextText}</div>
         </div>
         <div class="boss-actions">
           ${b.cycleH == null ? `<input type="number" class="boss-cycle-input" min="1" max="336" step="1" inputmode="numeric" placeholder="주기(h)" data-boss-cycle-input="${esc(b.id)}" value="${rec && rec.cycle != null ? rec.cycle : ''}" aria-label="${esc(b.name)} 주기 시간 입력"><button type="button" class="btn small ghost" data-boss-cycle-save="${esc(b.id)}">주기 저장</button>` : ''}
@@ -801,8 +1128,9 @@
         store.set(K.bosses, JSON.stringify(state.bosses));
         renderBossTracker();
         const boss = D.BOSSES.find((x) => x.id === id);
-        const cyc = bossCycle(boss);
-        toast(cyc ? `👹 ${boss.name} 처치 기록 — 다음 출현 ${fmtKST(bossNext(boss))}` : `👹 ${boss.name} 처치 기록 — 주기를 입력하면 다음 출현을 계산해요`);
+        const fixed = bossFixedNext(boss, Date.now());
+        const nxt = fixed || bossNext(boss);
+        toast(nxt ? `👹 ${boss.name} 처치 기록 — 다음 출현 ${fmtKST(nxt)}` : `👹 ${boss.name} 처치 기록 — 주기를 입력하면 다음 출현을 계산해요`);
         return;
       }
       if (b.dataset.bossClear) {
@@ -872,16 +1200,23 @@
       if (state.tab === 'daily') renderChecklist();
     }
 
-    // 보스 타이머 카운트다운
+    // 보스 타이머 카운트다운 (고정 시간표 우선 · 없으면 처치 기록 기준)
     D.BOSSES.forEach((b) => {
-      const next = bossNext(b);
+      const fixed = bossFixedNext(b, now);
+      const next = fixed || bossNext(b);
       const row = document.querySelector(`[data-boss-row="${b.id}"]`);
-      if (!row) return;
-      const soon = next && next > now && next - now <= 5 * 60000;
-      row.classList.toggle('soon', !!soon);
-      if (next && next > now) {
-        const cdEl = row.querySelector(`[data-boss-cd="${b.id}"]`);
-        if (cdEl) cdEl.textContent = fmtHMS(next - now);
+      if (row) {
+        const soon = next && next > now && next - now <= 5 * 60000;
+        row.classList.toggle('soon', !!soon);
+        if (next && next > now) {
+          const cdEl = row.querySelector(`[data-boss-cd="${b.id}"]`);
+          if (cdEl) cdEl.textContent = fmtHMS(next - now);
+        }
+      }
+      if (fixed) {
+        const pinId = (MD.bossLinks || {})[b.id];
+        const mapCd = pinId ? document.querySelector(`[data-map-cd="${CSS.escape(pinId)}"]`) : null;
+        if (mapCd) mapCd.textContent = fmtHMS(fixed - now);
       }
     });
 
@@ -893,14 +1228,14 @@
         try { new Notification('⚔️ 변이된 오크 습격 5분 전', { body: '매시 정각 변이된 오크가 출현합니다. 지도에서 보라색 사냥터를 확인하세요.' }); } catch (e) {}
       }
       D.BOSSES.forEach((b) => {
-        const next = bossNext(b);
+        const next = bossFixedNext(b, now) || bossNext(b);
         if (!next) return;
         const left = next - now;
         if (left > 0 && left <= 5 * 60000) {
           const key = 'boss-' + b.id + '-' + next;
           if (!notified.has(key)) {
             notified.add(key);
-            try { new Notification(`👹 ${b.name} 5분 전`, { body: `${WORLD_NAME[b.world]} · ${b.zone} (${b.x}, ${b.y})` }); } catch (e) {}
+            try { new Notification(`👹 ${b.name} 5분 전`, { body: `${WORLD_NAME[b.world]} · ${b.zone} · 지도 탭에서 확인하세요` }); } catch (e) {}
           }
         }
       });
@@ -1088,7 +1423,9 @@
     data['el_m_bosses'] = JSON.stringify(state.bosses);
     data['el_m_daily'] = JSON.stringify(state.daily.store);
     data['el_m_quiz'] = JSON.stringify(state.quiz.picks);
-    return { app: 'ELANCIA_M', version: 1, exportedAt: new Date().toISOString(), data };
+    data[K.map] = JSON.stringify({ cp: state.map.cp == null ? '' : state.map.cp, pins: state.map.pins, off: state.map.off });
+    data[K.mapDone] = JSON.stringify([...state.mapDone]);
+    return { app: 'ELANCIA_M', version: 2, exportedAt: new Date().toISOString(), data };
   }
   function exportBackup() {
     const obj = collectBackup();
@@ -1144,7 +1481,7 @@
     updateCompare(false);
     updateSoya(); updateBundle();
     if (window.EL_SIM && window.EL_SIM.refresh) window.EL_SIM.refresh();
-    renderPins();
+    mapHydrate();
     renderSidebar();
     setupSideBossClicks();
     updateTickers();
