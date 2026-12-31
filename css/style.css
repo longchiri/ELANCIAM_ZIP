@@ -1624,3 +1624,79 @@ html[data-theme="dark"] .cx-ratebox.r-fail b { color: #ffc2ad; }
   .cx-ing-list { grid-template-columns: 1fr; }
   .cx-mat-go { flex: 1 1 100%; }
 }
+
+/* ══════════ el-v11: 도감 교차 점프 · 퀘스트 619 완료 체크 · 보상 필터 ══════════ */
+.jump-back-bar { display: flex; margin: 6px 0 0; }
+.jump-back-bar[hidden] { display: none !important; }
+.jump-back-btn {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 4px 11px;
+  border: 2px solid var(--gold); border-radius: 3px; background: linear-gradient(180deg, var(--panel), var(--panel-2));
+  color: var(--ink); font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; text-align: left;
+}
+.jump-back-btn:hover, .jump-back-btn:focus-visible { border-color: var(--gold-bright); outline: none; }
+
+.quest-overall {
+  border: 2px solid var(--line); border-radius: 3px; background: linear-gradient(180deg, var(--panel), var(--panel-2));
+  padding: 8px 11px; display: grid; gap: 5px; color: var(--ink);
+}
+.qo-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.qo-label { font-family: var(--font-disp); font-size: 12.5px; font-weight: 700; color: var(--ink-soft); }
+.qo-text { font-family: var(--font-px); font-size: 13px; font-weight: 700; color: var(--accent); }
+.qo-pct { margin-left: auto; font-family: var(--font-px); font-size: 13px; font-weight: 700; color: var(--gold-deep); }
+html[data-theme="dark"] .qo-pct { color: var(--gold-bright); }
+.qo-bar { height: 10px; border: 1px solid var(--line); border-radius: 2px; background: var(--panel-3); overflow: hidden; }
+.qo-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #5d9a22, var(--gold)); transition: width .25s ease; }
+
+.qext-toolbar2 { gap: 6px; }
+.qext-filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.qext-filter-row #qextReset { margin-left: auto; }
+.qext-reward-chips .chip, #qextStatus .chip { min-height: 32px; padding: 3px 9px; font-size: 12px; }
+
+.qext-linked { background: #2d5a13; color: #fffbe6; border-color: #1e3f10; }
+.qext-reward .qrew-line { display: inline-flex; flex-wrap: wrap; gap: 3px 4px; vertical-align: middle; }
+.qrew { display: inline-flex; align-items: center; padding: 0 5px; border: 1px solid var(--line); border-radius: 2px; background: var(--chip); color: var(--ink); font-size: 11.5px; font-weight: 700; line-height: 1.55; }
+.qrew-exp { border-color: #4f7f2a; }
+.qrew-galid { border-color: #a8862a; }
+.qrew-coin { border-color: #4a6c8c; }
+.qrew-set { border-color: #7a5a8c; }
+.qrew-item { font-family: inherit; cursor: pointer; }
+.qrew-item:hover, .qrew-item:focus-visible { border-color: var(--gold); outline: none; }
+.qext-target .qlink { font-family: inherit; }
+
+.cx-link {
+  display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border: 1px solid var(--line);
+  border-radius: 2px; background: var(--chip); color: var(--ink); font-family: inherit; font-size: 11.5px;
+  font-weight: 700; line-height: 1.55; cursor: pointer; text-align: left; max-width: 100%;
+}
+.cx-link:hover, .cx-link:focus-visible { border-color: var(--gold); outline: none; }
+.cx-link-off { opacity: .62; cursor: default; border-style: dashed; }
+.cx-links h4:first-child { margin-top: 10px; }
+.cx-links-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; margin: 3px 0; }
+.cx-links-all { margin-top: 3px; }
+.cx-qkind { font-size: 10px; font-weight: 700; color: var(--ink-soft); border-left: 1px solid var(--line); padding-left: 4px; margin-left: 2px; }
+.cx-more { font-size: 11px; font-weight: 700; color: var(--ink-soft); }
+.cx-xl-label { font-size: 11px; font-weight: 800; color: var(--gold-deep); border: 1px solid var(--line); border-radius: 2px; padding: 0 4px; background: var(--panel-2); }
+html[data-theme="dark"] .cx-xl-label { color: var(--gold-bright); }
+.cx-xl-count { font-size: 12px; color: var(--ink-soft); }
+.cx-recipe-groups { display: grid; gap: 3px; }
+.cx-recipe-link { background: var(--panel-2); }
+.cx-recipe-link-wrap { display: inline-flex; }
+
+.cx-ing-list .cx-ing-row { display: flex; gap: 4px; align-items: stretch; min-width: 0; }
+.cx-ing-list .cx-ing-row .cx-ing-btn { flex: 1 1 auto; width: auto; min-width: 0; }
+.cx-ing-itemlink {
+  flex: 0 0 auto; padding: 4px 6px; border: 2px solid var(--line); border-radius: 3px; background: var(--panel);
+  color: var(--ink); font-family: inherit; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.cx-ing-itemlink:hover, .cx-ing-itemlink:focus-visible { border-color: var(--gold); outline: none; }
+.cx-dropchips { width: 100%; }
+.cx-drop-chip { font-size: 10.5px; line-height: 1.4; padding: 0 4px; }
+.qext-card.flash { animation: flashCard 1.4s ease; }
+@media (max-width: 560px) {
+  .qext-filter-row { align-items: stretch; }
+  .qext-filter-row #qextReset { margin-left: 0; }
+  .cx-links-row .cx-link { max-width: 100%; overflow-wrap: anywhere; }
+}
+.cx-modal-back { margin-left: auto; flex: 0 0 auto; min-height: 30px; padding: 2px 8px; font-size: 11.5px; }
+.cx-modal-back[hidden] { display: none !important; }
+.cx-modal-back { background: rgba(0, 0, 0, .28); color: #fffbe8; border-color: var(--gold); text-shadow: 0 1px 1px rgba(0, 0, 0, .45); }

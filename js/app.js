@@ -40,7 +40,7 @@
     theme: store.get(K.theme, 'light') === 'dark' ? 'dark' : 'light',
     quests: { filter: 'all', query: '', subtab: 'core' },
     questDone: new Set(store.json(K.quests, [])),
-    qext: { q: '', lv: 'all', page: 0 },
+    qext: { q: '', lv: 'all', page: 0, status: 'all', reward: 'all', cross: null },
     qextDone: new Set(store.json(K.qextDone, [])),
     codex: { tab: 'items', q: '', f1: '', f2: '', page: 0, guildView: 'sim', lifeView: 'furniture', ratesSheet: 'prob', ratesSec: -1, recView: 'crafts', recIng: '' },
     map: { view: 'world', cp: null, pins: [], off: [], selected: null },
@@ -841,19 +841,36 @@
   function renderPins() { renderMapMarks(); renderMapList(); updateMapBest(); refreshMapCard(); }
 
   // ════════════════════ 퀘스트 ════════════════════
+  // el-v11: 핵심·쪽지 39 ↔ 전체 퀘스트 619 이름이 같은 퀘스트 연결 (지도 퀘스트 핀은 qid 로 state.questDone 과 이미 연결)
+  const CORE_QEXT_BRIDGE = { q01: 'h1', q02: 'h2', q03: 'h3', q04: 'h4', q05: 'h5', q06: 'h6', q07: 'h7', q08: 'h8', q09: 'h9', q10: 'h10', q11: 'h11', q12: 'h12', q13: 'h21', q14: 'h33', q15: 'h32', q16: 'h34', q17: 'h38', q18: 'h30', q19: 'h31', q20: 'h40', q21: 'h35', q22: 'h36', q23: 'h37', q25: 'h41', q26: 's81', q27: 's85', q28: 'h51', q29: 'h52', q30: 'h53', q31: 'h55', q32: 'h39', q33: 'h58', q34: 'h56', q35: 'h57', q36: 'h59', q37: 'h54', q38: 'h60', q39: 'h61' };
+  const QEXT_BRIDGE_CORE = {};
+  Object.keys(CORE_QEXT_BRIDGE).forEach((k) => { QEXT_BRIDGE_CORE[CORE_QEXT_BRIDGE[k]] = k; });
+  const QEXT_TOTAL = 619;
+  const QREW_ORDER = ['exp', 'galid', 'item', 'coin', 'set'];
+  const QREW_LABEL = { exp: '경험치', galid: '갈리드', item: '아이템', coin: '공헌 주화', set: '세트·효과' };
+
   function saveQuestDone() { store.set(K.quests, JSON.stringify([...state.questDone])); }
   function updateQuestProgress() {
     const el = $('#questProgress');
     if (el) el.textContent = `완료 ${state.questDone.size} / ${D.QUESTS.length}`;
   }
   function toggleQuestDone(id) {
-    if (state.questDone.has(id)) state.questDone.delete(id); else state.questDone.add(id);
+    const on = !state.questDone.has(id);
+    if (on) state.questDone.add(id); else state.questDone.delete(id);
     saveQuestDone();
+    // el-v11: 전체 619 목록에 같은 이름의 퀘스트가 있으면 함께 체크/해제
+    const bq = CORE_QEXT_BRIDGE[id];
+    if (bq) {
+      if (on) state.qextDone.add(bq); else state.qextDone.delete(bq);
+      store.set(K.qextDone, JSON.stringify([...state.qextDone]));
+    }
     updateQuestProgress();
     renderQuests();
     renderPins();
+    if (qextRows) renderQext();
+    renderQuestOverall();
     const q = D.QUESTS.find((x) => x.id === id);
-    toast(state.questDone.has(id) ? `✔ 완료: ${q.title}` : `↩ 완료 해제: ${q.title}`);
+    toast(on ? `✔ 완료: ${q.title}` : `↩ 완료 해제: ${q.title}`);
   }
 
   function questMatches(q) {
@@ -869,12 +886,14 @@
     const items = D.QUESTS.filter(questMatches);
     $$('#questFilters .chip').forEach((c) => c.classList.toggle('is-active', c.dataset.qfilter === state.quests.filter));
     updateQuestProgress();
+    renderQuestOverall();
     if (!items.length) {
       list.innerHTML = '<div class="quest-empty">조건에 맞는 퀘스트가 없어요. 검색어나 필터를 바꿔 보세요.</div>';
       return;
     }
     list.innerHTML = items.map((q) => {
       const done = state.questDone.has(q.id);
+      const bq = CORE_QEXT_BRIDGE[q.id];
       return `<article class="quest-card${done ? ' is-done' : ''}" id="quest-card-${esc(q.id)}" data-quest="${esc(q.id)}" data-cat="${esc(q.cat)}">
         <div class="quest-top">
           <input type="checkbox" class="quest-check" data-qcheck="${esc(q.id)}" ${done ? 'checked' : ''} aria-label="${esc(q.title)} 완료 체크">
@@ -890,6 +909,7 @@
             <div class="quest-actions">
               <button type="button" class="btn small primary" data-quest-map="${esc(q.id)}">지도에서 보기</button>
               <button type="button" class="btn small ghost" data-copy="${q.x}, ${q.y}">좌표 복사</button>
+              ${bq ? `<button type="button" class="btn small ghost" data-qext-goto="${esc(bq)}">전체 619에서 보기</button>` : ''}
             </div>
           </div>
         </div>
@@ -918,22 +938,75 @@
   let qextFile = null;
   let qextRows = null;
   let qextHay = null;
+  let qextTok = null;    // el-v11: 행별 보상 토큰 [{raw, name, qty, cat}]
+  let qextCats = null;   // 행별 보상 종류 Set
+  let qextTgt = null;    // 행별 목표(할 일) 파싱 {kind, name, qty}
+
+  function qextSplitTokens(s) {
+    if (!s) return [];
+    const out = [];
+    String(s).split('/').forEach((seg) => {
+      seg.split(/,(?!\d{3}(?:\D|$))/).forEach((p) => { const t = p.trim(); if (t) out.push(t); });
+    });
+    return out;
+  }
+  function qextTokName(raw) {
+    let t = raw.replace(/\s*[×xX]\s*[\d,]+\s*$/, '');
+    t = t.replace(/\s+[\d,]+\s*$/, '');
+    return t.trim();
+  }
+  function qextTokQty(raw) {
+    const m = /[×xX]\s*([\d,]+)\s*$/.exec(raw) || /\s([\d,]+)\s*$/.exec(raw);
+    if (!m) return null;
+    const n = parseInt(m[1].replace(/,/g, ''), 10);
+    return Number.isFinite(n) ? n : null;
+  }
+  function qextTokCat(raw, name) {
+    if (name.indexOf('경험치') === 0) return 'exp';
+    if (name === '갈리드') return 'galid';
+    if (name.indexOf('공헌 주화') >= 0) return 'coin';
+    if (name.indexOf(' · ') >= 0 || name.indexOf('+') >= 0) return 'set';
+    return 'item';
+  }
+  function qextParseReward(s) {
+    return qextSplitTokens(s).map((raw) => {
+      const name = qextTokName(raw);
+      return { raw, name, qty: qextTokQty(raw), cat: qextTokCat(raw, name) };
+    }).filter((t) => t.name);
+  }
+  function qextParseTarget(s) {
+    if (!s) return null;
+    let m = /에게\s+(.+?)\s*(\d+)\s*개/.exec(s) || /^(.+?)\s+(\d+)\s*개/.exec(s);
+    if (m) return { kind: 'item', name: m[1].trim(), qty: +m[2] };
+    m = /^(.+?)\s*처치\s*[×x]\s*([\d,]+)/.exec(s);
+    if (m) return { kind: 'monster', name: m[1].trim(), qty: parseInt(m[2].replace(/,/g, ''), 10) };
+    m = /([가-힣A-Za-z0-9()]+)\s*낚기\s*[×x]\s*([\d,]+)/.exec(s);
+    if (m) return { kind: 'item', name: m[1].trim(), qty: parseInt(m[2].replace(/,/g, ''), 10) };
+    return null;
+  }
+  function qextPrepRows() {
+    qextTok = qextRows.map((r) => qextParseReward(r[9]));
+    qextCats = qextTok.map((toks) => { const s = new Set(); toks.forEach((t) => s.add(t.cat)); return s; });
+    qextTgt = qextRows.map((r) => qextParseTarget(r[5]));
+  }
 
   function ensureQuestsExt() {
     if (!qextFile) {
       qextFile = fetch('./data/quests_ext.json').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((j) => {
         qextRows = j.rows;
         qextHay = qextRows.map((r) => [r[1], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11]].filter(Boolean).join(' ').toLowerCase());
+        qextPrepRows();
         return j;
       }).catch((err) => { qextFile = null; throw err; });
     }
     return qextFile;
   }
 
-  function setQuestSubtab(sub) {
+  function setQuestSubtab(sub, opts) {
     const valid = ['core', 'main', 'sub', 'hidden'];
     if (!valid.includes(sub)) sub = 'core';
     state.quests.subtab = sub;
+    if (!opts || !opts.keepCross) state.qext.cross = null;
     $$('#questSubtabs .qsub-tab').forEach((b) => { const on = b.dataset.qtab === sub; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
     const core = sub === 'core';
     const pc = $('#questPaneCore'), pe = $('#questPaneExt');
@@ -949,11 +1022,47 @@
           const l = $('#qextList'); if (l) l.innerHTML = '<div class="quest-empty">전체 퀘스트 데이터를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</div>';
         });
       } else renderQext();
+    } else { renderQuestOverall(); renderBackBars(); }
+  }
+
+  // el-v11: 아이템·몬스터 이름 경계 검사 (할 일 문장 안에서 목표 찾기)
+  function nameBoundaryRe(name) { return new RegExp('(^|[\\s,/(])' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[\\s,)×x0-9])'); }
+  const qextItemRe = new Map();
+  function questMatchesItem(idx, name) {
+    if (!name || !qextRows) return false;
+    const r = qextRows[idx];
+    const toks = (qextTok && qextTok[idx]) || [];
+    if (toks.some((t) => t.name === name)) return true;
+    const tg = qextTgt && qextTgt[idx];
+    if (tg && tg.kind === 'item' && tg.name === name) return true;
+    if (name.length >= 2) {
+      let re = qextItemRe.get(name);
+      if (!re) { re = nameBoundaryRe(name); qextItemRe.set(name, re); }
+      if (re.test(r[5] || '')) return true;
     }
+    return false;
+  }
+  const qextMonRe = new Map();
+  function questMatchesMonster(idx, name) {
+    if (!name || !qextRows) return false;
+    let re = qextMonRe.get(name);
+    if (!re) { re = nameBoundaryRe(name); qextMonRe.set(name, re); }
+    return re.test(qextRows[idx][5] || '');
   }
 
   function qextMatch(r, idx) {
-    if (r[0] !== state.quests.subtab) return false;
+    const cr = state.qext.cross;
+    if (!cr) {
+      if (r[0] !== state.quests.subtab) return false;
+    } else if (cr.type === 'item') {
+      if (!questMatchesItem(idx, cr.name)) return false;
+    } else if (cr.type === 'monster') {
+      if (!questMatchesMonster(idx, cr.name)) return false;
+    }
+    const done = state.qextDone.has(r[1]);
+    if (state.qext.status === 'todo' && done) return false;
+    if (state.qext.status === 'done' && !done) return false;
+    if (state.qext.reward !== 'all' && qextCats && !qextCats[idx].has(state.qext.reward)) return false;
     if (state.qext.lv !== 'all') {
       const p = state.qext.lv.split('-'); const a = +p[0], b = +p[1]; const qlv = r[2] == null ? 0 : r[2];
       if (qlv < a || qlv > b) return false;
@@ -963,25 +1072,74 @@
     return true;
   }
 
-  function qextCardHTML(r) {
+  function qextRewardHTML(r, idx) {
+    if (!r[9]) return '';
+    const toks = (qextTok && qextTok[idx]) || [];
+    const chips = toks.map((t) => {
+      if (t.cat === 'item') return `<button type="button" class="cx-link qrew qrew-item" data-cx-item="${esc(t.name)}" title="${esc(t.name)} — 아이템 도감에서 보기">${esc(t.raw)}</button>`;
+      return `<span class="qrew qrew-${t.cat}">${esc(t.raw)}</span>`;
+    }).join('');
+    return `<div class="qext-reward"><b>보상</b> · <span class="qrew-line">${chips || esc(r[9])}</span></div>`;
+  }
+  function qextTargetHTML(idx) {
+    const tg = qextTgt && qextTgt[idx];
+    if (!tg) return '';
+    const qty = tg.qty ? ` ×${fmtNum(tg.qty)}` : '';
+    if (tg.kind === 'monster') return `<div class="qext-target"><b>목표</b> · <button type="button" class="cx-link qlink qlink-mon" data-cx-monster-target="${esc(tg.name)}" title="${esc(tg.name)} — 몬스터 도감에서 보기">${esc(tg.name)}${qty}</button></div>`;
+    return `<div class="qext-target"><b>목표</b> · <button type="button" class="cx-link qlink qlink-item" data-cx-item="${esc(tg.name)}" title="${esc(tg.name)} — 아이템 도감에서 보기">${esc(tg.name)}${qty}</button></div>`;
+  }
+
+  function qextCardHTML(r, idx) {
     const done = state.qextDone.has(r[1]);
     const parts = [];
     if (r[5]) parts.push(`<div><b>할 일</b> · ${esc(r[5])}</div>`);
+    parts.push(qextTargetHTML(idx));
     if (r[6]) parts.push(`<div><b>정답</b> · <span class="ans">${esc(r[6])}</span></div>`);
     if (r[7]) parts.push(`<div><b>선행</b> · ${esc(r[7])}</div>`);
     if (r[8]) parts.push(`<div><b>위치</b> · ${esc(r[8])}</div>`);
-    if (r[9]) parts.push(`<div><b>보상</b> · ${esc(r[9])}</div>`);
+    parts.push(qextRewardHTML(r, idx));
     if (r[10]) parts.push(`<div><b>이어짐</b> · ${esc(r[10])}</div>`);
     return `<article class="qext-card${done ? ' is-done' : ''}" data-kind="${esc(r[0])}" data-qext-id="${esc(r[1])}">
       <div class="qext-top">
         <input type="checkbox" class="quest-check qext-check" data-qext-check="${esc(r[1])}" ${done ? 'checked' : ''} aria-label="${esc(r[3])} 완료 체크">
         <div class="qext-main">
-          <div class="qext-title-line"><span class="qext-title">${esc(r[3])}</span>${r[11] ? `<span class="cx-tag">${esc(r[11])}</span>` : ''}<span class="qext-id">${esc(String(r[1]).toUpperCase())} · Lv.${r[2] != null ? r[2] : '-'}</span></div>
+          <div class="qext-title-line"><span class="qext-title">${esc(r[3])}</span>${r[11] ? `<span class="cx-tag">${esc(r[11])}</span>` : ''}${QEXT_BRIDGE_CORE[r[1]] ? '<span class="cx-tag qext-linked" title="핵심·쪽지 39 퀘스트와 이름이 같아 완료 체크가 함께 바뀝니다">핵심 연결</span>' : ''}<span class="qext-id">${esc(String(r[1]).toUpperCase())} · Lv.${r[2] != null ? r[2] : '-'}</span></div>
           ${r[4] ? `<div class="qext-meta"><span>${esc(r[4])}</span></div>` : ''}
-          <div class="qext-body">${parts.join('')}</div>
+          <div class="qext-body">${parts.filter(Boolean).join('')}</div>
         </div>
       </div>
     </article>`;
+  }
+
+  function renderQextControls(kind) {
+    if (!qextRows) return;
+    let total = 0, doneN = 0;
+    const catN = { all: 0, exp: 0, galid: 0, item: 0, coin: 0, set: 0 };
+    qextRows.forEach((r, i) => {
+      if (r[0] !== kind) return;
+      total++;
+      if (state.qextDone.has(r[1])) doneN++;
+      catN.all++;
+      (qextCats[i] || new Set()).forEach((c) => { if (catN[c] != null) catN[c]++; });
+    });
+    const st = $('#qextStatus');
+    if (st) {
+      const opts = [['all', `전체 ${fmtNum(total)}`], ['todo', `미완료 ${fmtNum(total - doneN)}`], ['done', `완료 ${fmtNum(doneN)}`]];
+      st.innerHTML = opts.map(([v, l]) => `<button type="button" class="chip${state.qext.status === v ? ' is-active' : ''}" data-qstatus="${v}">${esc(l)}</button>`).join('');
+    }
+    const rw = $('#qextReward');
+    if (rw) {
+      const opts = [['all', `전체 보상 ${fmtNum(catN.all)}`]].concat(QREW_ORDER.map((c) => [c, `${QREW_LABEL[c]} ${fmtNum(catN[c])}`]));
+      rw.innerHTML = opts.map(([v, l]) => `<button type="button" class="chip${state.qext.reward === v ? ' is-active' : ''}" data-qreward="${v}">${esc(l)}</button>`).join('');
+    }
+    const cb = $('#qextCrossBar');
+    if (cb) {
+      const cr = state.qext.cross;
+      if (cr) {
+        cb.hidden = false;
+        cb.innerHTML = `<span>『<b>${esc(cr.name)}</b>』${cr.type === 'item' ? '이(가) 보상·목표인 퀘스트' : '이(가) 목표인 퀘스트'}만 전체 619건에서 보고 있어요</span><button type="button" class="btn small ghost" data-qext-cross-clear="1">필터 해제 ✕</button>`;
+      } else { cb.hidden = true; cb.innerHTML = ''; }
+    }
   }
 
   function renderQext() {
@@ -995,23 +1153,86 @@
     if (state.qext.page >= pages) state.qext.page = pages - 1;
     if (state.qext.page < 0) state.qext.page = 0;
     const slice = idxs.slice(state.qext.page * QEXT_PAGE, (state.qext.page + 1) * QEXT_PAGE);
-    list.innerHTML = total ? slice.map((i) => qextCardHTML(qextRows[i])).join('') : '<div class="quest-empty">조건에 맞는 퀘스트가 없어요. 검색어나 레벨 범위를 바꿔 보세요.</div>';
-    let kindTotal = 0, doneCount = 0;
-    qextRows.forEach((r) => { if (r[0] === kind) { kindTotal++; if (state.qextDone.has(r[1])) doneCount++; } });
+    list.innerHTML = total ? slice.map((i) => qextCardHTML(qextRows[i], i)).join('') : '<div class="quest-empty">조건에 맞는 퀘스트가 없어요. 검색어나 레벨 범위를 바꿔 보세요.</div>';
     const pr = $('#qextProgress');
-    if (pr) pr.textContent = `완료 ${fmtNum(doneCount)} / ${fmtNum(kindTotal)}`;
+    if (state.qext.cross) {
+      const md = idxs.filter((i) => state.qextDone.has(qextRows[i][1])).length;
+      if (pr) pr.textContent = `완료 ${fmtNum(md)} / ${fmtNum(total)}`;
+    } else {
+      let kindTotal = 0, doneCount = 0;
+      qextRows.forEach((r) => { if (r[0] === kind) { kindTotal++; if (state.qextDone.has(r[1])) doneCount++; } });
+      if (pr) pr.textContent = `완료 ${fmtNum(doneCount)} / ${fmtNum(kindTotal)}`;
+    }
     const meta = $('#qextMeta');
     if (meta) meta.textContent = `총 ${fmtNum(total)}건 · ${state.qext.page + 1} / ${pages} 페이지`;
     renderPager($('#qextPager'), state.qext.page, pages, 'data-qext-page');
+    renderQextControls(kind);
+    renderQuestOverall();
+    renderBackBars();
   }
 
   function toggleQextDone(id) {
-    if (state.qextDone.has(id)) state.qextDone.delete(id); else state.qextDone.add(id);
+    const on = !state.qextDone.has(id);
+    if (on) state.qextDone.add(id); else state.qextDone.delete(id);
     store.set(K.qextDone, JSON.stringify([...state.qextDone]));
-    const on = state.qextDone.has(id);
+    // el-v11: 핵심·쪽지 39 의 같은 퀘스트 + 지도 퀘스트 핀 완료 표시도 함께 바뀜
+    const cq = QEXT_BRIDGE_CORE[id];
+    if (cq) {
+      if (on) state.questDone.add(cq); else state.questDone.delete(cq);
+      saveQuestDone(); updateQuestProgress(); renderQuests(); renderPins();
+    }
     const row = qextRows ? qextRows.find((r) => r[1] === id) : null;
     renderQext();
     toast(`${on ? '✔ 완료: ' : '↩ 완료 해제: '}${row ? row[3] : id}`);
+  }
+
+  function resetQextDone() {
+    if (!state.qextDone.size) { toast('지울 완료 체크가 없어요'); return; }
+    if (typeof window.confirm === 'function' && !window.confirm('전체 퀘스트 619건의 완료 체크를 모두 지울까요? 핵심·쪽지 39건과 지도 퀘스트 핀의 연결된 완료 표시도 함께 지워집니다.')) return;
+    state.qextDone.clear();
+    store.set(K.qextDone, JSON.stringify([]));
+    Object.keys(CORE_QEXT_BRIDGE).forEach((cid) => { if (state.questDone.has(cid)) state.questDone.delete(cid); });
+    saveQuestDone(); updateQuestProgress(); renderQuests(); renderPins();
+    if (qextRows) renderQext();
+    renderQuestOverall();
+    toast('전체 퀘스트 완료 체크를 초기화했어요');
+  }
+
+  function renderQuestOverall() {
+    const el = $('#questOverallText');
+    if (!el) return;
+    let done = 0;
+    if (qextRows) qextRows.forEach((r) => { if (state.qextDone.has(r[1])) done++; });
+    else done = Math.min(state.qextDone.size, QEXT_TOTAL);
+    const pct = Math.round((done / QEXT_TOTAL) * 1000) / 10;
+    el.textContent = `전체 완료 ${fmtNum(done)} / ${fmtNum(QEXT_TOTAL)}`;
+    const pe = $('#questOverallPct'); if (pe) pe.textContent = `${pct}%`;
+    const bar = $('#questOverallBar'); if (bar) bar.style.width = Math.min(100, pct) + '%';
+    const box = $('#questOverall'); if (box) { const qb = box.querySelector('.qo-bar'); if (qb) qb.setAttribute('aria-valuenow', String(done)); }
+  }
+
+  function gotoQextRow(id) {
+    const go = () => {
+      const idx = qextRows.findIndex((r) => r[1] === id);
+      if (idx < 0) { toast('전체 퀘스트 목록에서 찾지 못했어요'); return; }
+      const kind = qextRows[idx][0];
+      state.qext.cross = null; state.qext.q = ''; state.qext.lv = 'all'; state.qext.status = 'all'; state.qext.reward = 'all';
+      const xe = $('#qextSearch'); if (xe) xe.value = '';
+      const lv = $('#qextLv'); if (lv) lv.value = 'all';
+      switchTab('quests');
+      setQuestSubtab(kind);
+      let pos = 0, n = 0;
+      for (let i = 0; i < qextRows.length; i++) { if (qextMatch(qextRows[i], i)) { if (i === idx) { pos = n; break; } n++; } }
+      state.qext.page = Math.floor(pos / QEXT_PAGE);
+      renderQext();
+      const card = document.querySelector(`#qextList .qext-card[data-qext-id="${id}"]`);
+      if (card) {
+        if (card.scrollIntoView) card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
+      }
+    };
+    if (!qextRows) ensureQuestsExt().then(go).catch(() => toast('전체 퀘스트 데이터를 불러오지 못했어요'));
+    else go();
   }
 
   function initQuests() {
@@ -1033,6 +1254,8 @@
         if (q) openMap(q.world, 'q-' + q.id);
         return;
       }
+      const gq = e.target.closest('[data-qext-goto]');
+      if (gq) { gotoQextRow(gq.dataset.qextGoto); return; }
       const c = e.target.closest('[data-copy]');
       if (c) copyText(c.dataset.copy);
     });
@@ -1045,8 +1268,43 @@
     if (qxs) qxs.addEventListener('input', () => { state.qext.q = qxs.value; state.qext.page = 0; if (qextRows) renderQext(); });
     const qlv = $('#qextLv');
     if (qlv) qlv.addEventListener('change', () => { state.qext.lv = qlv.value; state.qext.page = 0; if (qextRows) renderQext(); });
+    const qst = $('#qextStatus');
+    if (qst) qst.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-qstatus]');
+      if (!b) return;
+      state.qext.status = b.dataset.qstatus === 'todo' || b.dataset.qstatus === 'done' ? b.dataset.qstatus : 'all';
+      state.qext.page = 0;
+      if (qextRows) renderQext();
+    });
+    const qrw = $('#qextReward');
+    if (qrw) qrw.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-qreward]');
+      if (!b) return;
+      const v = b.dataset.qreward;
+      state.qext.reward = QREW_ORDER.includes(v) ? v : 'all';
+      state.qext.page = 0;
+      if (qextRows) renderQext();
+    });
+    const qrs = $('#qextReset');
+    if (qrs) qrs.addEventListener('click', resetQextDone);
+    const qcb = $('#qextCrossBar');
+    if (qcb) qcb.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-qext-cross-clear]')) return;
+      state.qext.cross = null; state.qext.page = 0;
+      if (qextRows) renderQext();
+    });
     const qxl = $('#qextList');
-    if (qxl) qxl.addEventListener('change', (e) => { const cb = e.target.closest('.qext-check'); if (cb) toggleQextDone(cb.dataset.qextCheck); });
+    if (qxl) {
+      qxl.addEventListener('change', (e) => { const cb = e.target.closest('.qext-check'); if (cb) toggleQextDone(cb.dataset.qextCheck); });
+      qxl.addEventListener('click', (e) => {
+        const it = e.target.closest('[data-cx-item]');
+        if (it) { e.preventDefault(); jumpToItem(it.dataset.cxItem); return; }
+        const mt = e.target.closest('[data-cx-monster-target]');
+        if (mt) { e.preventDefault(); jumpToMonsterTarget(mt.dataset.cxMonsterTarget); return; }
+        const mn = e.target.closest('[data-cx-monster]');
+        if (mn) { e.preventDefault(); jumpToMonster(mn.dataset.cxMonster); return; }
+      });
+    }
     const qxp = $('#qextPager');
     if (qxp) qxp.addEventListener('click', (e) => {
       const b = e.target.closest('[data-qext-page]');
@@ -1054,7 +1312,10 @@
       state.qext.page += +b.dataset.qextPage;
       renderQext();
     });
+    const qbk = $('#questBackBar');
+    if (qbk) qbk.addEventListener('click', (e) => { if (e.target.closest('[data-jump-back]')) goBack(); });
     renderQuests();
+    renderQuestOverall();
   }
 
   // ════════════════════ 도감 (data/*.json 지연 로드) ════════════════════
@@ -1131,15 +1392,18 @@
     let rows = [], hay = [], meta = {};
     if (tab === 'items') {
       rows = json.items || [];
+      prepLinkItems(json);
       hay = rows.map((r) => low([r[0], r[1], r[2], r[3], r[4], r[7], r[8], r[9], r[11] ? r[11].map((s) => s[0] + ' ' + s[1]).join(' ') : '']));
     } else if (tab === 'monsters') {
       rows = json.monsters || [];
+      prepLinkMonsters(json);
       hay = rows.map((r) => low([r[1], r[2], r[10], r[15], r[16]]));
       meta = { bosses: json.bosses || [], bossCols: json.bossCols || [] };
     } else if (tab === 'recipes') {
       // el-v10: 제작법(402 = rich 355 + 구 자료 47) ↔ 재료 모음(57) 하위 보기
       const craftRows = json.rows || [];
       const matRows = json.materials || [];
+      prepLinkRecipes(json);
       cxData.recipes = {
         views: {
           crafts: { rows: craftRows, hay: craftRows.map((r) => low([r[0], r[1], r[2], r[3], r[4], r[5], r[10], r[11], r[14], (r[13] || []).map((g) => g.name + ' ' + g.qty).join(' ')])) },
@@ -1150,6 +1414,7 @@
       return cxData.recipes;
     } else if (tab === 'collection') {
       rows = json.rows || [];
+      prepLinkCollection(json);
       hay = rows.map((r) => low([r[0], r[1], r[2], r[3], r[4]]));
     } else if (tab === 'growth') {
       (json.skills.rows || []).forEach((r) => rows.push(['skill', r]));
@@ -1340,9 +1605,11 @@
       if (r[7] != null) st.push('방 ' + fmtNum(r[7]));
       if (r[13] != null) st.push('EXP ' + fmtNum(r[13]));
       const firstLoc = r[15] ? String(r[15]).split(' / ')[0] : '';
+      const mDrops = linkData.dropItemsByMonster ? (linkData.dropItemsByMonster.get(r[1]) || []) : null;
+      const dropChips = mDrops && mDrops.length ? `<span class="cx-ingchips cx-dropchips">${mDrops.slice(0, 4).map((d) => `<button type="button" class="cx-link cx-drop-chip" data-cx-item="${esc(d.item)}" title="${esc(d.item)} — 아이템 도감에서 보기">${esc(d.item)}</button>`).join('')}${mDrops.length > 4 ? `<span class="cx-more">+${mDrops.length - 4}</span>` : ''}</span>` : '';
       return `<div class="cx-row" data-cx-row="${i}" data-cx-modal="1" role="button" tabindex="0">
         <span class="cx-tag ${r[2] === '필드 보스' || r[2] === '던전 보스' ? 't-boss' : ''}">${esc(r[2] || '몬스터')}</span>
-        <span class="cx-main"><b class="cx-name">${esc(r[1])}</b><small>${esc([st.join(' · '), firstLoc].filter(Boolean).join(' · ') || '상세 능력치 없음')}</small></span>
+        <span class="cx-main"><b class="cx-name">${esc(r[1])}</b><small>${esc([st.join(' · '), firstLoc].filter(Boolean).join(' · ') || '상세 능력치 없음')}</small>${dropChips}</span>
       </div>`;
     }
     if (tab === 'recipes') {
@@ -2114,13 +2381,14 @@
     const t = currentCodexTab();
     cx.tab = t.id;
     renderCodexSubtabs();
+    renderBackBars();
     const search = $('#codexSearch'); if (search && document.activeElement !== search) search.value = cx.q;
     updateCodexProgress(t.id);
     if (!cxData[t.id]) {
       showCodexLoading(t);
       ensureCodexFile(t.file).then((json) => {
         CODEX_TABS.filter((x) => x.file === t.file).forEach((x) => prepareCodexTab(x.id, json));
-        if (state.tab === 'codex' && cx.tab === t.id) { codexToolbarInit(); renderCodexMain(t.id); }
+        if (state.tab === 'codex' && cx.tab === t.id) { codexToolbarInit(); renderCodexMain(t.id); codexAfterRender(t.id); }
       }).catch(() => {
         if (state.tab === 'codex' && cx.tab === t.id) {
           const list = $('#codexList');
@@ -2132,6 +2400,16 @@
     }
     codexToolbarInit();
     renderCodexMain(t.id);
+    codexAfterRender(t.id);
+  }
+
+  // el-v11: 몬스터 목록의 드롭 아이템 칩을 위해 아이템 도감을 한 번만 더 불러옴
+  function codexAfterRender(tab) {
+    if (tab === 'monsters' && !linkData.dropItemsByMonster) {
+      linkEnsureItems().then(() => {
+        if (state.tab === 'codex' && cx.tab === 'monsters') renderCodexActive();
+      }).catch(() => {});
+    }
   }
 
   function openCodex(tab, q) {
@@ -2169,6 +2447,7 @@
           </div>
           <h4>기본 정보</h4><dl class="cx-dl">${meta.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
           <h4>입수처 (${r[11] ? r[11].length : 0})</h4>${src}
+          <div id="cxLinks" class="cx-links"><p class="muted">연결된 도감 항목을 찾는 중…</p></div>
           <h4>강화 ${r[12] && r[12].length ? `(+1 ~ +${r[12][r[12].length - 1][0]})` : ''}</h4>${enh}`
       };
     }
@@ -2186,7 +2465,8 @@
         body: `<div class="cx-badges"><span class="cx-tag ${r[2] === '필드 보스' || r[2] === '던전 보스' ? 't-boss' : ''}">${esc(r[2] || '몬스터')}</span></div>
           <h4>능력치</h4><dl class="cx-dl">${dl.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
           ${r[15] ? `<h4>출현 위치</h4><p>${esc(r[15])}</p>` : ''}
-          ${r[16] ? `<h4>드롭·기타</h4><p>${esc(r[16])}</p>` : ''}`
+          ${r[16] ? `<h4>드롭·기타</h4><p>${esc(r[16])}</p>` : ''}
+          <div id="cxLinks" class="cx-links"><p class="muted">연결된 도감 항목을 찾는 중…</p></div>`
       };
     }
     if (tab === 'recipes') {
@@ -2201,7 +2481,7 @@
         ? `<span class="cx-ratebox r-${cls}"><small>${label}</small><b>${v}%</b></span>`
         : `<span class="cx-ratebox is-none" title="이 제작에는 해당 확률이 없어요"><small>${label}</small><b>—</b></span>`;
       const rateBoxes = [rateBox('ok', '성공', r[6]), rateBox('great', '대성공', r[7]), rateBox('fail', '실패', r[8])];
-      const ingHtml = ings.length ? `<ul class="cx-ing-list">${ings.map((g) => `<li><button type="button" class="cx-ing-btn" data-cx-ing="${esc(g.name)}" title="재료 모음에서 ${esc(g.name)} 보기">${itemIconHTML(g.img, g.name, 32)}<span class="cx-ing-nm">${esc(g.name)}</span><b class="cx-ing-q">×${fmtNum(g.qty)}</b><span class="cx-ing-go">재료 모음 →</span></button></li>`).join('')}</ul>` : '<p class="muted">등록된 재료가 없어요.</p>';
+      const ingHtml = ings.length ? `<ul class="cx-ing-list">${ings.map((g) => `<li class="cx-ing-row"><button type="button" class="cx-ing-btn" data-cx-ing="${esc(g.name)}" title="재료 모음에서 ${esc(g.name)} 보기">${itemIconHTML(g.img, g.name, 32)}<span class="cx-ing-nm">${esc(g.name)}</span><b class="cx-ing-q">×${fmtNum(g.qty)}</b><span class="cx-ing-go">재료 모음 →</span></button><button type="button" class="cx-ing-itemlink" data-cx-item="${esc(g.name)}" title="${esc(g.name)} — 아이템 도감에서 보기">아이템 →</button></li>`).join('')}</ul>` : '<p class="muted">등록된 재료가 없어요.</p>';
       return {
         title: r[0],
         body: `<div class="cx-dhero">
@@ -2209,6 +2489,7 @@
             <div class="cx-dhero-main">
               <div class="cx-badges">${badges}</div>
               <div class="cx-stat-main">${esc([r[3], r[4], r[5] != null ? fmtNum(r[5]) + ' 갈리드' : ''].filter(Boolean).join(' · ') || '제작 정보')}</div>
+              <div id="cxRecipeItemLink" class="cx-recipe-link"></div>
             </div>
           </div>
           <h4>제작 정보</h4><dl class="cx-dl">${meta.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
@@ -2240,6 +2521,9 @@
   }
 
   let cxModalFocus = null;
+  let cxModalTab = null;
+  let cxModalIdx = -1;
+  let cxModalToken = 0;
   function openCodexModal(tab, i) {
     const d = activeCodexRows(tab);
     if (!d) return;
@@ -2247,21 +2531,29 @@
     const modal = $('#codexModal');
     if (!c || !modal) return;
     cxModalFocus = document.activeElement;
+    cxModalTab = tab; cxModalIdx = i;
+    cxModalToken++;
     $('#codexModalTitle').textContent = c.title;
     $('#codexModalBody').innerHTML = c.body;
     modal.hidden = false;
     document.body.classList.add('modal-open');
     const cb = modal.querySelector('.codex-modal-close');
     if (cb) cb.focus();
+    renderBackBars();
+    if (tab === 'items') hydrateItemLinks(d.rows[i], cxModalToken);
+    else if (tab === 'monsters') hydrateMonsterLinks(d.rows[i], cxModalToken);
+    else if (tab === 'recipes') hydrateRecipeLinks(d.rows[i], cxModalToken);
   }
   function closeCodexModal() {
     const modal = $('#codexModal');
     if (!modal || modal.hidden) return;
+    cxModalToken++;
     modal.hidden = true;
     const body = $('#codexModalBody'); if (body) body.innerHTML = '';
     document.body.classList.remove('modal-open');
     if (cxModalFocus && cxModalFocus.focus) cxModalFocus.focus();
     cxModalFocus = null;
+    renderBackBars();
   }
 
   function applyRecipeIngFilter(ingName) {
@@ -2367,6 +2659,8 @@
         updateCodexProgress(cx.tab);
       });
       list.addEventListener('click', (e) => {
+        const itemEl = e.target.closest('[data-cx-item]');
+        if (itemEl) { e.preventDefault(); e.stopPropagation(); jumpToItem(itemEl.dataset.cxItem); return; }
         const ingEl = e.target.closest('[data-cx-ing]');
         if (ingEl) { e.preventDefault(); e.stopPropagation(); applyRecipeIngFilter(ingEl.dataset.cxIng); return; }
         if (e.target.closest('.cx-check, button, [data-copy]')) return;
@@ -2401,14 +2695,411 @@
     });
     const modal = $('#codexModal');
     if (modal) modal.addEventListener('click', (e) => {
+      if (e.target.closest('[data-jump-back]')) { goBack(); return; }
       if (e.target.closest('[data-modal-close]')) { closeCodexModal(); return; }
+      const itemEl = e.target.closest('[data-cx-item]');
+      if (itemEl) { e.preventDefault(); jumpToItem(itemEl.dataset.cxItem); return; }
+      const monEl = e.target.closest('[data-cx-monster]');
+      if (monEl) { e.preventDefault(); jumpToMonster(monEl.dataset.cxMonster); return; }
+      const monT = e.target.closest('[data-cx-monster-target]');
+      if (monT) { e.preventDefault(); jumpToMonsterTarget(monT.dataset.cxMonsterTarget); return; }
+      const qItem = e.target.closest('[data-cx-quest-item]');
+      if (qItem) { e.preventDefault(); jumpToQuests('item', qItem.dataset.cxQuestItem, qItem.dataset.qid || null); return; }
+      const qMon = e.target.closest('[data-cx-quest-monster]');
+      if (qMon) { e.preventDefault(); jumpToQuests('monster', qMon.dataset.cxQuestMonster, qMon.dataset.qid || null); return; }
+      const recEl = e.target.closest('[data-cx-recipe]');
+      if (recEl) { e.preventDefault(); jumpToRecipe(recEl.dataset.cxRecipe); return; }
+      const recIng = e.target.closest('[data-cx-recipe-ing]');
+      if (recIng) {
+        e.preventDefault();
+        const nm = recIng.dataset.cxRecipeIng;
+        const snap = captureBack(codexLabelForBack());
+        commitBack(snap);
+        closeCodexModal();
+        switchTab('codex');
+        applyRecipeIngFilter(nm);
+        return;
+      }
+      const colEl = e.target.closest('[data-cx-collection]');
+      if (colEl) { e.preventDefault(); jumpToCollection(colEl.dataset.cxCollection); return; }
       const ingEl = e.target.closest('[data-cx-ing]');
       if (ingEl) { const nm = ingEl.dataset.cxIng; closeCodexModal(); openMaterialByName(nm); }
     });
+    const cbk = $('#codexBackBar');
+    if (cbk) cbk.addEventListener('click', (e) => { if (e.target.closest('[data-jump-back]')) goBack(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modal && !modal.hidden) closeCodexModal(); });
     // 아이콘 로드 실패 시 첫 글자 fallback
     if (list) list.addEventListener('error', iconErrorFallback, true);
     if (modal) modal.addEventListener('error', iconErrorFallback, true);
+  }
+
+  // ════════════════════ el-v11: 도감 교차 점프 (연결 인덱스 · 점프 · 이전 보기) ════════════════════
+  const linkData = {
+    items: null, monsters: null, recipes: null, collection: null,
+    itemsByName: null, mNames: null, mNameSet: null,
+    dropsByItem: null, dropItemsByMonster: null, recByResult: null, recByIng: null, recIdxReady: false, colHay: null
+  };
+
+  function prepLinkItems(json) {
+    if (linkData.items) return;
+    linkData.items = json;
+    linkData.itemsByName = new Map();
+    (json.items || []).forEach((r, i) => { if (!linkData.itemsByName.has(r[0])) linkData.itemsByName.set(r[0], i); });
+    linkTryDrops(); linkTryRecipes();
+  }
+  function prepLinkMonsters(json) {
+    if (linkData.monsters) return;
+    linkData.monsters = json;
+    const names = (json.monsters || []).map((r) => r[1]).filter(Boolean);
+    linkData.mNameSet = new Set(names);
+    linkData.mNames = names.slice().sort((a, b) => b.length - a.length);
+    linkTryDrops();
+  }
+  function prepLinkRecipes(json) {
+    if (linkData.recipes) return;
+    linkData.recipes = json;
+    linkTryRecipes();
+  }
+  function prepLinkCollection(json) {
+    if (linkData.collection) return;
+    linkData.collection = json;
+    linkData.colHay = (json.rows || []).map((r) => low([r[0], r[1], r[2], r[3], r[4]]));
+  }
+  function linkEnsureItems() { return ensureCodexFile('data/items.json').then((j) => { prepLinkItems(j); if (!cxData.items) prepareCodexTab('items', j); return j; }); }
+  function linkEnsureMonsters() { return ensureCodexFile('data/monsters.json').then((j) => { prepLinkMonsters(j); if (!cxData.monsters) prepareCodexTab('monsters', j); return j; }); }
+  function linkEnsureRecipes() { return ensureCodexFile('data/recipes.json').then((j) => { prepLinkRecipes(j); if (!cxData.recipes) prepareCodexTab('recipes', j); return j; }); }
+  function linkEnsureCollection() { return ensureCodexFile('data/collection.json').then((j) => { prepLinkCollection(j); if (!cxData.collection) prepareCodexTab('collection', j); return j; }); }
+
+  // 아이템 입수처의 몬스터 문자열에서 몬스터 도감 이름 찾기 (예: '구덩이 언덕 미믹 모래 구덩이 언덕' → '미믹', '[보스] 오크 대장 왕의 영토' → '오크 대장', '탑의 돌 수문장 길드던전' → '길드던전 탑의 돌 수문장')
+  function linkResolveMonster(raw) {
+    if (!raw || !linkData.mNames) return null;
+    let v = String(raw).trim();
+    if (v.indexOf('[보스] ') === 0) v = v.slice(5).trim();
+    if (v.slice(-4) === '길드던전') {
+      const g = '길드던전 ' + v.slice(0, -4).trim();
+      if (linkData.mNameSet.has(g)) return g;
+    }
+    for (let i = 0; i < linkData.mNames.length; i++) { const n = linkData.mNames[i]; if (v === n || v.indexOf(n + ' ') === 0) return n; }
+    for (let i = 0; i < linkData.mNames.length; i++) { const n = linkData.mNames[i]; if (n.length >= 2 && v.indexOf(n) >= 0) return n; }
+    return null;
+  }
+  function linkTryDrops() {
+    if (linkData.dropsByItem || !linkData.items || !linkData.monsters) return;
+    const byItem = new Map(); const byMon = new Map();
+    (linkData.items.items || []).forEach((r, i) => {
+      const seen = new Set();
+      (r[11] || []).forEach((s) => {
+        if (!s || s[0] !== '떨어뜨리는 몬스터') return;
+        const raw = String(s[1] || '').trim();
+        if (!raw) return;
+        const nm = linkResolveMonster(raw);
+        let arr = byItem.get(r[0]); if (!arr) { arr = []; byItem.set(r[0], arr); }
+        if (nm) {
+          if (seen.has(nm)) return; seen.add(nm);
+          arr.push({ name: nm, loc: raw.slice(raw.indexOf(nm) + nm.length).trim(), raw });
+          let d = byMon.get(nm); if (!d) { d = []; byMon.set(nm, d); }
+          if (!d.some((x) => x.item === r[0])) d.push({ item: r[0], idx: i });
+        } else arr.push({ name: null, raw });
+      });
+    });
+    linkData.dropsByItem = byItem; linkData.dropItemsByMonster = byMon;
+  }
+  function linkRecipeResultItem(r) {
+    if (!linkData.itemsByName) return null;
+    const cands = [r[0], r[14], r[0] + ' (능력치)', r[0] + ' (꾸밈)'];
+    for (let i = 0; i < cands.length; i++) if (cands[i] && linkData.itemsByName.has(cands[i])) return cands[i];
+    return null;
+  }
+  function linkTryRecipes() {
+    if (linkData.recIdxReady || !linkData.recipes || !linkData.itemsByName) return;
+    const byRes = new Map(); const byIng = new Map();
+    const rows = linkData.recipes.rows || [];
+    rows.forEach((r, i) => {
+      const it = linkRecipeResultItem(r);
+      if (it) { let a = byRes.get(it); if (!a) { a = []; byRes.set(it, a); } a.push(i); }
+      (r[13] || []).forEach((g) => { let a = byIng.get(g.name); if (!a) { a = []; byIng.set(g.name, a); } if (a[a.length - 1] !== i) a.push(i); });
+    });
+    linkData.recByResult = byRes; linkData.recByIng = byIng; linkData.recIdxReady = true;
+  }
+  function qkindLabel(k) { return k === 'main' ? '메인' : k === 'sub' ? '서브' : '히든'; }
+
+  // ── 상세 모달의 '도감 연결' 섹션 채우기 ──
+  function hydrateItemLinks(row, token) {
+    const name = row[0];
+    Promise.allSettled([linkEnsureItems(), linkEnsureMonsters(), linkEnsureRecipes(), linkEnsureCollection(), ensureQuestsExt()]).then((res) => {
+      if (token !== cxModalToken) return;
+      const box = $('#cxLinks'); if (!box) return;
+      const okAt = (i) => res[i] && res[i].status === 'fulfilled';
+      const parts = [];
+      if (okAt(1) && linkData.dropsByItem) {
+        const drops = linkData.dropsByItem.get(name) || [];
+        const known = drops.filter((d) => d.name);
+        const unknown = drops.filter((d) => !d.name);
+        let h = `<h4>드롭 몬스터 (${known.length})</h4>`;
+        if (known.length || unknown.length) {
+          h += '<div class="cx-links-row">' + known.map((d) => `<button type="button" class="cx-link cx-mon-link" data-cx-monster="${esc(d.name)}" title="${esc(d.name)}${d.loc ? ' · ' + esc(d.loc) : ''} — 몬스터 도감에서 보기">${esc(d.name)}</button>`).join('') +
+            unknown.map((d) => `<span class="cx-link cx-link-off" title="몬스터 도감에 같은 이름의 항목이 없어요">${esc(d.raw)}</span>`).join('') + '</div>';
+        } else h += '<p class="muted">떨어뜨리는 몬스터 정보가 없어요.</p>';
+        parts.push(h);
+      }
+      if (okAt(4) && qextRows) {
+        const qi = [];
+        for (let i = 0; i < qextRows.length; i++) if (questMatchesItem(i, name)) qi.push(i);
+        let h = `<h4>획득·보상 퀘스트 (${qi.length})</h4>`;
+        if (qi.length) {
+          h += '<div class="cx-links-row">' + qi.slice(0, 8).map((i) => `<button type="button" class="cx-link cx-quest-link" data-cx-quest-item="${esc(name)}" data-qid="${esc(qextRows[i][1])}" title="${esc(qextRows[i][3])} — 퀘스트에서 보기">${esc(qextRows[i][3])}<span class="cx-qkind">${qkindLabel(qextRows[i][0])}</span></button>`).join('') +
+            (qi.length > 8 ? `<span class="cx-more">+${qi.length - 8}건</span>` : '') + '</div>' +
+            `<button type="button" class="btn small ghost cx-links-all" data-cx-quest-item="${esc(name)}" data-cx-quest-all="1">전체 ${qi.length}건 퀘스트에서 보기 →</button>`;
+        } else h += '<p class="muted">이 아이템을 보상이나 목표로 주는 퀘스트가 없어요.</p>';
+        parts.push(h);
+      }
+      if (okAt(2) && linkData.recByResult) {
+        const rz = linkData.recByResult.get(name) || [];
+        const iz = linkData.recByIng.get(name) || [];
+        let h = `<h4>관련 제작법 (${rz.length + iz.length})</h4>`;
+        if (rz.length || iz.length) {
+          h += '<div class="cx-recipe-groups">';
+          if (rz.length) h += `<div class="cx-links-row"><span class="cx-xl-label">결과</span>${rz.slice(0, 10).map((i) => `<button type="button" class="cx-link cx-recipe-link" data-cx-recipe="${esc(linkData.recipes.rows[i][0])}" title="${esc(linkData.recipes.rows[i][0])} 제작법 상세 보기">${esc(linkData.recipes.rows[i][0])}</button>`).join('')}${rz.length > 10 ? `<span class="cx-more">+${rz.length - 10}건</span>` : ''}</div>`;
+          if (iz.length) h += `<div class="cx-links-row"><span class="cx-xl-label">재료</span><span class="cx-xl-count">이 아이템이 재료인 제작법 ${iz.length}건</span><button type="button" class="btn small ghost" data-cx-recipe-ing="${esc(name)}">제작법 역검색 →</button></div>`;
+          h += '</div>';
+        } else h += '<p class="muted">관련 제작법이 없어요.</p>';
+        parts.push(h);
+      }
+      if (okAt(3) && linkData.colHay) {
+        const key = name.toLowerCase();
+        let n = 0;
+        for (let i = 0; i < linkData.colHay.length; i++) if (linkData.colHay[i].indexOf(key) >= 0) n++;
+        let h = `<h4>수집 내실 (${n})</h4>`;
+        if (n) h += `<button type="button" class="btn small ghost cx-col-link" data-cx-collection="${esc(name)}">수집 내실에서 『${esc(name)}』 검색 →</button>`;
+        else h += '<p class="muted">이 이름이 들어간 수집 내실 항목이 없어요.</p>';
+        parts.push(h);
+      }
+      box.innerHTML = parts.join('');
+    });
+  }
+
+  function hydrateMonsterLinks(row, token) {
+    const name = row[1];
+    Promise.allSettled([linkEnsureItems(), ensureQuestsExt()]).then(() => {
+      if (token !== cxModalToken) return;
+      const box = $('#cxLinks'); if (!box) return;
+      const parts = [];
+      if (linkData.dropItemsByMonster) {
+        const d = linkData.dropItemsByMonster.get(name) || [];
+        let h = `<h4>드롭 아이템 (${d.length})</h4>`;
+        if (d.length) {
+          h += '<div class="cx-links-row">' + d.slice(0, 24).map((x) => `<button type="button" class="cx-link cx-item-link" data-cx-item="${esc(x.item)}" title="${esc(x.item)} — 아이템 도감에서 보기">${esc(x.item)}</button>`).join('') +
+            (d.length > 24 ? `<span class="cx-more">+${d.length - 24}종</span>` : '') + '</div>';
+        } else h += '<p class="muted">아이템 입수처에 이 몬스터가 오르지 않았어요.</p>';
+        parts.push(h);
+      }
+      if (qextRows) {
+        const qi = [];
+        for (let i = 0; i < qextRows.length; i++) if (questMatchesMonster(i, name)) qi.push(i);
+        if (qi.length) {
+          parts.push(`<h4>관련 퀘스트 (${qi.length})</h4><div class="cx-links-row">` + qi.slice(0, 8).map((i) => `<button type="button" class="cx-link cx-quest-link" data-cx-quest-monster="${esc(name)}" data-qid="${esc(qextRows[i][1])}" title="${esc(qextRows[i][3])} — 퀘스트에서 보기">${esc(qextRows[i][3])}<span class="cx-qkind">${qkindLabel(qextRows[i][0])}</span></button>`).join('') +
+            (qi.length > 8 ? `<span class="cx-more">+${qi.length - 8}건</span>` : '') + '</div>' +
+            `<button type="button" class="btn small ghost cx-links-all" data-cx-quest-monster="${esc(name)}">전체 ${qi.length}건 퀘스트에서 보기 →</button>`);
+        }
+      }
+      box.innerHTML = parts.join('') || '<p class="muted">연결된 항목이 없어요.</p>';
+    });
+  }
+
+  function hydrateRecipeLinks(row, token) {
+    linkEnsureItems().then(() => {
+      if (token !== cxModalToken) return;
+      const resItem = linkRecipeResultItem(row);
+      const rl = $('#cxRecipeItemLink');
+      if (rl) rl.innerHTML = resItem ? `<button type="button" class="cx-link cx-result-link" data-cx-item="${esc(resItem)}">결과 아이템 · ${esc(resItem)} 아이템 정보 →</button>` : '';
+      $$('#codexModalBody .cx-ing-itemlink').forEach((b) => { if (!linkData.itemsByName || !linkData.itemsByName.has(b.dataset.cxItem)) b.remove(); });
+    }).catch(() => {});
+  }
+
+  // ── ← 이전 보기 스택 ──
+  const backStack = [];
+  function codexModalOpen() { const m = $('#codexModal'); return !!m && !m.hidden; }
+  function codexLabelForBack() {
+    if (codexModalOpen()) return ($('#codexModalTitle') || {}).textContent ? $('#codexModalTitle').textContent.trim() : '도감';
+    const t = currentCodexTab();
+    return t.label + (cx.q ? ' · ' + cx.q : '');
+  }
+  function currentBackLabel() {
+    if (state.tab === 'quests') {
+      if (state.qext.cross) return '퀘스트 · ' + state.qext.cross.name;
+      const nm = { core: '핵심·쪽지', main: '메인', sub: '서브', hidden: '히든' }[state.quests.subtab] || '퀘스트';
+      return '퀘스트 · ' + nm;
+    }
+    return codexLabelForBack();
+  }
+  function captureBack(label) {
+    if (state.tab === 'quests') {
+      return { tab: 'quests', label: label || '', quests: { subtab: state.quests.subtab, filter: state.quests.filter, query: state.quests.query }, qext: Object.assign({}, state.qext, { cross: state.qext.cross ? Object.assign({}, state.qext.cross) : null }) };
+    }
+    return {
+      tab: 'codex', label: label || '',
+      cx: { tab: cx.tab, q: cx.q, f1: cx.f1, f2: cx.f2, recView: cx.recView, recIng: cx.recIng, lifeView: cx.lifeView, guildView: cx.guildView, ratesSheet: cx.ratesSheet, ratesSec: cx.ratesSec },
+      modal: codexModalOpen() ? { tab: cxModalTab, idx: cxModalIdx } : null
+    };
+  }
+  function commitBack(snap) {
+    backStack.push(snap);
+    if (backStack.length > 10) backStack.shift();
+    renderBackBars();
+  }
+  function renderBackBars() {
+    const top = backStack.length ? backStack[backStack.length - 1] : null;
+    ['#codexBackBar', '#questBackBar'].forEach((sel) => {
+      const el = $(sel); if (!el) return;
+      if (!top) { el.hidden = true; el.innerHTML = ''; return; }
+      el.hidden = false;
+      el.innerHTML = `<button type="button" class="jump-back-btn" data-jump-back="1">← 이전 보기${top.label ? ' · ' + esc(top.label) : ''}</button>`;
+    });
+    const mb = $('#cxModalBack');
+    if (mb) {
+      const on = !!top && codexModalOpen();
+      mb.hidden = !on;
+      if (on) { mb.textContent = '← 이전 보기'; mb.title = '이전 보기' + (top.label ? ' · ' + top.label : ''); }
+    }
+  }
+  function goBack() {
+    const snap = backStack.pop();
+    if (!snap) { renderBackBars(); return; }
+    closeCodexModal();
+    if (snap.tab === 'quests' && snap.quests) {
+      state.quests.filter = snap.quests.filter; state.quests.query = snap.quests.query;
+      const qs = $('#questSearch'); if (qs) qs.value = state.quests.query;
+      const qx = snap.qext || {};
+      state.qext.q = qx.q || ''; state.qext.lv = qx.lv || 'all'; state.qext.page = qx.page || 0;
+      state.qext.status = qx.status || 'all'; state.qext.reward = qx.reward || 'all';
+      state.qext.cross = qx.cross ? Object.assign({}, qx.cross) : null;
+      const xe = $('#qextSearch'); if (xe) xe.value = state.qext.q;
+      const lv = $('#qextLv'); if (lv) lv.value = state.qext.lv;
+      switchTab('quests');
+      renderQuests();
+      setQuestSubtab(snap.quests.subtab, { keepCross: true });
+      if (state.quests.subtab !== 'core' && qextRows) renderQext();
+      renderBackBars();
+      return;
+    }
+    const s = snap.cx || {};
+    cx.tab = s.tab || 'items'; cx.q = s.q || ''; cx.f1 = s.f1 || ''; cx.f2 = s.f2 || ''; cx.page = 0;
+    if (s.recView) cx.recView = s.recView;
+    cx.recIng = s.recIng || '';
+    if (s.lifeView) cx.lifeView = s.lifeView;
+    if (s.guildView) cx.guildView = s.guildView;
+    if (s.ratesSheet) cx.ratesSheet = s.ratesSheet;
+    if (s.ratesSec != null) cx.ratesSec = s.ratesSec;
+    const search = $('#codexSearch'); if (search) search.value = cx.q;
+    switchTab('codex');
+    codexShown();
+    if (snap.modal && snap.modal.tab && snap.modal.idx >= 0 && cxData[snap.modal.tab]) openCodexModal(snap.modal.tab, snap.modal.idx);
+    renderBackBars();
+  }
+
+  // ── 점프 ──
+  function linkPageFor(d, tab, idx, name) {
+    const qLow = String(name || '').trim().toLowerCase();
+    if (!d) return 0;
+    let n = 0;
+    for (let i = 0; i < d.rows.length; i++) {
+      if (codexMatch(tab, d.rows[i], i, qLow, d)) { if (i === idx) return Math.floor(n / CODEX_PAGE); n++; }
+    }
+    return 0;
+  }
+  function jumpToItem(name) {
+    if (!name) return;
+    const snap = captureBack(currentBackLabel());
+    linkEnsureItems().then(() => {
+      const idx = linkData.itemsByName.get(name);
+      if (idx == null) { toast(`아이템 도감에 '${name}' 항목이 없어요`); return; }
+      commitBack(snap); closeCodexModal();
+      cx.tab = 'items'; cx.q = name; cx.f1 = ''; cx.f2 = ''; cx.page = 0;
+      const search = $('#codexSearch'); if (search) search.value = name;
+      switchTab('codex');
+      cx.page = linkPageFor(cxData.items, 'items', idx, name);
+      renderCodexActive();
+      openCodexModal('items', idx);
+    }).catch(() => toast('아이템 도감 데이터를 불러오지 못했어요'));
+  }
+  function jumpToMonster(name) {
+    if (!name) return;
+    const snap = captureBack(currentBackLabel());
+    linkEnsureMonsters().then((json) => {
+      const idx = json.monsters.findIndex((r) => r[1] === name);
+      if (idx < 0) { toast(`몬스터 도감에 '${name}' 항목이 없어요`); return; }
+      commitBack(snap); closeCodexModal();
+      cx.tab = 'monsters'; cx.q = name; cx.f1 = ''; cx.f2 = ''; cx.page = 0;
+      const search = $('#codexSearch'); if (search) search.value = name;
+      switchTab('codex');
+      cx.page = linkPageFor(cxData.monsters, 'monsters', idx, name);
+      renderCodexActive();
+      openCodexModal('monsters', idx);
+    }).catch(() => toast('몬스터 도감 데이터를 불러오지 못했어요'));
+  }
+  function jumpToMonsterTarget(text) {
+    if (!text) return;
+    linkEnsureMonsters().then(() => {
+      const nm = linkResolveMonster(text);
+      if (nm) jumpToMonster(nm); else toast(`몬스터 도감에서 '${text}'을(를) 찾지 못했어요`);
+    }).catch(() => toast('몬스터 도감 데이터를 불러오지 못했어요'));
+  }
+  function jumpToRecipe(name) {
+    if (!name) return;
+    const snap = captureBack(currentBackLabel());
+    linkEnsureRecipes().then((json) => {
+      const idx = (json.rows || []).findIndex((r) => r[0] === name);
+      if (idx < 0) { toast(`제작법에 '${name}' 항목이 없어요`); return; }
+      commitBack(snap); closeCodexModal();
+      cx.tab = 'recipes'; cx.recView = 'crafts'; cx.recIng = ''; cx.q = name; cx.f1 = ''; cx.f2 = ''; cx.page = 0;
+      const search = $('#codexSearch'); if (search) search.value = name;
+      switchTab('codex');
+      const d = cxData.recipes ? cxData.recipes.views.crafts : null;
+      cx.page = linkPageFor(d, 'recipes', idx, name);
+      renderCodexActive();
+      openCodexModal('recipes', idx);
+    }).catch(() => toast('제작법 데이터를 불러오지 못했어요'));
+  }
+  function jumpToCollection(name) {
+    if (!name) return;
+    const snap = captureBack(currentBackLabel());
+    linkEnsureCollection().then(() => {
+      commitBack(snap); closeCodexModal();
+      cx.tab = 'collection'; cx.q = name; cx.f1 = ''; cx.f2 = ''; cx.page = 0;
+      const search = $('#codexSearch'); if (search) search.value = name;
+      switchTab('codex');
+    }).catch(() => toast('수집 내실 데이터를 불러오지 못했어요'));
+  }
+  function jumpToQuests(type, name, focusId) {
+    if (!name) return;
+    const snap = captureBack(currentBackLabel());
+    ensureQuestsExt().then(() => {
+      commitBack(snap); closeCodexModal();
+      switchTab('quests');
+      let sub = state.quests.subtab;
+      if (sub === 'core') sub = 'main';
+      state.qext.cross = { type: type === 'monster' ? 'monster' : 'item', name };
+      state.qext.q = ''; state.qext.lv = 'all'; state.qext.status = 'all'; state.qext.reward = 'all'; state.qext.page = 0;
+      const xe = $('#qextSearch'); if (xe) xe.value = '';
+      const lv = $('#qextLv'); if (lv) lv.value = 'all';
+      renderQuests();
+      setQuestSubtab(sub, { keepCross: true });
+      if (focusId && qextRows) {
+        const idx = qextRows.findIndex((r) => r[1] === focusId);
+        if (idx >= 0) {
+          let pos = 0, n = 0;
+          for (let i = 0; i < qextRows.length; i++) { if (qextMatch(qextRows[i], i)) { if (i === idx) { pos = n; break; } n++; } }
+          state.qext.page = Math.floor(pos / QEXT_PAGE);
+        }
+      }
+      renderQext();
+      if (focusId) {
+        const card = document.querySelector(`#qextList .qext-card[data-qext-id="${focusId}"]`);
+        if (card) { if (card.scrollIntoView) card.scrollIntoView({ block: 'center', behavior: 'smooth' }); card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash'); }
+      }
+      renderBackBars();
+      toast(type === 'monster' ? `『${name}』이(가) 목표인 퀘스트를 모았어요` : `『${name}』 관련 퀘스트를 모았어요`);
+    }).catch(() => toast('전체 퀘스트 데이터를 불러오지 못했어요'));
   }
 
   // ════════════════════ 숙제 · 초기화 · 보스 타이머 ════════════════════
@@ -3207,6 +3898,7 @@
     if (!Array.isArray(state.quiz.picks) || state.quiz.picks.length !== 3) state.quiz.picks = [null, null, null];
     renderHomeServers();
     renderQuests();
+    renderQuestOverall();
     if (qextRows) renderQext();
     if (state.tab === 'codex') codexShown(); else updateCodexProgress(cx.tab);
     renderChecklist();

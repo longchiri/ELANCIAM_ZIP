@@ -1,5 +1,5 @@
-/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v10: 도감 제작법 rich 목록·재료 모음 역검색 + 아이템 아이콘 807) */
-const CACHE = 'el-v10';
+/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v11: 도감 교차 점프 · 퀘스트 619 완료 체크 + 보상 필터) */
+const CACHE = 'el-v11';
 const ASSETS = [
   './', './index.html', './css/style.css',
   './js/data.js', './js/mapdata.js', './js/sim.js', './js/notices.js', './js/app.js',
@@ -8,7 +8,7 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (e) => {
-  // 같은 el-v10 캐시 이름을 유지하는 재배포도 설치 때 최신 파일로 덮어쓰도록 HTTP 캐시를 건너뛰고 받는다
+  // 같은 el-v11 캐시 이름을 유지하는 재배포도 설치 때 최신 파일로 덮어쓰도록 HTTP 캐시를 건너뛰고 받는다
   e.waitUntil(
     caches.open(CACHE)
       .then((c) => Promise.all(ASSETS.map((u) => fetch(new Request(u, { cache: 'reload' }))
