@@ -152,6 +152,29 @@
     return `<span class="esim-ico" style="width:${size}px;height:${size}px"><img src="${esc(img)}" alt="" width="${size}" height="${size}"></span>`;
   }
 
+  // 목록 아이콘은 화면에 들어올 때만 하나씩 불러온다 (173장을 한꺼번에 요청하지 않게)
+  let enhIconIO = null;
+  function loadRowIcon(el) {
+    const src = el.dataset.esimIco; if (!src || el.dataset.loaded) return;
+    el.dataset.loaded = '1';
+    const img = document.createElement('img');
+    img.alt = ''; img.width = 32; img.height = 32; img.src = src;
+    el.textContent = ''; el.appendChild(img);
+  }
+  function watchEnhIcons(box) {
+    const targets = $$('[data-esim-ico]', box);
+    if (typeof IntersectionObserver !== 'function') { targets.forEach(loadRowIcon); return; }
+    if (enhIconIO) enhIconIO.disconnect();
+    enhIconIO = new IntersectionObserver((entries) => {
+      entries.forEach((en) => { if (en.isIntersecting) { loadRowIcon(en.target); enhIconIO.unobserve(en.target); } });
+    }, { root: box, rootMargin: '120px 0px' });
+    targets.forEach((el) => enhIconIO.observe(el));
+  }
+  function rowIconHTML(it) {
+    if (!it.img) return `<span class="esim-ico esim-ico-ph" style="width:32px;height:32px">${esc(String(it.name || '?').trim().slice(0, 1))}</span>`;
+    return `<span class="esim-ico esim-ico-load" data-esim-ico="${esc(it.img)}" style="width:32px;height:32px"></span>`;
+  }
+
   // ════════════════════════════════════════════════════════════════════
   //  강화 시뮬레이터
   // ════════════════════════════════════════════════════════════════════
@@ -354,12 +377,13 @@
     if (!list.length) { box.innerHTML = '<p class="esim-empty">조건에 맞는 장비가 없어요 — 필터나 검색어를 바꿔 보세요.</p>'; return; }
     box.innerHTML = list.map((it) => `
       <button type="button" class="esim-row${it.name === E.sel ? ' is-sel' : ''}" role="option" aria-selected="${it.name === E.sel}" data-esim-item="${esc(it.name)}">
-        ${iconHTML(it.img, it.name, 32)}
+        ${rowIconHTML(it)}
         <span class="esim-row-main">
           <span class="esim-row-name">${esc(it.name)}</span>
           <span class="esim-row-meta"><span class="esim-tag">${esc(it.grade)}</span><span class="esim-tag">${esc(it.major)} · ${esc(it.sub)}</span></span>
         </span>
       </button>`).join('');
+    watchEnhIcons(box);
   }
 
   function renderEnhPicked() {
