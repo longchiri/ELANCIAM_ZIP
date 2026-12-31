@@ -1,14 +1,14 @@
-/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v13: 대장간 강화 팝업 · 손맛 연출 · WebAudio 효과음) */
-const CACHE = 'el-v13';
+/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v14: 수집품도감 2,081건 · 사진 562장 · 펫 51 · 탈것 36 · 내정보 엑셀 체크리스트 · 석판 축복 시뮬레이터 시뮬레이터 탭 통합) */
+const CACHE = 'el-v14';
 const ASSETS = [
   './', './index.html', './css/style.css',
-  './js/data.js', './js/mapdata.js', './js/sim.js', './js/sim-enh.js', './js/notices.js', './js/app.js',
+  './js/data.js', './js/mapdata.js', './js/sim.js', './js/sim-enh.js', './js/collxlsx.js', './js/notices.js', './js/app.js',
   './manifest.webmanifest', './icons/icon.svg',
   './images/hero-forest.jpg', './images/map-world.jpg', './images/map-lorancia.jpg', './images/map-epiloria.jpg', './images/map-sernica.jpg'
 ];
 
 self.addEventListener('install', (e) => {
-  // 같은 el-v13 캐시 이름을 유지하는 재배포도 설치 때 최신 파일로 덮어쓰도록 HTTP 캐시를 건너뛰고 받는다
+  // 같은 캐시 이름을 유지하는 재배포도 설치 때 최신 파일로 덮어쓰도록 HTTP 캐시를 건너뛰고 받는다
   e.waitUntil(
     caches.open(CACHE)
       .then((c) => Promise.all(ASSETS.map((u) => fetch(new Request(u, { cache: 'reload' }))

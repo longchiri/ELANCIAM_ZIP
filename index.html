@@ -228,7 +228,7 @@
           </div>
           <div class="map-detail" id="mapDetail" hidden aria-live="polite"></div>
         </div>
-        <p class="map-hint">핀을 누르면 상세 카드가 열려요. <b>핀</b> 버튼을 켜고 지도를 누르면 <b>내 핀</b>을 남길 수 있어요. 완료 체크 · 내 핀 · 내 투력은 백업 JSON에도 함께 저장됩니다.</p>
+        <p class="map-hint">핀을 누르면 상세 카드가 열려요. <b>핀</b> 버튼을 켜고 지도를 누르면 <b>내 핀</b>을 남길 수 있어요. 완료 체크 · 내 핀 · 내 투력은 이 브라우저에 저장됩니다.</p>
         <div class="map-list-head">
           <h3 class="panel-title small">핀 목록</h3>
           <span class="muted" id="mapCount"></span>
@@ -245,7 +245,7 @@
       <section id="tab-quests" class="tab-panel" aria-labelledby="questTitle" hidden>
         <div class="panel-head">
           <h2 id="questTitle" class="panel-title">퀘스트 · 히든 · 의뢰 검색기</h2>
-          <p class="panel-desc">핵심 쪽지·히든 39건(로랜시아 쪽지 11단계 · 에필 쪽지 #1 · 세르니카 쪽지 #1 · 히든 14 · 시간 한정 3 · 해금/퀴즈 9) + 메인 232 · 서브 272 · 히든 115 = 전체 619건. 완료 체크는 이 기기에 저장되고 백업 JSON에도 담겨요.</p>
+          <p class="panel-desc">핵심 쪽지·히든 39건(로랜시아 쪽지 11단계 · 에필 쪽지 #1 · 세르니카 쪽지 #1 · 히든 14 · 시간 한정 3 · 해금/퀴즈 9) + 메인 232 · 서브 272 · 히든 115 = 전체 619건. 완료 체크는 이 브라우저에 저장되고, 도구 탭의 <b>내정보 백업하기 (엑셀)</b>로 다른 기기에 옮길 수 있어요.</p>
         </div>
         <div class="quest-subtabs" id="questSubtabs" role="tablist" aria-label="퀘스트 구분">
           <button type="button" class="qsub-tab is-active" data-qtab="core" role="tab" aria-selected="true">핵심·쪽지 <small>39</small></button>
@@ -309,7 +309,7 @@
           <div id="qextPager" class="codex-pager"></div>
         </div>
         <div class="notice-box">
-          <p>메인 232 · 서브 272 · 히든 115 = 619건 전체 퀘스트를 위 <b>메인 · 서브 · 히든</b> 탭에서 검색할 수 있어요. 완료 체크는 백업 JSON에도 함께 저장됩니다.</p>
+          <p>메인 232 · 서브 272 · 히든 115 = 619건 전체 퀘스트를 위 <b>메인 · 서브 · 히든</b> 탭에서 검색할 수 있어요. 완료 체크는 이 브라우저에 저장됩니다.</p>
         </div>
       </section>
 
@@ -331,9 +331,10 @@
           <button type="button" class="codex-subtab" data-codex="rates" role="tab" aria-selected="false">확률·마일스톤</button>
         </div>
         <div id="codexBackBar" class="jump-back-bar" hidden></div>
-        <div class="guild-viewbar" id="guildViewBar" role="tablist" aria-label="석판·길드 보기" hidden>
-          <button type="button" class="guild-viewbtn is-active" data-guild-view="sim" role="tab" aria-selected="true">석판 축복 시뮬레이터</button>
-          <button type="button" class="guild-viewbtn" data-guild-view="table" role="tab" aria-selected="false">전체 단계표 · 길드 연구 · 생활</button>
+        <div id="collPanel" class="coll-panel" hidden></div>
+        <div id="guildSimNote" class="guild-sim-note" hidden>
+          <span>석판 축복 시뮬레이터는 <b>시뮬레이터 탭</b>으로 옮겼어요 — 아래 표는 석판 · 길드 연구 · 생활 경험치 원데이터예요.</span>
+          <button type="button" class="btn small primary" id="guildSimOpen" data-guild-sim-open>석판 시뮬레이터 열기</button>
         </div>
         <div class="guild-viewbar life-viewbar" id="lifeViewBar" role="tablist" aria-label="생활·꾸미기 보기" hidden>
           <button type="button" class="guild-viewbtn is-active" data-life-view="furniture" role="tab" aria-selected="true">가구 <small>324</small></button>
@@ -348,7 +349,6 @@
           <button type="button" class="guild-viewbtn is-active" data-rec-view="crafts" role="tab" aria-selected="true">제작법 <small>402건</small></button>
           <button type="button" class="guild-viewbtn" data-rec-view="materials" role="tab" aria-selected="false">재료 모음 <small>57</small></button>
         </div>
-        <div id="guildSim" class="tsim" hidden></div>
         <div class="codex-toolbar">
           <label class="codex-search">
             <span class="sr-only">도감 검색</span>
@@ -357,7 +357,7 @@
           <select id="codexFilter1" class="codex-select" aria-label="분류 필터"></select>
           <select id="codexFilter2" class="codex-select" aria-label="세부 필터" hidden></select>
           <select id="ratesSection" class="codex-select rates-section" aria-label="표 섹션 선택" hidden></select>
-          <span id="codexProgress" class="progress-badge codex-progress">완료 0 / 1,935</span>
+          <span id="codexProgress" class="progress-badge codex-progress">완료 0 / 2,081</span>
         </div>
         <div id="recipeIngBar" class="cx-ingbar" hidden></div>
         <div class="codex-meta-row">
@@ -368,7 +368,7 @@
         <div id="codexPager" class="codex-pager"></div>
         <div id="codexExtra" class="codex-extra"></div>
         <div class="notice-box">
-          <p>수치·입수처·강화·제작 정보는 공개된 게임 데이터를 정리한 비공식 자료예요. 패치로 실제와 다를 수 있으니 게임 화면이 우선입니다. 체크한 보유·완료·발견 표시는 이 기기에 저장되고 백업 JSON에도 함께 담겨요.</p>
+          <p>수치·입수처·강화·제작 정보는 공개된 게임 데이터를 정리한 비공식 자료예요. 패치로 실제와 다를 수 있으니 게임 화면이 우선입니다. 체크한 보유·완료·발견 표시는 이 브라우저에 저장되고, 도구 탭의 <b>내정보 백업하기 (엑셀)</b>로 옮길 수 있어요.</p>
         </div>
       </section>
 
@@ -438,17 +438,20 @@
       <!-- ⚔️ 시뮬레이터 (직업 숙련 · 석판 축복↗ · 강화 · 마법 부여) -->
       <section id="tab-sim" class="tab-panel" aria-labelledby="simTitle" hidden>
         <div class="panel-head">
-          <h2 id="simTitle" class="panel-title">시뮬레이터 — 직업 숙련 · 강화 · 마법 부여</h2>
+          <h2 id="simTitle" class="panel-title">시뮬레이터 — 직업 숙련 · 석판 축복 · 강화 · 마법 부여</h2>
           <p class="panel-desc">수치는 공식 확률표와 비공식 참고 자료 기반이며 패치로 달라질 수 있어요 — 게임 화면이 우선입니다.</p>
         </div>
         <div class="sim-subtabs" id="simSubtabs" role="tablist" aria-label="시뮬레이터 종류">
           <button type="button" class="sim-subtab is-active" data-sim-pane="job" role="tab" aria-selected="true">직업 숙련</button>
-          <button type="button" class="sim-subtab sim-subtab-link" data-sim-jump="tablet" title="도감 → 석판·길드 탭의 석판 축복 시뮬레이터로 이동">석판 축복 <small>도감</small></button>
+          <button type="button" class="sim-subtab" data-sim-pane="tablet" role="tab" aria-selected="false">석판 축복</button>
           <button type="button" class="sim-subtab" data-sim-pane="enhance" role="tab" aria-selected="false">강화</button>
           <button type="button" class="sim-subtab" data-sim-pane="enchant" role="tab" aria-selected="false">마법 부여</button>
         </div>
         <div id="simPaneJob" class="sim-pane" role="tabpanel" aria-label="직업 숙련 시뮬레이터">
           <div id="simRoot"></div>
+        </div>
+        <div id="simPaneTablet" class="sim-pane" role="tabpanel" aria-label="석판 축복 시뮬레이터" hidden>
+          <div id="guildSim" class="tsim"></div>
         </div>
         <div id="simPaneEnhance" class="sim-pane" role="tabpanel" aria-label="강화 시뮬레이터" hidden></div>
         <div id="simPaneEnchant" class="sim-pane" role="tabpanel" aria-label="마법 부여 시뮬레이터" hidden></div>
@@ -510,7 +513,7 @@
           <!-- 장비 비교 -->
           <article class="card tool-card wide" id="toolCompare">
             <h3 class="card-title">장비 · 아이템 비교 틀 (+0 ~ +12)</h3>
-            <p class="card-desc">검증되지 않은 841종 DB를 베끼지 않고, <b>직접 입력하는 비교 계산기</b>만 제공해요. 인게임 툴팁의 기본 수치·강화 증가량을 넣고 A/B를 비교하세요. 내 JSON/CSV 데이터 불러오기 지원.</p>
+            <p class="card-desc">검증되지 않은 841종 DB를 베끼지 않고, <b>직접 입력하는 비교 계산기</b>만 제공해요. 인게임 툴팁의 기본 수치·강화 증가량을 넣고 A/B를 비교하세요. 직접 만든 비교 값(CSV) 불러오기 지원.</p>
             <div class="compare-grid">
               <fieldset class="compare-box">
                 <legend>아이템 A</legend>
@@ -533,8 +536,8 @@
             </div>
             <p class="result-main center" id="cmpResult">B가 A보다 44 높아요</p>
             <div class="compare-import">
-              <label class="sr-only" for="cmpImport">JSON/CSV 불러오기</label>
-              <textarea id="cmpImport" rows="2" placeholder="JSON: {&quot;a&quot;:{&quot;name&quot;:&quot;...&quot;,&quot;base&quot;:100,&quot;step&quot;:3,&quot;per&quot;:5,&quot;extra&quot;:0},&quot;b&quot;:{...}}  또는 CSV: 이름,기본,단계,단계당증가,추가옵션"></textarea>
+              <label class="sr-only" for="cmpImport">비교 값 불러오기</label>
+              <textarea id="cmpImport" rows="2" placeholder="이름,기본,단계,단계당증가,추가옵션 (한 줄에 A, 다음 줄에 B) — 예: 장비 A,100,3,5,0"></textarea>
               <button type="button" class="btn" id="cmpImportBtn">불러오기</button>
             </div>
           </article>
@@ -553,17 +556,15 @@
             <div class="quiz-box" id="classQuiz"></div>
           </article>
 
-          <!-- 백업 -->
+          <!-- 내정보 백업 -->
           <article class="card tool-card wide" id="toolBackup">
-            <h3 class="card-title">PC↔모바일 전체 기록 백업 · 복원</h3>
-            <p class="card-desc">숙제 체크, 퀘스트 완료, 보스 처치 기록, 숙련 빌드/슬롯, 테마, 내 서버를 JSON 하나로 내보내고 다른 기기에서 불러오세요.</p>
+            <h3 class="card-title">내정보 백업 · 불러오기 (엑셀)</h3>
+            <p class="card-desc">수집품도감에서 체크한 완료 항목을 엑셀 파일(.xlsx)로 저장하고, 다른 기기·브라우저에서 그대로 불러올 수 있어요. 파일은 이 브라우저 안에서만 만들어지고 어디에도 전송되지 않아요.</p>
             <div class="backup-actions">
-              <button type="button" class="btn primary" id="backupExport">JSON 내보내기</button>
-              <label class="btn ghost file-btn">파일 불러오기<input type="file" id="backupFile" accept="application/json,.json" hidden></label>
-              <button type="button" class="btn ghost" id="backupImportBtn">텍스트 JSON 복원</button>
+              <button type="button" class="btn primary" id="backupExport">내정보 백업하기 (엑셀)</button>
+              <label class="btn ghost file-btn">내정보 불러오기 (엑셀)<input type="file" id="backupFile" accept=".xlsx,.csv,.tsv" hidden></label>
             </div>
-            <label class="sr-only" for="backupJson">백업 JSON</label>
-            <textarea id="backupJson" rows="5" placeholder="내보내기를 누르면 여기에 백업 JSON이 채워져요. 다른 기기에서는 여기에 붙여넣고 '텍스트 JSON 복원'을 누르세요."></textarea>
+            <div id="backupMsg" class="coll-msg" hidden></div>
           </article>
 
           <!-- FAQ -->
@@ -616,6 +617,7 @@
 <script src="./js/mapdata.js"></script>
 <script src="./js/sim.js"></script>
 <script src="./js/sim-enh.js"></script>
+<script src="./js/collxlsx.js"></script>
 <script src="./js/notices.js"></script>
 <script src="./js/app.js"></script>
 </body>

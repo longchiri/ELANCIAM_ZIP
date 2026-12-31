@@ -14,6 +14,7 @@
   const clampInt = (v, min, max, def) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : def; };
 
   const paneJob = document.getElementById('simPaneJob');
+  const paneTablet = document.getElementById('simPaneTablet'); // el-v14: 석판 축복 시뮬레이터 (도감 → 시뮬레이터 탭으로 통합)
   const paneEnhance = document.getElementById('simPaneEnhance');
   const paneEnchant = document.getElementById('simPaneEnchant');
   const subtabs = document.getElementById('simSubtabs');
@@ -143,33 +144,32 @@
   }
 
   // ════════════════════ 하위 탭 전환 ════════════════════
+  function ensureTablet() {
+    const app = window.EL_APP;
+    if (app && app.ensureTabletSim) app.ensureTabletSim();
+  }
+
   function showPane(name) {
-    if (name !== 'job' && name !== 'enhance' && name !== 'enchant') return;
+    if (name !== 'job' && name !== 'tablet' && name !== 'enhance' && name !== 'enchant') return;
     $$('.sim-subtab[data-sim-pane]', subtabs).forEach((b) => {
       const on = b.dataset.simPane === name;
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
-    const panes = { job: paneJob, enhance: paneEnhance, enchant: paneEnchant };
+    const panes = { job: paneJob, tablet: paneTablet, enhance: paneEnhance, enchant: paneEnchant };
     Object.keys(panes).forEach((k) => { if (panes[k]) panes[k].hidden = k !== name; });
     if (name !== 'enhance') closeForge();
+    if (name === 'tablet') ensureTablet();
     if (name === 'enhance') ensureEnhance();
     if (name === 'enchant') ensureEnchant();
   }
 
   subtabs.addEventListener('click', (e) => {
-    const jump = e.target.closest('[data-sim-jump]');
-    if (jump) {
-      e.preventDefault();
-      e.stopPropagation();
-      const app = window.EL_APP;
-      if (app && app.openCodex) app.openCodex('guild');
-      if (app && app.switchTab) app.switchTab('codex');
-      return;
-    }
     const b = e.target.closest('[data-sim-pane]');
-    if (b) showPane(b.dataset.simPane);
+    if (b) { e.preventDefault(); showPane(b.dataset.simPane); }
   });
+  // 외부(도감 → 석판·길드의 '석판 시뮬레이터 열기')에서도 같은 하위 탭을 열 수 있게 노출
+  window.EL_SIM_PANE = { showPane };
 
   // ════════════════════ 공용 데이터 로드 · 파싱 ════════════════════
   const R = { enh: null, ench: null }; // R.enh = { normal:[12], blessed:[12] } · R.ench = 9 presets

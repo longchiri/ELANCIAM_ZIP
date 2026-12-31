@@ -20,6 +20,7 @@
     server: 'el_m_server', notify: 'el_m_notify', cmp: 'el_m_cmp', quiz: 'el_m_quiz',
     map: 'el_m_map', mapDone: 'el_m_mapdone',
     codexDone: 'el_m_codex_done', qextDone: 'el_m_qext_done', tabletSim: 'el_m_tablet_sim',
+    collDone: 'el_m_coll_done',
     todo: 'el_m_todo_custom'
   };
 
@@ -42,7 +43,7 @@
     questDone: new Set(store.json(K.quests, [])),
     qext: { q: '', lv: 'all', page: 0, status: 'all', reward: 'all', cross: null },
     qextDone: new Set(store.json(K.qextDone, [])),
-    codex: { tab: 'items', q: '', f1: '', f2: '', page: 0, guildView: 'sim', lifeView: 'furniture', ratesSheet: 'prob', ratesSec: -1, recView: 'crafts', recIng: '' },
+    codex: { tab: 'items', q: '', f1: '', f2: '', page: 0, guildView: 'table', lifeView: 'furniture', ratesSheet: 'prob', ratesSec: -1, recView: 'crafts', recIng: '', colCat: '', colStatus: 'all', colView: 'list' },
     map: { view: 'world', cp: null, pins: [], off: [], selected: null },
     mapDone: new Set(store.json(K.mapDone, [])),
     todo: { items: [], edit: false },
@@ -247,14 +248,14 @@
     const tiles = [
       { label: '3대륙 실제 지도', sub: '사냥터 · 보스 · 퀘스트 핀', tab: 'map' },
       { label: '도감 — 아이템·몬스터', sub: '아이템 1,303 · 몬스터 580', tab: 'codex', codex: 'items' },
-      { label: '도감 — 수집품도감', sub: '1,935개 완료 체크', tab: 'codex', codex: 'collection' },
+      { label: '도감 — 수집품도감', sub: '2,081개 완료 체크 · 사진', tab: 'codex', codex: 'collection' },
       { label: '퀘스트 검색기', sub: '쪽지 39 · 전체 619', tab: 'quests' },
       { label: '하루 숙제 체크', sub: '초기화 카운트다운', tab: 'daily' },
       { label: '숙련 시뮬레이터', sub: '7직업 × 12숙련', tab: 'sim' },
       { label: '소야 수수료 계산', sub: '5% · 묶음 단가', tab: 'tools', anchor: 'toolSoya' },
       { label: '채광 · 낚시 가이드', sub: '광맥 6 · 낚시터 22', tab: 'tools', anchor: 'toolGather' },
       { label: '직업 도감 · 성향 퀴즈', sub: '전투 7 · 생활 8', tab: 'tools', anchor: 'toolJobs' },
-      { label: '백업 · 복원', sub: 'PC↔모바일 JSON', tab: 'tools', anchor: 'toolBackup' }
+      { label: '내정보 백업 · 불러오기', sub: '엑셀 체크리스트', tab: 'tools', anchor: 'toolBackup' }
     ];
     el.innerHTML = `<div class="card quick-card"><h3 class="card-title">바로가기</h3><div class="quick-grid">${tiles.map((t) => `<button type="button" class="quick-tile" data-quick-tab="${t.tab}"${t.codex ? ` data-quick-codex="${t.codex}"` : ''}${t.anchor ? ` data-quick-anchor="${t.anchor}"` : ''}><span class="qi" aria-hidden="true"></span><span>${t.label}<small>${t.sub}</small></span></button>`).join('')}</div></div>`;
   }
@@ -478,7 +479,7 @@
       if (p.h) parts.push(`<p>${esc(p.h)}</p>`);
       if (p.note) parts.push(`<p class="muted">${esc(p.note)}</p>`);
     } else if (p.k === 'p') {
-      parts.push('<p class="muted">내가 지도에 남긴 핀 · 이 기기에만 저장되고 백업 JSON에도 함께 담겨요.</p>');
+      parts.push('<p class="muted">내가 지도에 남긴 핀 · 이 브라우저에만 저장돼요.</p>');
     }
     const acts = [];
     if (p.k === 'q' || p.k === 'n' || p.k === 'b') {
@@ -1335,7 +1336,7 @@
   const GRADE_CLS = { '신화': 'g-myth', '전설': 'g-leg', '영웅': 'g-epic', '희귀': 'g-rare', '고급': 'g-unc', '일반': 'g-com' };
   const CODEX_PLACE = {
     items: '이름 · 등급 · 능력치 · 입수처 검색', monsters: '이름 · 능력치 · 출현 위치 · 드롭 검색',
-    recipes: '제작 아이템 · 분류 · 재료 검색', collection: '세트 · 보상 능력치 · 필요한 재료 검색',
+    recipes: '제작 아이템 · 분류 · 재료 검색', collection: '수집 이름 · 필요 아이템 · 능력치 · 몬스터 검색',
     growth: '스킬 · 펫 · 탈것 이름 · 효과 검색', hunting: '사냥터 · 몬스터 · 지역 검색',
     echo: '장소 · 대륙 · 종류 검색', guild: '석판 · 길드 연구 · 생활 어빌리티 검색',
     life: '가구 · 머리·염색 · 업적 검색', rates: '확률 · 항목 · 단계 · 섹션 검색'
@@ -1371,13 +1372,26 @@
   function loadCodexDone() {
     const o = store.json(K.codexDone, {}) || {};
     cxDone.items = new Set(Array.isArray(o.items) ? o.items : []);
-    cxDone.col = new Set(Array.isArray(o.col) ? o.col.map(String) : []);
+    // el-v14: 수집품도감 완료 체크는 el_m_coll_done 에 따로 저장 (2,081건 키 = '분류|이름')
+    cxDone.col = new Set((store.json(K.collDone, []) || []).map(String));
     cxDone.echo = new Set(Array.isArray(o.echo) ? o.echo.map(String) : []);
     cxDone.furn = new Set(Array.isArray(o.furn) ? o.furn.map(String) : []);
     cxDone.ach = new Set(Array.isArray(o.ach) ? o.ach.map(String) : []);
   }
   function saveCodexDone() {
-    store.set(K.codexDone, JSON.stringify({ items: [...cxDone.items], col: [...cxDone.col], echo: [...cxDone.echo], furn: [...cxDone.furn], ach: [...cxDone.ach] }));
+    store.set(K.codexDone, JSON.stringify({ items: [...cxDone.items], echo: [...cxDone.echo], furn: [...cxDone.furn], ach: [...cxDone.ach] }));
+    store.set(K.collDone, JSON.stringify([...cxDone.col]));
+  }
+
+  // el-v14: collection.json + collection_detail.json(필요 아이템 476 · 펫 51 · 탈것 36) 을 한 번에 지연 로드
+  let collPromise = null;
+  function ensureCollectionData() {
+    if (!collPromise) {
+      collPromise = Promise.all([ensureCodexFile('data/collection.json'), ensureCodexFile('data/collection_detail.json')])
+        .then(([a, d]) => Object.assign({}, a, { detail: d }))
+        .catch((err) => { collPromise = null; throw err; });
+    }
+    return collPromise;
   }
 
   function ensureCodexFile(file) {
@@ -1413,9 +1427,8 @@
       };
       return cxData.recipes;
     } else if (tab === 'collection') {
-      rows = json.rows || [];
-      prepLinkCollection(json);
-      hay = rows.map((r) => low([r[0], r[1], r[2], r[3], r[4]]));
+      // el-v14: 수집품도감 2,081건 — 장비 284 · 아이템 699 · 낚시 467 · 수집품 111 · 업적 30 · 펫 수집 188 · 탈것 수집 141 · 몬스터 코인 161
+      return prepareCollectionTab(json);
     } else if (tab === 'growth') {
       (json.skills.rows || []).forEach((r) => rows.push(['skill', r]));
       (json.pets.rows || []).forEach((r) => rows.push(['pet', r]));
@@ -1487,7 +1500,7 @@
         f2: { label: '등급 필터', opts: [['', '전체 등급'], ['신화', '신화'], ['전설', '전설'], ['영웅', '영웅'], ['희귀', '희귀'], ['고급', '고급'], ['일반', '일반']] }
       };
     }
-    if (tab === 'collection') return { f1: { label: '수집 분류 필터', opts: [['', '전체 분류']].concat(uniq(rows.map((r) => r[0])).map((v) => [v, v])) }, f2: null };
+    if (tab === 'collection') return { f1: null, f2: null }; // el-v14: 분류 칩 · 상태 필터 · 서브뷰는 #collPanel 이 맡는다
     if (tab === 'growth') return {
       f1: { label: '구분 필터', opts: [['', '전체 구분'], ['skill', '스킬'], ['pet', '펫'], ['mount', '탈것']] },
       f2: { label: '등급 필터', opts: [['', '전체 등급']].concat(uniq(rows.map((x) => x[0] === 'skill' ? x[1][4] : x[1][1])).map((v) => [v, v])) }
@@ -1520,7 +1533,7 @@
       return;
     }
     const d = cxData[tab];
-    if (tab === 'collection') { el.hidden = false; el.textContent = `완료 ${fmtNum(cxDone.col.size)} / ${fmtNum(d ? d.rows.length : 1935)}`; }
+    if (tab === 'collection') { el.hidden = false; el.textContent = `완료 ${fmtNum(collDoneCount())} / ${fmtNum(d ? d.rows.length : 2081)}`; }
     else if (tab === 'items') { el.hidden = false; el.textContent = `보유 ${fmtNum(cxDone.items.size)} / ${fmtNum(d ? d.rows.length : 1303)}`; }
     else if (tab === 'echo') { el.hidden = false; el.textContent = `발견 ${fmtNum(cxDone.echo.size)} / ${fmtNum(d ? d.rows.length : 188)}`; }
     else el.hidden = true;
@@ -1563,7 +1576,7 @@
       if (cx.recIng && !(r[13] || []).some((g) => g.name === cx.recIng)) return false;
       return true;
     }
-    if (tab === 'collection') return !f1 || r[0] === f1;
+    if (tab === 'collection') return true; // el-v14: renderCollList 가 자체 필터(분류 칩 · 상태 · 검색 · 서브뷰)를 적용
     if (tab === 'growth') {
       if (f1 && r[0] !== f1) return false;
       if (f2) { const g = r[0] === 'skill' ? r[1][4] : r[1][1]; if (g !== f2) return false; }
@@ -1733,6 +1746,7 @@
 
   function renderCodexList() {
     const tab = cx.tab;
+    if (tab === 'collection') { renderCollList(); return; }
     const d = activeCodexRows(tab);
     if (!d) return;
     const q = cx.q.trim().toLowerCase();
@@ -1767,6 +1781,546 @@
       } else box.innerHTML = '';
     }
     renderGuildView();
+  }
+
+
+  // ════════════════════ el-v14: 수집품도감 (2,081건 — 수집 1,591 · 펫 수집 188 · 탈것 수집 141 · 몬스터 코인 161) ════════════════════
+  const COLL_CATS = ['장비', '아이템', '낚시', '수집품', '업적', '펫 수집', '탈것 수집', '몬스터 코인'];
+  const COLL_CAT_ALIAS = { '펫': '펫 수집', '탈것': '탈것 수집', '어종': '낚시' };
+  const COLL_STAT_RE = /^(.+?)\s*\+\s*([0-9]+(?:\.[0-9]+)?)\s*(%?)$/;
+  const COLL_DONE_MARKS = new Set(['☑', '✓', '✔', 'o', '1', 'true', '완료', 'y']);
+  const collImp = { last: null, error: '' };
+
+  function collNormName(s) { return String(s == null ? '' : s).replace(/\s+/g, '').toLowerCase(); }
+  function collKey(r) { return r.cat + '|' + r.name; }
+  function collDoneCount() {
+    const d = cxData.collection; if (!d) return 0;
+    let n = 0; cxDone.col.forEach((k) => { if (d.keyToIdx.has(k)) n++; }); return n;
+  }
+  // '다 모으면 오르는 능력치' 줄 → [{name, v10, pct, raw, odd}] (v10 = 소수 첫째 자리까지 ×10)
+  function collParseStats(txt) {
+    const out = [];
+    String(txt == null ? '' : txt).split('\n').forEach((ln) => {
+      ln.split(' · ').forEach((part) => {
+        const t = part.trim(); if (!t) return;
+        const m = COLL_STAT_RE.exec(t);
+        if (m) out.push({ name: m[1].trim(), v10: Math.round(parseFloat(m[2]) * 10), pct: m[3] === '%', raw: t });
+        else out.push({ name: t, v10: 0, pct: false, raw: t, odd: true });
+      });
+    });
+    return out;
+  }
+  function collStatChips(txt) {
+    return collParseStats(txt).map((s) => `<span class="cx-stat${s.odd ? ' is-odd' : ''}">${esc(s.raw)}</span>`).join('');
+  }
+  // 드롭 몬스터 (지역) / 낚시 장소 텍스트 → 검색용 이름 목록 (몬스터 이름 · 지역 이름 · 낚시 장소)
+  function collDropNames(txt) {
+    const out = [];
+    String(txt || '').split('\n').forEach((ln) => {
+      const t = ln.trim(); if (!t) return;
+      let m = /^Lv\.\d+\s+(.+?)\s+\(([^)]+)\)$/.exec(t);
+      if (m) { out.push(m[1], m[2]); return; }
+      m = /^낚시:\s*(.+)$/.exec(t);
+      if (m) { m[1].split(',').forEach((x) => { if (x.trim()) out.push(x.trim()); }); return; }
+      out.push(t);
+    });
+    return out;
+  }
+
+  function prepareCollectionTab(json) {
+    if (cxData.collection) return cxData.collection;
+    const rows = json.rows || [];
+    const detail = json.detail || { items: {}, pets: [], mounts: [] };
+    const items = detail.items || {}; const pets = detail.pets || []; const mounts = detail.mounts || [];
+    const petByName = new Map(pets.map((p) => [p.name, p]));
+    const mountByName = new Map(mounts.map((m) => [m.name, m]));
+    const keyToIdx = new Map(), exactKey = new Map(), nameExact = new Map(), normMap = new Map();
+    rows.forEach((r, i) => {
+      const k = collKey(r);
+      keyToIdx.set(k, i); exactKey.set(k, i);
+      if (!nameExact.has(r.name)) nameExact.set(r.name, i);
+      const nn = collNormName(r.name);
+      if (!normMap.has(nn)) normMap.set(nn, []);
+      normMap.get(nn).push(i);
+    });
+    const usedBy = new Map(), usedPet = new Map(), usedMount = new Map();
+    rows.forEach((r, i) => {
+      const m = r.cat === '펫 수집' ? usedPet : r.cat === '탈것 수집' ? usedMount : usedBy;
+      (r.need || []).forEach((n) => {
+        if (!m.has(n.name)) m.set(n.name, []);
+        const arr = m.get(n.name); if (arr[arr.length - 1] !== i) arr.push(i);
+      });
+    });
+    const hay = rows.map((r) => {
+      const parts = [r.cat, r.name, r.stat];
+      (r.need || []).forEach((n) => {
+        parts.push(n.name);
+        const it = items[n.name];
+        if (it && it.drop) collDropNames(it.drop).forEach((x) => parts.push(x));
+      });
+      return low(parts);
+    });
+    const itemNames = Object.keys(items);
+    const itemHay = new Map(itemNames.map((nm) => { const it = items[nm]; return [nm, low([it.name, it.kind, it.grade, it.desc, it.src, it.craft, it.drop, it.used])]; }));
+    const petHay = new Map(pets.map((p) => [p.name, low([p.name, p.grade, p.stat, '펫', '펫 수집'])]));
+    const mountHay = new Map(mounts.map((m) => [m.name, low([m.name, m.grade, m.effect, '탈것', '탈것 수집', '이동속도 ' + m.speed])]));
+    cxData.collection = { rows, hay, cats: json.cats || [], detail, items, pets, mounts, petByName, mountByName, keyToIdx, exactKey, nameExact, normMap, usedBy, usedPet, usedMount, itemNames, itemHay, petHay, mountHay };
+    prepLinkCollection(json);
+    return cxData.collection;
+  }
+
+  // ── 요약 바 · 분류 칩 · 상태 필터 · 서브뷰 · 내정보 버튼 (진행률/누적 능력치 실시간 갱신) ──
+  function renderCollPanel() {
+    const box = $('#collPanel'); const d = cxData.collection;
+    if (!box || !d) return;
+    if (!box.dataset.built) {
+      box.innerHTML = `
+        <div class="coll-summary">
+          <div class="coll-sum-card coll-prog-card">
+            <div class="coll-prog-head"><span class="coll-prog-title">수집 진행률</span><b id="collProgTxt">완료 0 / ${fmtNum(d.rows.length)} · 0.0%</b></div>
+            <div class="coll-bar" role="progressbar" aria-label="수집품도감 진행률" aria-valuemin="0" aria-valuemax="${d.rows.length}" aria-valuenow="0"><span id="collBarFill"></span></div>
+            <div class="coll-tools">
+              <label class="btn small primary coll-file-btn" for="collFile">내정보 불러오기 (엑셀)</label>
+              <input type="file" id="collFile" class="coll-file" accept=".xlsx,.csv,.tsv" hidden>
+              <button type="button" class="btn small" id="collSave">브라우저에 저장하기</button>
+              <button type="button" class="btn small ghost" id="collExport">내정보 백업하기 (엑셀)</button>
+              <button type="button" class="btn small ghost" id="collClear">초기화</button>
+            </div>
+            <div id="collUploadMsg" class="coll-msg" hidden></div>
+          </div>
+          <div class="coll-sum-card coll-stat-card">
+            <div class="coll-stat-head"><b>누적 능력치 합산</b><small id="collStatNote">체크한 수집 항목의 능력치를 자동 합산해요</small></div>
+            <div id="collStatChips" class="coll-stat-chips"></div>
+          </div>
+        </div>
+        <div class="coll-chips" id="collCats" role="tablist" aria-label="수집 분류"></div>
+        <div class="coll-subrow">
+          <div class="coll-status" id="collStatus" role="group" aria-label="완료 상태 필터"></div>
+          <div class="coll-views" id="collViews" role="tablist" aria-label="수집품도감 보기"></div>
+        </div>`;
+      box.dataset.built = '1';
+    }
+    collUpdateSummary();
+  }
+
+  function collUpdateSummary() {
+    const box = $('#collPanel'); const d = cxData.collection;
+    if (!box || !d) return;
+    const rows = d.rows; const total = rows.length;
+    const doneTotal = collDoneCount();
+    const pct = total ? (doneTotal / total * 100) : 0;
+    const pctTxt = pct >= 100 ? '100%' : pct.toFixed(1) + '%';
+    const pt = $('#collProgTxt'); if (pt) pt.textContent = `완료 ${fmtNum(doneTotal)} / ${fmtNum(total)} · ${pctTxt}`;
+    const fill = $('#collBarFill'); if (fill) fill.style.width = pct.toFixed(2) + '%';
+    const bar = box.querySelector('.coll-bar'); if (bar) { bar.setAttribute('aria-valuenow', String(doneTotal)); bar.setAttribute('aria-valuetext', `완료 ${fmtNum(doneTotal)} / ${fmtNum(total)} · ${pctTxt}`); }
+    // 분류별 완료 수
+    const tot = {}, done = {};
+    rows.forEach((r) => {
+      tot[r.cat] = (tot[r.cat] || 0) + 1;
+      if (cxDone.col.has(collKey(r))) done[r.cat] = (done[r.cat] || 0) + 1;
+    });
+    const cats = $('#collCats');
+    if (cats) {
+      const list = [['', '전체', doneTotal, total]].concat(COLL_CATS.map((c) => [c, c, done[c] || 0, tot[c] || 0]));
+      cats.innerHTML = list.map(([v, l, dn, n]) => {
+        const on = (cx.colCat || '') === v;
+        return `<button type="button" class="coll-chip${on ? ' is-active' : ''}" data-coll-cat="${esc(v)}" data-coll-total="${n}" data-coll-done="${dn}" role="tab" aria-selected="${on}">${esc(l)} <b>${fmtNum(dn)}</b>/${fmtNum(n)}</button>`;
+      }).join('');
+    }
+    const st = $('#collStatus');
+    if (st) st.innerHTML = [['all', '전체'], ['todo', '미완료'], ['done', '완료']].map(([v, l]) => `<button type="button" class="coll-sbtn${(cx.colStatus || 'all') === v ? ' is-active' : ''}" data-coll-status="${v}" aria-pressed="${(cx.colStatus || 'all') === v}">${l}</button>`).join('');
+    const vw = $('#collViews');
+    if (vw) {
+      const list = [['list', '수집 목록', total, '건'], ['items', '필요 아이템 상세', d.itemNames.length, '종'], ['pets', '펫 도감', d.pets.length, '마리'], ['mounts', '탈것 도감', d.mounts.length, '종']];
+      vw.innerHTML = list.map(([v, l, n, u]) => `<button type="button" class="coll-viewbtn${(cx.colView || 'list') === v ? ' is-active' : ''}" data-coll-view="${v}" role="tab" aria-selected="${(cx.colView || 'list') === v}">${l} <small>${fmtNum(n)}${u}</small></button>`).join('');
+    }
+    // 누적 능력치
+    const sum = new Map(); let odd = 0; const oddNames = [];
+    cxDone.col.forEach((key) => {
+      const i = d.keyToIdx.get(key); if (i == null) return;
+      collParseStats(d.rows[i].stat).forEach((s) => {
+        if (s.odd) { odd++; if (oddNames.length < 5 && oddNames.indexOf(s.raw) < 0) oddNames.push(s.raw); return; }
+        const k = s.name + (s.pct ? '%' : '');
+        const cur = sum.get(k) || { name: s.name, pct: s.pct, v10: 0 };
+        cur.v10 += s.v10; sum.set(k, cur);
+      });
+    });
+    const list = [...sum.values()].sort((a, b) => Math.abs(b.v10) - Math.abs(a.v10) || a.name.localeCompare(b.name, 'ko'));
+    const sc = $('#collStatChips');
+    if (sc) sc.innerHTML = (list.length
+      ? list.map((s) => `<span class="coll-stat-chip${s.pct ? ' is-pct' : ''}"><b>${esc(s.name)}</b> +${fmtTenths(s.v10)}${s.pct ? '%' : ''}</span>`).join('')
+      : '<span class="tsim-empty">아직 체크한 수집 항목이 없어요 — 완료한 항목을 체크하면 능력치가 여기서 합산돼요.</span>')
+      + (odd ? `<span class="coll-stat-odd">해석하지 못한 능력치 표기 ${fmtNum(odd)}건: ${esc(oddNames.join(', '))}${odd > oddNames.length ? ' …' : ''}</span>` : '');
+    const note = $('#collStatNote');
+    if (note) note.textContent = list.length ? `${list.length}종 능력치 합산 · 체크 ${fmtNum(doneTotal)}건` : '체크한 수집 항목의 능력치를 자동 합산해요';
+    box.classList.toggle('is-sub', (cx.colView || 'list') !== 'list');
+    collRenderMsg();
+  }
+
+  function collRenderMsg() {
+    const els = [$('#collUploadMsg'), $('#backupMsg')].filter(Boolean);
+    if (!els.length) return;
+    if (collImp.error) { els.forEach((el) => { el.hidden = false; el.className = 'coll-msg is-err'; el.textContent = '❌ ' + collImp.error; }); return; }
+    const r = collImp.last;
+    if (!r) { els.forEach((el) => { el.hidden = true; el.textContent = ''; }); return; }
+    const html = `<b>${esc(r.file)}</b> → <b>${fmtNum(r.matched)}건 매칭 완료</b> · 신규 체크 ${fmtNum(r.added)}건 · 미매칭 ${fmtNum(r.unmatched)}건${r.skipped ? ` · 미체크 ${fmtNum(r.skipped)}건 건너뜀` : ''}${r.misses.length ? `<br><small>미매칭 예: ${esc(r.misses.join(', '))}${r.unmatched > r.misses.length ? ' …' : ''}</small>` : ''}`;
+    els.forEach((el) => { el.hidden = false; el.className = 'coll-msg is-ok'; el.innerHTML = html; });
+  }
+
+  // ── 수집 목록 · 필요 아이템 상세 · 펫 도감 · 탈것 도감 ──
+  function collNeedChips(r) {
+    const d = cxData.collection;
+    return (r.need || []).map((n) => {
+      const icon = itemIconHTML(n.img, n.name, 20);
+      const txt = `<span class="cx-need-t">${esc(n.name)}</span>${n.enh ? `<span class="cx-need-enh">+${n.enh}강</span>` : ''}<span class="cx-need-q">×${fmtNum(n.qty)}</span>`;
+      if (d.items[n.name]) return `<button type="button" class="cx-needchip" data-coll-detail="${esc(n.name)}" title="${esc(n.name)} — 필요 아이템 상세 보기">${icon}${txt}</button>`;
+      if (d.petByName.has(n.name)) return `<button type="button" class="cx-needchip" data-coll-pet="${esc(n.name)}" title="${esc(n.name)} — 펫 도감에서 보기">${icon}${txt}</button>`;
+      if (d.mountByName.has(n.name)) return `<button type="button" class="cx-needchip" data-coll-mount="${esc(n.name)}" title="${esc(n.name)} — 탈것 도감에서 보기">${icon}${txt}</button>`;
+      return `<span class="cx-needchip cx-needchip-plain">${icon}${txt}</span>`;
+    }).join('');
+  }
+
+  function collRowHTML(i) {
+    const r = cxData.collection.rows[i];
+    const key = collKey(r);
+    const done = cxDone.col.has(key);
+    return `<div class="cx-row cx-col-row${done ? ' is-done' : ''}" data-cx-row="${i}" data-coll-row="${i}" data-coll-key="${esc(key)}" role="button" tabindex="0">
+      <input type="checkbox" class="cx-check" data-cx-check="col" data-cx-key="${esc(key)}" ${done ? 'checked' : ''} aria-label="${esc(r.name)} 완료 체크">
+      ${itemIconHTML(r.img, r.name, 32)}
+      <span class="cx-tag cx-colcat">${esc(r.cat)}</span>
+      <span class="cx-main">
+        <b class="cx-name">${esc(r.name)}</b>
+        <span class="cx-stats">${collStatChips(r.stat)}</span>
+        <span class="cx-needs">${collNeedChips(r)}</span>
+      </span>
+    </div>`;
+  }
+  function collItemRowHTML(name) {
+    const it = cxData.collection.items[name];
+    return `<div class="cx-row cx-det-row" data-coll-detail="${esc(name)}" role="button" tabindex="0">
+      ${itemIconHTML(it.img, it.name, 32)}
+      ${gradeTag(it.grade)}
+      <span class="cx-tag">${esc(it.kind)}</span>
+      <span class="cx-main"><b class="cx-name">${esc(it.name)}</b><small>${esc(it.src)}</small></span>
+    </div>`;
+  }
+  function collPetCardHTML(p) {
+    return `<article class="coll-card" data-coll-pet="${esc(p.name)}" role="button" tabindex="0">
+      <span class="coll-card-img"><img src="${esc(p.img)}" alt="" width="142" height="141" loading="lazy" decoding="async"></span>
+      <span class="coll-card-body">
+        <span class="coll-card-top"><b class="coll-card-name">${esc(p.name)}</b>${gradeTag(p.grade)}</span>
+        <small class="coll-card-meta">최대 Lv.${p.maxLv} · 쓰이는 수집 ${p.n}개</small>
+        <span class="coll-card-lines">${String(p.stat || '').split('\n').filter(Boolean).slice(0, 4).map((x) => `<span class="coll-line">${esc(x)}</span>`).join('')}</span>
+      </span>
+    </article>`;
+  }
+  function collMountCardHTML(m) {
+    return `<article class="coll-card" data-coll-mount="${esc(m.name)}" role="button" tabindex="0">
+      <span class="coll-card-img"><img src="${esc(m.img)}" alt="" width="117" height="117" loading="lazy" decoding="async"></span>
+      <span class="coll-card-body">
+        <span class="coll-card-top"><b class="coll-card-name">${esc(m.name)}</b>${gradeTag(m.grade)}</span>
+        <small class="coll-card-meta">이동속도 ${m.speed} · 쓰이는 수집 ${m.n}개</small>
+        <span class="coll-card-lines">${String(m.effect || '').split('\n').filter(Boolean).slice(0, 4).map((x) => `<span class="coll-line">${esc(x)}</span>`).join('')}</span>
+      </span>
+    </article>`;
+  }
+
+  function renderCollList() {
+    const d = cxData.collection; if (!d) return;
+    const list = $('#codexList'); const cnt = $('#codexCount'); const pager = $('#codexPager');
+    renderCollPanel();
+    const view = cx.colView || 'list';
+    const q = cx.q.trim().toLowerCase();
+    let keys = [], htmlFor = null, unit = '건';
+    if (view === 'list') {
+      for (let i = 0; i < d.rows.length; i++) {
+        const r = d.rows[i];
+        if (cx.colCat && r.cat !== cx.colCat) continue;
+        const done = cxDone.col.has(collKey(r));
+        if (cx.colStatus === 'todo' && done) continue;
+        if (cx.colStatus === 'done' && !done) continue;
+        if (q && d.hay[i].indexOf(q) < 0) continue;
+        keys.push(i);
+      }
+      htmlFor = collRowHTML; unit = '건';
+    } else if (view === 'items') {
+      keys = d.itemNames.filter((nm) => !q || d.itemHay.get(nm).indexOf(q) >= 0);
+      htmlFor = collItemRowHTML; unit = '종';
+    } else if (view === 'pets') {
+      keys = d.pets.filter((p) => !q || d.petHay.get(p.name).indexOf(q) >= 0).map((p) => p.name);
+      htmlFor = (nm) => collPetCardHTML(d.petByName.get(nm)); unit = '마리';
+    } else {
+      keys = d.mounts.filter((m) => !q || d.mountHay.get(m.name).indexOf(q) >= 0).map((m) => m.name);
+      htmlFor = (nm) => collMountCardHTML(d.mountByName.get(nm)); unit = '종';
+    }
+    const total = keys.length;
+    const pages = Math.max(1, Math.ceil(total / CODEX_PAGE));
+    if (cx.page >= pages) cx.page = pages - 1;
+    if (cx.page < 0) cx.page = 0;
+    const slice = keys.slice(cx.page * CODEX_PAGE, (cx.page + 1) * CODEX_PAGE);
+    if (list) {
+      list.className = 'codex-list' + ((view === 'pets' || view === 'mounts') ? ' coll-card-grid' : '');
+      list.innerHTML = total ? slice.map(htmlFor).join('') : '<div class="quest-empty">조건에 맞는 항목이 없어요. 검색어나 필터를 바꿔 보세요.</div>';
+    }
+    if (cnt) cnt.textContent = total ? `총 ${fmtNum(total)}${unit} · ${cx.page + 1} / ${pages} 페이지` : '검색 결과 0건';
+    renderPager(pager, cx.page, pages, 'data-cx-page');
+    updateCodexProgress('collection');
+  }
+
+  // ── 상세 모달 (필요 아이템 상세 · 수집 항목 · 펫 · 탈것) ──
+  function collShowModal(title, bodyHTML, kind, key) {
+    const modal = $('#codexModal'); if (!modal) return;
+    cxModalFocus = document.activeElement; cxModalTab = kind || 'coll'; cxModalIdx = key == null ? -1 : key; cxModalToken++;
+    const t = $('#codexModalTitle'); if (t) t.textContent = title;
+    const b = $('#codexModalBody'); if (b) b.innerHTML = bodyHTML;
+    modal.hidden = false;
+    document.body.classList.add('modal-open');
+    const cb = modal.querySelector('.codex-modal-close'); if (cb) cb.focus();
+    renderBackBars();
+  }
+  function collDropLineHTML(line) {
+    const t = String(line || '').trim();
+    let m = /^Lv\.(\d+)\s+(.+?)\s+\(([^)]+)\)$/.exec(t);
+    if (m) return `<div class="coll-drop-row"><span class="coll-drop-lv">Lv.${m[1]}</span><button type="button" class="cx-link" data-cx-monster="${esc(m[2])}" title="${esc(m[2])} — 몬스터 도감에서 보기">${esc(m[2])}</button><small class="coll-drop-place">${esc(m[3])}</small></div>`;
+    m = /^낚시:\s*(.+)$/.exec(t);
+    if (m) return `<div class="coll-drop-row"><span class="cx-tag">낚시</span><span class="cx-stats">${m[1].split(',').map((x) => `<span class="cx-stat">${esc(x.trim())}</span>`).join('')}</span></div>`;
+    return `<div class="coll-drop-row">${esc(t)}</div>`;
+  }
+  function collUsedListHTML(arr, catOf) {
+    const d = cxData.collection;
+    if (!arr || !arr.length) return '<span class="muted">아직 쓰이는 수집이 없어요.</span>';
+    return arr.map((i) => `<button type="button" class="cx-link coll-used-link" data-coll-jump="${i}">${esc(d.rows[i].name)}${catOf ? `<span class="coll-used-cat">${esc(d.rows[i].cat)}</span>` : ''}</button>`).join('');
+  }
+  function collOpenItemModal(name) {
+    const d = cxData.collection; const it = d && d.items[name]; if (!it) return;
+    const used = d.usedBy.get(name) || [];
+    const src = String(it.src || '').split(',').map((s) => s.trim()).filter(Boolean);
+    const craft = String(it.craft || '').split(' · ').filter(Boolean);
+    const dropLines = String(it.drop || '').split('\n').filter(Boolean);
+    let h = `<div class="coll-det-head">${itemIconHTML(it.img, it.name, 48)}
+      <div class="coll-det-meta"><div class="coll-det-tags">${gradeTag(it.grade)}<span class="cx-tag">${esc(it.kind)}</span></div>
+      <p class="coll-det-desc">${esc(it.desc)}</p></div></div>`;
+    h += '<dl class="cx-dl coll-dl">';
+    h += `<dt>획득처</dt><dd><span class="cx-stats">${src.map((s) => `<span class="cx-stat">${esc(s)}</span>`).join('')}</span></dd>`;
+    h += `<dt>제작 재료</dt><dd>${craft.length ? `<span class="cx-stats">${craft.map((s) => `<span class="cx-stat">${esc(s)}</span>`).join('')}</span>` : '<span class="muted">제작 재료 없음</span>'}</dd>`;
+    h += `<dt>드롭 몬스터 (지역) / 낚시 장소</dt><dd class="coll-drop-list">${dropLines.length ? dropLines.map(collDropLineHTML).join('') : '<span class="muted">정보 없음</span>'}</dd>`;
+    h += `<dt>쓰이는 수집 (${used.length})</dt><dd><div class="coll-used-list">${collUsedListHTML(used, true)}</div>${it.used ? `<p class="coll-used-note">수집 목록 표기: ${esc(it.used)}</p>` : ''}</dd>`;
+    h += '</dl>';
+    collShowModal(it.name, h, 'collItem', name);
+  }
+  function collOpenCollectibleModal(i) {
+    const d = cxData.collection; const r = d && d.rows[i]; if (!r) return;
+    let h = `<div class="coll-det-head">${itemIconHTML(r.img, r.name, 48)}
+      <div class="coll-det-meta"><div class="coll-det-tags"><span class="cx-tag">${esc(r.cat)}</span></div>
+      <p class="coll-det-desc">${r.need.length}개 아이템을 모으면 얻는 수집 항목이에요.</p></div></div>`;
+    h += '<dl class="cx-dl coll-dl">';
+    h += `<dt>다 모으면 오르는 능력치</dt><dd><span class="cx-stats">${collStatChips(r.stat)}</span></dd>`;
+    h += `<dt>필요 아이템 (${r.need.length})</dt><dd><div class="cx-needs">${collNeedChips(r)}</div></dd>`;
+    h += '</dl>';
+    collShowModal(r.name, h, 'collRow', i);
+  }
+  function collOpenPetModal(name) {
+    const d = cxData.collection; const p = d && d.petByName.get(name); if (!p) return;
+    const used = d.usedPet.get(name) || [];
+    let h = `<div class="coll-det-head"><span class="coll-card-img"><img src="${esc(p.img)}" alt="" width="142" height="141" loading="lazy" decoding="async"></span>
+      <div class="coll-det-meta"><div class="coll-det-tags">${gradeTag(p.grade)}<span class="cx-tag">펫</span></div>
+      <p class="coll-det-desc">최대 레벨 ${p.maxLv} · 쓰이는 수집 ${p.n}개</p></div></div>`;
+    h += '<dl class="cx-dl coll-dl">';
+    h += `<dt>기여 스탯</dt><dd><span class="cx-stats">${String(p.stat || '').split('\n').filter(Boolean).map((x) => `<span class="cx-stat">${esc(x)}</span>`).join('')}</span></dd>`;
+    h += `<dt>쓰이는 수집 (${used.length})</dt><dd><div class="coll-used-list">${collUsedListHTML(used, false)}</div>${p.used ? `<p class="coll-used-note">수집 목록 표기: ${esc(p.used)}</p>` : ''}</dd>`;
+    h += '</dl>';
+    collShowModal(name, h, 'collPet', name);
+  }
+  function collOpenMountModal(name) {
+    const d = cxData.collection; const m = d && d.mountByName.get(name); if (!m) return;
+    const used = d.usedMount.get(name) || [];
+    let h = `<div class="coll-det-head"><span class="coll-card-img"><img src="${esc(m.img)}" alt="" width="117" height="117" loading="lazy" decoding="async"></span>
+      <div class="coll-det-meta"><div class="coll-det-tags">${gradeTag(m.grade)}<span class="cx-tag">탈것</span></div>
+      <p class="coll-det-desc">이동속도 ${m.speed} · 쓰이는 수집 ${m.n}개</p></div></div>`;
+    h += '<dl class="cx-dl coll-dl">';
+    h += `<dt>장착 효과</dt><dd><span class="cx-stats">${String(m.effect || '').split('\n').filter(Boolean).map((x) => `<span class="cx-stat">${esc(x)}</span>`).join('')}</span></dd>`;
+    h += `<dt>쓰이는 수집 (${used.length})</dt><dd><div class="coll-used-list">${collUsedListHTML(used, false)}</div>${m.used ? `<p class="coll-used-note">수집 목록 표기: ${esc(m.used)}</p>` : ''}</dd>`;
+    h += '</dl>';
+    collShowModal(name, h, 'collMount', name);
+  }
+
+  // 필요 아이템 상세의 '쓰이는 수집' → 수집 목록의 그 행으로 점프
+  function collJumpToRow(idx) {
+    const d = cxData.collection; if (!d || !d.rows[idx]) return;
+    closeCodexModal();
+    cx.tab = 'collection'; cx.colView = 'list'; cx.colCat = ''; cx.colStatus = 'all'; cx.q = '';
+    cx.page = Math.floor(idx / CODEX_PAGE);
+    const search = $('#codexSearch'); if (search) search.value = '';
+    renderCodexSubtabs();
+    renderCodexActive();
+    const row = $('#codexList [data-coll-row="' + idx + '"]');
+    if (row) {
+      try { row.scrollIntoView({ block: 'center' }); } catch (e) {}
+      row.classList.add('coll-flash');
+      setTimeout(() => row.classList.remove('coll-flash'), 1800);
+    }
+  }
+
+  // ── 내정보: 체크리스트 엑셀 불러오기 · 백업(엑셀) · 브라우저 저장 · 초기화 ──
+  function collMapCat(c) { const s = String(c == null ? '' : c).trim(); return COLL_CAT_ALIAS[s] || s; }
+  function collIsMarked(v) { const s = String(v == null ? '' : v).trim().toLowerCase(); return COLL_DONE_MARKS.has(s); }
+  function collMatchRow(d, cat, name) {
+    if (cat) { const i = d.exactKey.get(cat + '|' + name); if (i != null) return i; }
+    else { const i = d.nameExact.get(name); if (i != null) return i; }
+    const cands = d.normMap.get(collNormName(name)) || [];
+    if (!cands.length) return null;
+    if (cat) { const same = cands.filter((i) => d.rows[i].cat === cat); if (same.length) return same[0]; }
+    const byExactName = d.nameExact.get(String(name).trim());
+    return byExactName != null ? byExactName : cands[0];
+  }
+  function collPickSheet(sheets) {
+    let sh = sheets.find((x) => String(x.name || '').trim() === '완료 체크리스트');
+    if (!sh) {
+      sh = sheets.find((x) => (x.rows || []).slice(0, 10).some((r) => { const t = (r || []).map((v) => String(v == null ? '' : v).trim()); return t.indexOf('수집 이름') >= 0 || (t.indexOf('분류') >= 0 && t.indexOf('이름') >= 0); }));
+    }
+    if (!sh) return null;
+    const rows = sh.rows || [];
+    let hi = 0;
+    for (let i = 0; i < Math.min(rows.length, 12); i++) {
+      const t = (rows[i] || []).map((v) => String(v == null ? '' : v).trim());
+      if (t.indexOf('수집 이름') >= 0 || (t.indexOf('분류') >= 0 && t.indexOf('이름') >= 0)) { hi = i; break; }
+    }
+    return { name: sh.name, rows, headerIdx: hi };
+  }
+  function collApplyRows(sheet, fileName) {
+    const d = cxData.collection;
+    const rows = sheet.rows || []; const head = (rows[sheet.headerIdx] || []).map((v) => String(v == null ? '' : v).trim());
+    const iDone = head.indexOf('완료'), iCat = head.indexOf('분류'), iName = head.indexOf('수집 이름');
+    if (iName < 0) throw new Error('「수집 이름」 열을 찾지 못했어요');
+    const hasDone = iDone >= 0;
+    let matched = 0, added = 0, unmatched = 0, skipped = 0; const misses = [];
+    for (let ri = sheet.headerIdx + 1; ri < rows.length; ri++) {
+      const row = rows[ri] || [];
+      const name = String(row[iName] == null ? '' : row[iName]).trim(); if (!name) continue;
+      if (hasDone && !collIsMarked(row[iDone])) { skipped++; continue; }
+      const cat = iCat >= 0 ? collMapCat(row[iCat]) : '';
+      const idx = collMatchRow(d, cat, name);
+      if (idx == null) { unmatched++; if (misses.length < 8) misses.push((cat ? cat + ' ' : '') + name); continue; }
+      matched++;
+      const key = collKey(d.rows[idx]);
+      if (!cxDone.col.has(key)) { cxDone.col.add(key); added++; }
+    }
+    saveCodexDone();
+    collImp.last = { file: fileName, sheet: sheet.name, matched, added, unmatched, skipped, misses };
+    collImp.error = '';
+    return collImp.last;
+  }
+  async function collImportFile(file) {
+    if (!file) return;
+    if (cxData.collection == null) {
+      try { prepareCollectionTab(await ensureCollectionData()); }
+      catch (e) { collImp.last = null; collImp.error = '수집품도감 데이터를 불러오지 못했어요'; collRenderMsg(); toast('❌ ' + collImp.error); return; }
+    }
+    const d = cxData.collection;
+    try {
+      const P = window.EL_COLLXLSX; if (!P) throw new Error('체크리스트를 읽을 수 없어요');
+      const sheets = await P.parseFile(file);
+      const sheet = collPickSheet(sheets);
+      if (!sheet) throw new Error('완료 체크리스트 시트를 찾지 못했어요 (분류 · 수집 이름 열이 있는 시트가 필요해요)');
+      const r = collApplyRows(sheet, file.name || '체크리스트');
+      if (state.tab === 'codex' && cx.tab === 'collection') renderCodexActive();
+      collRenderMsg();
+      toast(`📥 ${fmtNum(r.matched)}건 매칭 완료 · 신규 체크 ${fmtNum(r.added)}건 · 미매칭 ${fmtNum(r.unmatched)}건`);
+    } catch (err) {
+      collImp.last = null; collImp.error = (err && err.message) ? err.message : '체크리스트를 읽지 못했어요';
+      collRenderMsg();
+      toast('❌ ' + collImp.error);
+    }
+  }
+  function collExportFileName() {
+    const dt = new Date(Date.now() + 9 * 3600000);
+    return `ELANCIAM_내정보_체크리스트_${dt.getUTCFullYear()}${pad(dt.getUTCMonth() + 1)}${pad(dt.getUTCDate())}.xlsx`;
+  }
+  function collBuildXlsxBlob() {
+    const d = cxData.collection; if (!d) return null;
+    const P = window.EL_COLLXLSX; if (!P || !P.buildXlsx) return null;
+    const label = { '펫 수집': '펫', '탈것 수집': '탈것' };
+    const tot = {}, done = {};
+    d.rows.forEach((r) => {
+      tot[r.cat] = (tot[r.cat] || 0) + 1;
+      if (cxDone.col.has(collKey(r))) done[r.cat] = (done[r.cat] || 0) + 1;
+    });
+    let totalAll = 0, doneAll = 0;
+    const sumRows = [['분류', '완료', '전체', '남은 수집', '완료율']];
+    COLL_CATS.forEach((c) => {
+      const n = tot[c] || 0, dn = done[c] || 0; totalAll += n; doneAll += dn;
+      sumRows.push([label[c] || c, dn, n, n - dn, n ? +(dn / n).toFixed(4) : 0]);
+    });
+    sumRows.push(['합계', doneAll, totalAll, totalAll - doneAll, totalAll ? +(doneAll / totalAll).toFixed(4) : 0]);
+    sumRows.push([]);
+    sumRows.push(['수집품도감 완료 항목 백업 — ELANCIAM_ZIP el-v14']);
+    const listRows = [['완료', '분류', '수집 이름', '오른 능력치', '필요 아이템 1', '필요 아이템 2', '필요 아이템 3', '필요 아이템 4']];
+    d.rows.forEach((r) => {
+      if (!cxDone.col.has(collKey(r))) return;
+      const needs = (r.need || []).slice(0, 4).map((n) => `${n.name}${n.enh ? ' +' + n.enh + '강' : ''} ×${n.qty}`);
+      while (needs.length < 4) needs.push('');
+      listRows.push(['☑', label[r.cat] || r.cat, r.name, r.stat, needs[0], needs[1], needs[2], needs[3]]);
+    });
+    return P.buildXlsx([{ name: '요약', rows: sumRows }, { name: '완료 체크리스트', rows: listRows }]);
+  }
+  function collExportXlsx() {
+    if (cxData.collection == null) {
+      ensureCollectionData().then((j) => { prepareCollectionTab(j); collExportXlsx(); }).catch(() => toast('❌ 수집품도감 데이터를 불러오지 못했어요'));
+      return;
+    }
+    const blob = collBuildXlsxBlob();
+    if (!blob) { toast('❌ 엑셀 파일을 만들지 못했어요'); return; }
+    const name = collExportFileName();
+    try {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    } catch (e) {}
+    toast(`📤 내정보 백업 완료 — 완료 ${fmtNum(collDoneCount())}건을 엑셀(${name})로 저장했어요`);
+  }
+  function collSaveNow() {
+    saveCodexDone();
+    toast(`💾 브라우저에 저장했어요 — 수집 체크 ${fmtNum(collDoneCount())} / ${fmtNum(cxData.collection ? cxData.collection.rows.length : 2081)}건`);
+  }
+  function collClearDone() {
+    cxDone.col.clear(); saveCodexDone();
+    collImp.last = null; collImp.error = '';
+    if (state.tab === 'codex' && cx.tab === 'collection') renderCodexActive();
+    collRenderMsg();
+    toast('🧹 수집품도감 완료 체크를 모두 비웠어요');
+  }
+
+  function initCollection() {
+    const panel = $('#collPanel');
+    if (panel) {
+      panel.addEventListener('click', (e) => {
+        const cat = e.target.closest('[data-coll-cat]');
+        if (cat) { cx.colCat = cat.dataset.collCat || ''; cx.page = 0; renderCodexActive(); return; }
+        const st = e.target.closest('[data-coll-status]');
+        if (st) { cx.colStatus = st.dataset.collStatus || 'all'; cx.page = 0; renderCodexActive(); return; }
+        const vw = e.target.closest('[data-coll-view]');
+        if (vw) { cx.colView = vw.dataset.collView || 'list'; cx.page = 0; cx.q = ''; const s = $('#codexSearch'); if (s) s.value = ''; renderCodexActive(); return; }
+        if (e.target.closest('#collExport')) { collExportXlsx(); return; }
+        if (e.target.closest('#collSave')) { collSaveNow(); return; }
+        if (e.target.closest('#collClear')) { collClearDone(); return; }
+      });
+      panel.addEventListener('change', (e) => {
+        const f = e.target.closest('#collFile');
+        if (f && f.files && f.files[0]) { const file = f.files[0]; f.value = ''; collImportFile(file); }
+      });
+    }
+    const modal = $('#codexModal');
+    if (modal) modal.addEventListener('click', (e) => {
+      const jump = e.target.closest('[data-coll-jump]');
+      if (jump) { e.preventDefault(); collJumpToRow(+jump.dataset.collJump); return; }
+      const det = e.target.closest('[data-coll-detail]');
+      if (det) { e.preventDefault(); collOpenItemModal(det.dataset.collDetail); return; }
+      const pet = e.target.closest('[data-coll-pet]');
+      if (pet) { e.preventDefault(); collOpenPetModal(pet.dataset.collPet); return; }
+      const mnt = e.target.closest('[data-coll-mount]');
+      if (mnt) { e.preventDefault(); collOpenMountModal(mnt.dataset.collMount); return; }
+    });
   }
 
   // ── el-v9: 확률·마일스톤 (확률표 · 성장·생활 표 — 섹션별 표) ─────────────
@@ -1862,6 +2416,8 @@
     const panel = $('#tab-codex'); if (!panel) return;
     const isLife = cx.tab === 'life', isRates = cx.tab === 'rates';
     panel.classList.toggle('is-rates', isRates);
+    const collBox = $('#collPanel'); if (collBox) collBox.hidden = cx.tab !== 'collection';
+    const gNote = $('#guildSimNote'); if (gNote) gNote.hidden = cx.tab !== 'guild';
     const lb = $('#lifeViewBar');
     if (lb) {
       lb.hidden = !isLife;
@@ -2257,30 +2813,43 @@
     toast(`✨ ${TSIM_MODES[preset].label} 적용 — ${fmtNum(total.gal)} G · 재료 ${fmtNum(tsimMatTotal(total.mats))}개 · ${total.steps}단계`);
   }
 
+  // el-v14: 석판 축복 시뮬레이터는 시뮬레이터 탭(#simPaneTablet > #guildSim)으로 이동.
+  // 도감 → 석판·길드 탭은 '시뮬레이터 탭으로 옮겼어요' 안내 + 바로가기 버튼 + 원데이터 표만 둔다.
   function renderGuildView() {
-    const bar = $('#guildViewBar'); const box = $('#guildSim'); const panel = $('#tab-codex');
+    const note = $('#guildSimNote'); const panel = $('#tab-codex');
     if (!panel) return;
-    if (cx.tab !== 'guild') {
-      if (bar) bar.hidden = true;
-      if (box) box.hidden = true;
-      panel.classList.remove('is-guild-sim');
-      return;
+    panel.classList.remove('is-guild-sim');
+    if (note) note.hidden = cx.tab !== 'guild';
+  }
+
+  // 시뮬레이터 탭의 '석판 축복' 하위 탭이 불릴 때: growth.json(석판 180행) 지연 로드 → 렌더
+  function ensureTabletSim(forceRender) {
+    const box = $('#guildSim');
+    if (!box) return Promise.resolve(false);
+    if (cxData.guild && tsimInitData()) {
+      if (forceRender || !box.dataset.built) tsimRenderBox();
+      return Promise.resolve(true);
     }
-    if (bar) bar.hidden = false;
-    const view = cx.guildView === 'table' ? 'table' : 'sim';
-    cx.guildView = view;
-    if (bar) bar.querySelectorAll('[data-guild-view]').forEach((b) => { const on = b.dataset.guildView === view; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
-    const simMode = view === 'sim';
-    panel.classList.toggle('is-guild-sim', simMode);
-    if (box) box.hidden = !simMode;
-    if (simMode && tsimInitData()) tsimRenderBox();
+    return ensureCodexFile('data/growth.json').then((json) => {
+      CODEX_TABS.filter((x) => x.file === 'data/growth.json').forEach((x) => prepareCodexTab(x.id, json));
+      if (tsimInitData()) { tsimRenderBox(); return true; }
+      return false;
+    }).catch(() => { toast('석판 데이터를 불러오지 못했어요'); return false; });
+  }
+
+  // 도감 → 석판·길드 안내의 [석판 시뮬레이터 열기] · 시뮬레이터 → 석판 축복 탭에서 호출
+  function openTabletSim() {
+    state.tab = 'sim';
+    if (typeof switchTab === 'function') switchTab('sim');
+    const btn = $('#simSubtabs [data-sim-pane="tablet"]');
+    if (btn) btn.click();
   }
 
   function tsimReload() {
     TSim.built = false;
     const box = $('#guildSim');
     if (box) { delete box.dataset.built; box.innerHTML = ''; }
-    if (state.tab === 'codex' && cx.tab === 'guild' && cxData.guild && cx.guildView !== 'table') {
+    if (state.tab === 'sim' && cxData.guild && !(document.getElementById('simPaneTablet') || {}).hidden) {
       if (tsimInitData()) tsimRenderBox();
     }
   }
@@ -2367,8 +2936,8 @@
     const cnt = $('#codexCount'); if (cnt) cnt.textContent = '불러오는 중…';
     const pg = $('#codexPager'); if (pg) pg.innerHTML = '';
     const ex = $('#codexExtra'); if (ex) ex.innerHTML = '';
-    const gb = $('#guildViewBar'); if (gb) gb.hidden = true;
-    const gs = $('#guildSim'); if (gs) gs.hidden = true;
+    const gb = $('#guildSimNote'); if (gb) gb.hidden = true;
+    const cp = $('#collPanel'); if (cp) cp.hidden = true;
     const lb = $('#lifeViewBar'); if (lb) lb.hidden = true;
     const rb = $('#ratesViewBar'); if (rb) rb.hidden = true;
     const rvb = $('#recipeViewBar'); if (rvb) rvb.hidden = true;
@@ -2386,8 +2955,9 @@
     updateCodexProgress(t.id);
     if (!cxData[t.id]) {
       showCodexLoading(t);
-      ensureCodexFile(t.file).then((json) => {
-        CODEX_TABS.filter((x) => x.file === t.file).forEach((x) => prepareCodexTab(x.id, json));
+      (t.id === 'collection' ? ensureCollectionData() : ensureCodexFile(t.file)).then((json) => {
+        if (t.id === 'collection') prepareCollectionTab(json);
+        else CODEX_TABS.filter((x) => x.file === t.file).forEach((x) => prepareCodexTab(x.id, json));
         if (state.tab === 'codex' && cx.tab === t.id) { codexToolbarInit(); renderCodexMain(t.id); codexAfterRender(t.id); }
       }).catch(() => {
         if (state.tab === 'codex' && cx.tab === t.id) {
@@ -2415,7 +2985,7 @@
   function openCodex(tab, q) {
     const t = CODEX_TABS.find((x) => x.id === tab) || CODEX_TABS[0];
     cx.tab = t.id; cx.q = q != null ? String(q) : ''; cx.f1 = ''; cx.f2 = ''; cx.page = 0;
-    if (t.id === 'guild') cx.guildView = 'sim';
+    if (t.id === 'collection') { cx.colCat = ''; cx.colStatus = 'all'; cx.colView = 'list'; }
     if (t.id === 'life') cx.lifeView = 'furniture';
     if (t.id === 'rates') { cx.ratesSheet = 'prob'; cx.ratesSec = -1; }
     if (t.id === 'recipes') { cx.recView = 'crafts'; cx.recIng = ''; }
@@ -2586,20 +3156,16 @@
       if (!b) return;
       const t = CODEX_TABS.find((x) => x.id === b.dataset.codex) || CODEX_TABS[0];
       cx.tab = t.id; cx.q = ''; cx.f1 = ''; cx.f2 = ''; cx.page = 0;
-      if (t.id === 'guild') cx.guildView = 'sim';
+      if (t.id === 'collection') { cx.colCat = ''; cx.colStatus = 'all'; cx.colView = 'list'; }
       if (t.id === 'life') cx.lifeView = 'furniture';
       if (t.id === 'rates') { cx.ratesSheet = 'prob'; cx.ratesSec = -1; }
       if (t.id === 'recipes') { cx.recView = 'crafts'; cx.recIng = ''; }
       closeCodexModal();
       codexShown();
     });
-    const gbar = $('#guildViewBar');
-    if (gbar) gbar.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-guild-view]');
-      if (!b) return;
-      cx.guildView = b.dataset.guildView === 'table' ? 'table' : 'sim';
-      renderGuildView();
-    });
+    const gOpen = $('#guildSimOpen');
+    if (gOpen) gOpen.addEventListener('click', () => { openTabletSim(); });
+    initCollection();
     const lbar = $('#lifeViewBar');
     if (lbar) lbar.addEventListener('click', (e) => {
       const b = e.target.closest('[data-life-view]');
@@ -2657,13 +3223,27 @@
         saveCodexDone();
         const row = cb.closest('.cx-row'); if (row) row.classList.toggle('is-done', cb.checked);
         updateCodexProgress(cx.tab);
+        // el-v14 수집품도감: 체크 즉시 누적 능력치 · 분류별 진행 수 갱신, 상태 필터(미완료/완료)면 목록 다시 그리기
+        if (cx.tab === 'collection') {
+          if (cx.colStatus && cx.colStatus !== 'all') { renderCodexActive(); }
+          else { collUpdateSummary(); const wr = cb.closest('.cx-row'); if (wr) wr.classList.toggle('is-done', cb.checked); }
+        }
       });
       list.addEventListener('click', (e) => {
         const itemEl = e.target.closest('[data-cx-item]');
         if (itemEl) { e.preventDefault(); e.stopPropagation(); jumpToItem(itemEl.dataset.cxItem); return; }
         const ingEl = e.target.closest('[data-cx-ing]');
         if (ingEl) { e.preventDefault(); e.stopPropagation(); applyRecipeIngFilter(ingEl.dataset.cxIng); return; }
+        // el-v14 수집품도감: 필요 아이템 상세 · 펫 · 탈것 · 수집 행 상세
+        const cDet = e.target.closest('[data-coll-detail]');
+        if (cDet) { e.preventDefault(); e.stopPropagation(); collOpenItemModal(cDet.dataset.collDetail); return; }
+        const cPet = e.target.closest('[data-coll-pet]');
+        if (cPet) { e.preventDefault(); e.stopPropagation(); collOpenPetModal(cPet.dataset.collPet); return; }
+        const cMnt = e.target.closest('[data-coll-mount]');
+        if (cMnt) { e.preventDefault(); e.stopPropagation(); collOpenMountModal(cMnt.dataset.collMount); return; }
         if (e.target.closest('.cx-check, button, [data-copy]')) return;
+        const cRow = e.target.closest('[data-coll-row]');
+        if (cRow) { collOpenCollectibleModal(+cRow.dataset.collRow); return; }
         const row = e.target.closest('[data-cx-row][data-cx-modal]');
         if (row) openCodexModal(cx.tab, +row.dataset.cxRow);
       });
@@ -2671,6 +3251,15 @@
         if (e.key !== 'Enter' && e.key !== ' ') return;
         const ingEl = e.target.closest('[data-cx-ing]');
         if (ingEl) { e.preventDefault(); applyRecipeIngFilter(ingEl.dataset.cxIng); return; }
+        const cRow = e.target.closest('[data-coll-row], [data-coll-detail], [data-coll-pet], [data-coll-mount]');
+        if (cRow && e.target === cRow) {
+          e.preventDefault();
+          if (cRow.hasAttribute('data-coll-row')) collOpenCollectibleModal(+cRow.dataset.collRow);
+          else if (cRow.hasAttribute('data-coll-detail')) collOpenItemModal(cRow.dataset.collDetail);
+          else if (cRow.hasAttribute('data-coll-pet')) collOpenPetModal(cRow.dataset.collPet);
+          else collOpenMountModal(cRow.dataset.collMount);
+          return;
+        }
         const row = e.target.closest('[data-cx-row][data-cx-modal]');
         if (!row || e.target !== row) return;
         e.preventDefault();
@@ -2763,12 +3352,16 @@
   function prepLinkCollection(json) {
     if (linkData.collection) return;
     linkData.collection = json;
-    linkData.colHay = (json.rows || []).map((r) => low([r[0], r[1], r[2], r[3], r[4]]));
+    const items = (json.detail && json.detail.items) || {};
+    linkData.colHay = (json.rows || []).map((r) => low([r.cat, r.name, r.stat].concat(
+      (r.need || []).map((n) => n.name),
+      [].concat.apply([], (r.need || []).map((n) => { const it = items[n.name]; return it && it.drop ? collDropNames(it.drop) : []; }))
+    )));
   }
   function linkEnsureItems() { return ensureCodexFile('data/items.json').then((j) => { prepLinkItems(j); if (!cxData.items) prepareCodexTab('items', j); return j; }); }
   function linkEnsureMonsters() { return ensureCodexFile('data/monsters.json').then((j) => { prepLinkMonsters(j); if (!cxData.monsters) prepareCodexTab('monsters', j); return j; }); }
   function linkEnsureRecipes() { return ensureCodexFile('data/recipes.json').then((j) => { prepLinkRecipes(j); if (!cxData.recipes) prepareCodexTab('recipes', j); return j; }); }
-  function linkEnsureCollection() { return ensureCodexFile('data/collection.json').then((j) => { prepLinkCollection(j); if (!cxData.collection) prepareCodexTab('collection', j); return j; }); }
+  function linkEnsureCollection() { return ensureCollectionData().then((j) => { prepLinkCollection(j); if (!cxData.collection) prepareCollectionTab(j); return j; }); }
 
   // 아이템 입수처의 몬스터 문자열에서 몬스터 도감 이름 찾기 (예: '구덩이 언덕 미믹 모래 구덩이 언덕' → '미믹', '[보스] 오크 대장 왕의 영토' → '오크 대장', '탑의 돌 수문장 길드던전' → '길드던전 탑의 돌 수문장')
   function linkResolveMonster(raw) {
@@ -2938,7 +3531,7 @@
     }
     return {
       tab: 'codex', label: label || '',
-      cx: { tab: cx.tab, q: cx.q, f1: cx.f1, f2: cx.f2, recView: cx.recView, recIng: cx.recIng, lifeView: cx.lifeView, guildView: cx.guildView, ratesSheet: cx.ratesSheet, ratesSec: cx.ratesSec },
+      cx: { tab: cx.tab, q: cx.q, f1: cx.f1, f2: cx.f2, recView: cx.recView, recIng: cx.recIng, lifeView: cx.lifeView, guildView: cx.guildView, ratesSheet: cx.ratesSheet, ratesSec: cx.ratesSec, colCat: cx.colCat, colStatus: cx.colStatus, colView: cx.colView },
       modal: codexModalOpen() ? { tab: cxModalTab, idx: cxModalIdx } : null
     };
   }
@@ -2988,6 +3581,9 @@
     cx.recIng = s.recIng || '';
     if (s.lifeView) cx.lifeView = s.lifeView;
     if (s.guildView) cx.guildView = s.guildView;
+    if (s.colCat != null) cx.colCat = s.colCat;
+    if (s.colStatus) cx.colStatus = s.colStatus;
+    if (s.colView) cx.colView = s.colView;
     if (s.ratesSheet) cx.ratesSheet = s.ratesSheet;
     if (s.ratesSec != null) cx.ratesSec = s.ratesSec;
     const search = $('#codexSearch'); if (search) search.value = cx.q;
@@ -3727,7 +4323,7 @@
   }
   function applyCompareImport(text) {
     const t = (text || '').trim();
-    if (!t) { toast('불러올 JSON 또는 CSV를 입력해 주세요'); return; }
+    if (!t) { toast('불러올 비교 값을 입력해 주세요'); return; }
     let arr = null;
     if (t.startsWith('{') || t.startsWith('[')) {
       try {
@@ -3735,7 +4331,7 @@
         if (Array.isArray(j)) arr = j.slice(0, 2);
         else if (j.a && j.b) arr = [j.a, j.b];
         else if (j.items && Array.isArray(j.items)) arr = j.items.slice(0, 2);
-      } catch (e) { toast('JSON 형식을 확인해 주세요'); return; }
+      } catch (e) { toast('불러올 형식을 확인해 주세요'); return; }
     } else {
       const rows = t.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 2);
       arr = rows.map((r) => { const p = r.split(',').map((x) => x.trim()); return { name: p[0], base: +p[1] || 0, step: +p[2] || 0, per: +p[3] || 0, extra: +p[4] || 0 }; });
@@ -3822,63 +4418,17 @@
     return `<div class="quiz-result">추천 직업: <b>${esc(top)}</b>${second ? ` <span class="muted">(차선: ${esc(second)})</span>` : ''}<br><span class="muted">${esc(job.weapon)} · ${esc(job.range)} · ${esc(job.role)} — ${esc(job.desc)}</span><br><button type="button" class="btn small primary" data-quiz-goto-sim style="margin-top:6px">⚔️ 숙련 시뮬에서 ${esc(top)} 찍어보기</button></div>`;
   }
 
-  // 백업
-  function collectBackup() {
-    const data = {};
-    ['el_m_theme', 'el_m_quests', 'el_m_daily', 'el_m_bosses', 'el_m_server', 'el_m_notify', 'el_m_cmp', 'el_m_sim', 'el_m_sim_slots', 'el_m_tablet_sim', 'el_m_todo_custom'].forEach((k) => {
-      try { const v = localStorage.getItem(k); if (v !== null) data[k] = v; } catch (e) {}
+  // 내정보 (엑셀 체크리스트) 백업 · 불러오기 — el-v14. JSON 문구 없이 xlsx 파일 하나로 오간다.
+  function initInfoBackupTool() {
+    const ex = $('#backupExport');
+    if (ex) ex.addEventListener('click', () => collExportXlsx());
+    const bf = $('#backupFile');
+    if (bf) bf.addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      e.target.value = '';
+      collImportFile(f).then(() => { if (state.tab === 'tools') collRenderMsg(); });
     });
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && k.startsWith('el_m_')) data[k] = localStorage.getItem(k);
-      }
-    } catch (e) {}
-    // 현재 메모리 상태도 항상 포함
-    data['el_m_theme'] = state.theme;
-    data['el_m_quests'] = JSON.stringify([...state.questDone]);
-    data['el_m_bosses'] = JSON.stringify(state.bosses);
-    data['el_m_daily'] = JSON.stringify(state.daily.store);
-    data['el_m_quiz'] = JSON.stringify(state.quiz.picks);
-    data[K.map] = JSON.stringify({ cp: state.map.cp == null ? '' : state.map.cp, pins: state.map.pins, off: state.map.off });
-    data[K.mapDone] = JSON.stringify([...state.mapDone]);
-    data[K.codexDone] = JSON.stringify({ items: [...cxDone.items], col: [...cxDone.col], echo: [...cxDone.echo], furn: [...cxDone.furn], ach: [...cxDone.ach] });
-    data[K.qextDone] = JSON.stringify([...state.qextDone]);
-    data[K.todo] = JSON.stringify(todoSerial());
-    return { app: 'ELANCIA_M', version: 4, exportedAt: new Date().toISOString(), data };
-  }
-  function exportBackup() {
-    const obj = collectBackup();
-    const txt = JSON.stringify(obj, null, 2);
-    $('#backupJson').value = txt;
-    try {
-      const blob = new Blob([txt], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      const d = new Date(Date.now() + 9 * 3600000);
-      a.href = url;
-      a.download = `ELANCIA_M_backup_${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}_${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}.json`;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-    } catch (e) {}
-    toast('📤 백업 JSON을 내보냈어요 (파일 다운로드 + 아래 텍스트)');
-  }
-  function importBackup(textObj) {
-    let obj;
-    try { obj = typeof textObj === 'string' ? JSON.parse(textObj) : textObj; } catch (e) { toast('❌ JSON을 읽지 못했어요. 형식을 확인해 주세요'); return false; }
-    const data = obj && obj.data && typeof obj.data === 'object' ? obj.data : obj;
-    if (!data || typeof data !== 'object') { toast('❌ 백업 데이터가 없어요'); return false; }
-    let count = 0;
-    Object.keys(data).forEach((k) => {
-      if (!k.startsWith('el_m_')) return;
-      const v = typeof data[k] === 'string' ? data[k] : JSON.stringify(data[k]);
-      store.set(k, v);
-      count++;
-    });
-    if (!count) { toast('❌ 이 사이트의 백업 데이터가 아니에요'); return false; }
-    hydrateFromStorage();
-    toast(`📥 복원 완료 — ${count}개 항목을 불러왔어요`);
-    return true;
   }
   function hydrateFromStorage() {
     state.theme = store.get(K.theme, state.theme) === 'dark' ? 'dark' : 'light';
@@ -3949,15 +4499,7 @@
       }
     });
     $('#faqList').innerHTML = D.FAQ.map((f, i) => `<details class="faq-item"${i === 0 ? ' open' : ''}><summary>${esc(f.q)}</summary><div class="faq-a">${esc(f.a)}</div></details>`).join('');
-    $('#backupExport').addEventListener('click', exportBackup);
-    $('#backupImportBtn').addEventListener('click', () => importBackup($('#backupJson').value));
-    $('#backupFile').addEventListener('change', (e) => {
-      const f = e.target.files && e.target.files[0];
-      if (!f) return;
-      const rd = new FileReader();
-      rd.onload = () => { $('#backupJson').value = String(rd.result || ''); importBackup(String(rd.result || '')); };
-      rd.readAsText(f);
-    });
+    initInfoBackupTool();
   }
 
   // ════════════════════ 전역 이벤트 ════════════════════
@@ -4109,7 +4651,7 @@
     else switchTab('home', { noScroll: true });
   }
 
-  window.EL_APP = { toast, switchTab, openMap, copyText, openCodex };
+  window.EL_APP = { toast, switchTab, openMap, copyText, openCodex, openTabletSim, ensureTabletSim: () => { ensureTabletSim(false); } };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
