@@ -1,6 +1,8 @@
-/* ELANCIA_M el-v12 — 강화 · 마법 부여 시뮬레이터
+/* ELANCIA_M el-v13 — 강화 · 마법 부여 시뮬레이터 (대장간 강화 팝업 · 손맛 연출 · WebAudio 합성 효과음)
  * 확률표: data/rates.json (게임듀오 공식 확률 정보와 소수점까지 동일) · 강화 가능 장비: data/items.json (173종)
- * 시뮬레이터 탭의 하위 탭(직업 숙련 | 석판 축복 ↗ | 강화 | 마법 부여)을 맡는다. 데이터는 처음 열 때 지연 로드. */
+ * 시뮬레이터 탭의 하위 탭(직업 숙련 | 석판 축복 ↗ | 강화 | 마법 부여)을 맡는다. 데이터는 처음 열 때 지연 로드.
+ * el-v13: 강화 목록에서 장비를 누르면 전용 대장간 강화 팝업(.esim-modal)이 열리고, 그 안의 스테이지(.esim-stage)에서
+ * 차지 → 성공/대성공/고강/유지/파괴 연출(순수 CSS·DOM 파티클)과 오리지널 WebAudio 효과음이 터진다. 외부 이미지·사운드 파일 0. */
 (function () {
   'use strict';
 
@@ -21,6 +23,125 @@
   const MAJORS = ['무기', '방어구', '장신구·의상'];
   const GRADES = ['일반', '고급', '희귀', '영웅', '전설'];
 
+  // ════════════════════ el-v13: 손맛 연출 · 효과음 설정 ════════════════════
+  const FX_KEYS = { fx: 'el_m_enh_fx', sfx: 'el_m_enh_sfx' };
+  const FX = { fx: true, sfx: true, busy: false, chargeTimer: null, lastFocus: null, run: 0, seed: 20261231 };
+  function readFlag(key, def) { try { const v = localStorage.getItem(key); if (v === '0') return false; if (v === '1') return true; } catch (e) {} return def; }
+  function writeFlag(key, on) { try { localStorage.setItem(key, on ? '1' : '0'); } catch (e) {} }
+  FX.fx = readFlag(FX_KEYS.fx, true);
+  FX.sfx = readFlag(FX_KEYS.sfx, true);
+  const mqReduce = (typeof window.matchMedia === 'function') ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  function reduceMotion() { return !!(mqReduce && mqReduce.matches); }
+  if (mqReduce && mqReduce.addEventListener) mqReduce.addEventListener('change', () => { try { syncFxToggles(); } catch (e) {} });
+  // 파티클 배치는 강화 확률(Math.random)과 완전히 분리된 자체 시드로 뽑는다
+  function fxRand() { FX.seed = (FX.seed * 1103515245 + 12345) & 0x7fffffff; return FX.seed / 0x7fffffff; }
+
+  // ── 오리지널 WebAudio 합성 효과음 (외부 파일 0 · 사용자 클릭 시점에만 AudioContext lazy init) ──
+  let AC = null;
+  function getAC() {
+    if (AC) return AC;
+    const Ctor = window.AudioContext || window.webkitAudioContext;
+    if (!Ctor) return null;
+    try { AC = new Ctor(); } catch (e) { AC = null; }
+    return AC;
+  }
+  function resumeAC(ctx) { try { if (ctx && ctx.state === 'suspended' && ctx.resume) { const pr = ctx.resume(); if (pr && pr.catch) pr.catch(() => {}); } } catch (e) {} }
+  function sfxTone(ctx, t, freq, dur, o) {
+    o = o || {};
+    try {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = o.type || 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+      const peak = o.gain == null ? 0.07 : o.gain;
+      const atk = o.attack == null ? 0.012 : o.attack;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + Math.min(atk, dur * 0.8));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(t); osc.stop(t + dur + 0.03);
+    } catch (e) {}
+  }
+  function sfxNoise(ctx, t, dur, peak, hp) {
+    try {
+      const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (fxRand() * 2 - 1) * Math.pow(1 - i / len, 1.6);
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const flt = ctx.createBiquadFilter(); flt.type = 'highpass'; flt.frequency.value = hp || 800;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(peak, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(flt); flt.connect(g); g.connect(ctx.destination);
+      src.start(t); src.stop(t + dur + 0.02);
+    } catch (e) {}
+  }
+  const SFX = {
+    // 긴장감 상승 톤 — 0.65초 라이저
+    charge(ctx, t) {
+      sfxTone(ctx, t, 196, 0.64, { type: 'triangle', gain: 0.04, attack: 0.3, to: 660 });
+      sfxTone(ctx, t, 294, 0.64, { type: 'sine', gain: 0.03, attack: 0.4, to: 1175 });
+    },
+    // +1 성공 — 밝은 아르페지오 차임 C5→E5→G5
+    up1(ctx, t) {
+      [523.25, 659.25, 783.99].forEach((f, i) => sfxTone(ctx, t + i * 0.075, f, 0.34, { type: 'triangle', gain: 0.085 }));
+      sfxTone(ctx, t + 0.22, 1046.5, 0.32, { type: 'sine', gain: 0.035 });
+    },
+    // +2 대성공 — 화려한 상위 팡파르 C5→E5→G5→C6 + 반짝임 오버톤
+    up2(ctx, t) {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => sfxTone(ctx, t + i * 0.07, f, 0.42, { type: 'triangle', gain: 0.085 }));
+      [1046.5, 1318.51, 1567.98, 2093].forEach((f) => sfxTone(ctx, t + 0.3, f, 0.6, { type: 'sine', gain: 0.045 }));
+      sfxTone(ctx, t + 0.34, 2637, 0.45, { type: 'sine', gain: 0.022, to: 3520 });
+    },
+    // 고강(+7 이상) 보너스 — 반짝임
+    high(ctx, t) {
+      sfxTone(ctx, t + 0.08, 1567.98, 0.5, { type: 'sine', gain: 0.035, to: 3136 });
+      sfxTone(ctx, t + 0.2, 2093, 0.5, { type: 'sine', gain: 0.028, to: 4186 });
+    },
+    // 유지 — 차분한 낮은 2음 (shield ping)
+    keep(ctx, t) {
+      sfxTone(ctx, t, 392, 0.16, { type: 'triangle', gain: 0.07 });
+      sfxTone(ctx, t + 0.14, 329.63, 0.24, { type: 'triangle', gain: 0.055 });
+    },
+    // 파괴 — 묵직한 저역 쿵 + 짧은 노이즈 크래시
+    destroy(ctx, t) {
+      sfxTone(ctx, t, 130, 0.42, { type: 'sine', gain: 0.15, to: 40 });
+      sfxTone(ctx, t, 196, 0.25, { type: 'square', gain: 0.03, to: 70 });
+      sfxNoise(ctx, t, 0.3, 0.09, 900);
+    }
+  };
+  function sfxKey(kind) { return kind === 'down' ? 'keep' : kind; }
+  function playSfxKind(kind) {
+    if (!FX.sfx) return;
+    try {
+      const ctx = getAC(); if (!ctx) return;
+      resumeAC(ctx);
+      (SFX[sfxKey(kind)] || SFX.keep)(ctx, ctx.currentTime + 0.01);
+    } catch (e) {}
+  }
+  function playEventSfx(ev) {
+    if (!FX.sfx || !ev) return;
+    try {
+      const ctx = getAC(); if (!ctx) return;
+      resumeAC(ctx);
+      const t = ctx.currentTime + 0.01;
+      (SFX[sfxKey(ev.kind)] || SFX.keep)(ctx, t);
+      if (ev.high && (ev.kind === 'up1' || ev.kind === 'up2')) SFX.high(ctx, t + 0.06);
+    } catch (e) {}
+  }
+  function fxMode() { if (!FX.fx) return 'off'; return reduceMotion() ? 'reduced' : 'full'; }
+
+  // 팝업 바깥(탭 이동)에서도 안전하게 닫히도록 — ESC · 시뮬레이터 탭 숨김 감지
+  document.addEventListener('keydown', (e) => {
+    if ((e.key === 'Escape' || e.key === 'Esc') && forgeOpen()) { e.preventDefault(); closeForge(); }
+  });
+  const tabSimWatch = document.getElementById('tab-sim');
+  if (tabSimWatch && typeof MutationObserver === 'function') {
+    new MutationObserver(() => { if (tabSimWatch.hidden && forgeOpen()) closeForge(); }).observe(tabSimWatch, { attributes: true, attributeFilter: ['hidden'] });
+  }
+
   // ════════════════════ 하위 탭 전환 ════════════════════
   function showPane(name) {
     if (name !== 'job' && name !== 'enhance' && name !== 'enchant') return;
@@ -31,6 +152,7 @@
     });
     const panes = { job: paneJob, enhance: paneEnhance, enchant: paneEnchant };
     Object.keys(panes).forEach((k) => { if (panes[k]) panes[k].hidden = k !== name; });
+    if (name !== 'enhance') closeForge();
     if (name === 'enhance') ensureEnhance();
     if (name === 'enchant') ensureEnchant();
   }
@@ -182,9 +304,9 @@
     items: null, loading: false,
     major: '', grade: '', q: '', sel: null,
     scroll: 'normal',
-    level: 0, scrolls: 0, cost: 0, destroyed: 0, log: [], msg: '',
+    level: 0, scrolls: 0, cost: 0, destroyed: 0, log: [], msg: '', last: null,
     target: 5, calcTarget: 5, calcFrom: '0',
-    multi: { count: 10, items: [], round: 0, scrolls: 0, cost: 0, destroyed: 0, log: [], msg: '', goal: 5 }
+    multi: { count: 10, items: [], round: 0, scrolls: 0, cost: 0, destroyed: 0, log: [], msg: '', goal: 5, last: null }
   };
 
   function ensureEnhance() {
@@ -213,6 +335,207 @@
     return E.items.filter((it) => (!E.major || it.major === E.major) && (!E.grade || it.grade === E.grade) && (!q || it.name.toLowerCase().indexOf(q) >= 0));
   }
 
+  // ── el-v13: 대장간 강화 팝업(.esim-modal) · 스테이지 연출 helpers ──
+  const STAGE_CLASSES = ['is-up1', 'is-up2', 'is-keep', 'is-destroy', 'is-down', 'is-high'];
+
+  function forgeOpen() { const m = $('#esimModal'); return !!m && !m.hidden; }
+  function clearChargeTimer() { if (FX.chargeTimer) { clearTimeout(FX.chargeTimer); FX.chargeTimer = null; } }
+  function inModal(s) { return $(s, $('#esimModal') || document); }
+
+  function setRollBusy(on) {
+    FX.busy = on;
+    const btn = $('#esimRoll'); if (!btn) return;
+    btn.disabled = on;
+    btn.textContent = on ? '강화 중...' : '1회 강화';
+    btn.classList.toggle('is-busy', on);
+    const st = $('#esimStage'); if (st) st.setAttribute('aria-busy', on ? 'true' : 'false');
+  }
+
+  function clearStageFx(which) {
+    const st = which === 'multi' ? $('#esimMultiStage') : $('#esimStage');
+    const fx = which === 'multi' ? $('#esimMultiFx') : $('#esimFx');
+    if (st) STAGE_CLASSES.forEach((c) => st.classList.remove(c));
+    if (fx) { fx.dataset.fxRun = ''; fx.innerHTML = ''; }
+  }
+
+  function resetStage(which) {
+    clearStageFx(which);
+    if (which === 'multi') { E.multi.last = null; renderMultiBanner('static'); }
+    else { E.last = null; renderEnhBanner('static'); }
+  }
+
+  function openForge(name) {
+    if (!E.items) return;
+    const it = E.items.find((x) => x.name === name);
+    if (!it) return;
+    if (E.sel !== name) selectEnhItem(name);
+    const modal = $('#esimModal'); if (!modal) return;
+    FX.lastFocus = document.activeElement;
+    modal.hidden = false;
+    document.body.classList.add('esim-open');
+    const title = $('#esimModalTitle'); if (title) title.textContent = `대장간 강화 — ${it.name}`;
+    const st = $('#esimStage'); if (st) st.classList.remove('is-charging');
+    syncFxToggles();
+    renderEnhPicked();
+    renderEnhScroll();
+    renderEnhState();
+    renderEnhBanner('static');
+    renderEnhCalcMini();
+    const body = $('#esimModalBody'); if (body) body.scrollTop = 0;
+    const cb = $('#esimModalClose'); if (cb && cb.focus) { try { cb.focus({ preventScroll: true }); } catch (e) {} }
+  }
+
+  function closeForge() {
+    const m = $('#esimModal'); if (!m || m.hidden) return;
+    if (FX.busy) { clearChargeTimer(); endCharge(); E.msg = '강화를 취소했어요.'; renderEnhState(); }
+    m.hidden = true;
+    document.body.classList.remove('esim-open');
+    clearStageFx('single');
+    const f = FX.lastFocus; FX.lastFocus = null;
+    if (f && f.focus && document.contains(f)) { try { f.focus({ preventScroll: true }); } catch (e) {} }
+  }
+
+  function eventFromRoll(entry) {
+    if (!entry) return null;
+    const kind = (entry.out === 'up2' || entry.out === 'up1' || entry.out === 'destroy' || entry.out === 'down') ? entry.out : 'keep';
+    return { kind: kind, from: entry.from, to: entry.to, high: (kind === 'up1' || kind === 'up2') && entry.to >= 7 };
+  }
+
+  function bannerFor(ev) {
+    if (!ev) return { cls: 'is-idle', html: '강화 결과가 여기에 표시돼요' };
+    let body;
+    if (ev.kind === 'up2') body = `<b>+${ev.to} 대성공!!</b>`;
+    else if (ev.kind === 'up1') body = `<b>+${ev.to} 성공!</b>`;
+    else if (ev.kind === 'destroy') body = '<b>파괴...</b>';
+    else if (ev.kind === 'down') body = `<b>-1단계 — +${ev.to}</b>`;
+    else body = '<b>강화 유지</b>';
+    if (ev.html) body = ev.html;
+    const pre = ev.prefix ? `<span class="esim-banner-pre">${esc(ev.prefix)}</span> ` : '';
+    const high = ev.high ? ' <em class="esim-banner-high">🔥 +7 이상 달성!</em>' : '';
+    return { cls: 'is-' + ev.kind + (ev.high ? ' is-high' : ''), html: pre + body + high };
+  }
+
+  function renderEnhBanner(mode) {
+    const el = $('#esimBanner'); if (!el) return;
+    const info = bannerFor(E.last);
+    el.className = 'esim-result-banner ' + info.cls + (mode === 'full' && E.last ? ' is-pop' : '');
+    el.innerHTML = info.html;
+  }
+
+  function renderMultiBanner(mode) {
+    const el = $('#esimMultiBanner'); if (!el) return;
+    const info = bannerFor(E.multi.last);
+    el.className = 'esim-result-banner ' + info.cls + (mode === 'full' && E.multi.last ? ' is-pop' : '');
+    el.innerHTML = info.html;
+  }
+
+  // 결과 파티클 — 순수 DOM/CSS. 스테이지 중앙에서 사방으로 흩어진다
+  function spawnStageFx(fx, ev) {
+    const run = String(++FX.run);
+    fx.dataset.fxRun = run;
+    fx.innerHTML = '';
+    const add = (el) => { fx.appendChild(el); return el; };
+    const flash = document.createElement('span');
+    flash.className = 'esim-flash is-' + ev.kind;
+    add(flash);
+    if (ev.kind === 'up1' || ev.kind === 'up2') {
+      const big = ev.kind === 'up2';
+      const high = !!ev.high;
+      const n = big ? (high ? 44 : 30) : (high ? 28 : 16);
+      for (let i = 0; i < n; i++) {
+        const ang = fxRand() * Math.PI * 2;
+        const dist = 26 + fxRand() * (big ? (high ? 132 : 104) : (high ? 96 : 70));
+        const el = document.createElement('i');
+        el.className = 'esim-pt esim-spark' + (big ? ' is-gold' : '');
+        el.style.cssText = `--dx:${(Math.cos(ang) * dist).toFixed(1)}px;--dy:${(Math.sin(ang) * dist - 20 - fxRand() * 30).toFixed(1)}px;--s:${(3.5 + fxRand() * (big ? 7 : 5)).toFixed(1)}px;--dl:${Math.floor(fxRand() * 150)}ms;--d:${Math.floor(620 + fxRand() * 400)}ms`;
+        add(el);
+      }
+      const rings = big ? 2 : 1;
+      for (let i = 0; i < rings; i++) {
+        const r = document.createElement('span');
+        r.className = 'esim-ring is-' + ev.kind + (i ? ' is-second' : '');
+        add(r);
+      }
+      if (high) { const rim = document.createElement('span'); rim.className = 'esim-rim'; add(rim); }
+    } else if (ev.kind === 'keep' || ev.kind === 'down') {
+      for (let i = 0; i < 2; i++) {
+        const r = document.createElement('span');
+        r.className = 'esim-ring is-keep' + (i ? ' is-second' : '');
+        add(r);
+      }
+    } else if (ev.kind === 'destroy') {
+      const n = ev.counts && ev.counts.destroy > 4 ? 24 : 18;
+      for (let i = 0; i < n; i++) {
+        const ang = fxRand() * Math.PI * 2;
+        const dist = 44 + fxRand() * 100;
+        const el = document.createElement('i');
+        el.className = 'esim-shard';
+        el.style.cssText = `--dx:${(Math.cos(ang) * dist).toFixed(1)}px;--dy:${(Math.sin(ang) * dist + 22 + fxRand() * 18).toFixed(1)}px;--rot:${Math.floor(fxRand() * 720 - 360)}deg;--s:${(4 + fxRand() * 5).toFixed(1)}px;--dl:${Math.floor(fxRand() * 110)}ms;--d:${Math.floor(540 + fxRand() * 360)}ms`;
+        add(el);
+      }
+    }
+    window.setTimeout(() => { if (fx.dataset.fxRun === run) fx.innerHTML = ''; }, 1800);
+  }
+
+  // which: 'single'(대장간 팝업 스테이지) | 'multi'(장신구 멀티강화 스테이지) · mode: 'full' | 'reduced' | 'off'
+  function showStageFx(which, ev, mode) {
+    const st = which === 'multi' ? $('#esimMultiStage') : $('#esimStage');
+    const fx = which === 'multi' ? $('#esimMultiFx') : $('#esimFx');
+    if (which === 'multi') E.multi.last = ev; else E.last = ev;
+    if (which === 'multi') renderMultiBanner(mode); else renderEnhBanner(mode);
+    if (!st) return;
+    STAGE_CLASSES.forEach((c) => st.classList.remove(c));
+    if (fx) { fx.dataset.fxRun = ''; fx.innerHTML = ''; }
+    if (mode === 'off') return;
+    void st.offsetWidth;
+    st.classList.add('is-' + ev.kind);
+    if (ev.high) st.classList.add('is-high');
+    if (mode === 'full' && fx) spawnStageFx(fx, ev);
+  }
+
+  function startCharge() {
+    const st = $('#esimStage'); if (!st) return;
+    clearStageFx('single');
+    void st.offsetWidth;
+    st.classList.add('is-charging');
+    setRollBusy(true);
+  }
+  function endCharge() {
+    const st = $('#esimStage'); if (st) st.classList.remove('is-charging');
+    setRollBusy(false);
+  }
+
+  function syncFxToggles() {
+    const fb = $('#esimFxToggle'); const sb = $('#esimSfxToggle'); const modal = $('#esimModal');
+    if (fb) { fb.classList.toggle('is-on', FX.fx); fb.setAttribute('aria-pressed', FX.fx ? 'true' : 'false'); fb.innerHTML = `연출 <b>${FX.fx ? 'ON' : 'OFF'}</b>`; }
+    if (sb) { sb.classList.toggle('is-on', FX.sfx); sb.setAttribute('aria-pressed', FX.sfx ? 'true' : 'false'); sb.innerHTML = `효과음 <b>${FX.sfx ? 'ON' : 'OFF'}</b>`; }
+    if (modal) { modal.dataset.fx = FX.fx ? 'on' : 'off'; modal.dataset.sfx = FX.sfx ? 'on' : 'off'; }
+    const hint = $('#esimFxHint');
+    if (hint) hint.textContent = reduceMotion() ? 'OS 감소 모션 설정 — 연출은 색 배지로만 표시돼요' : (!FX.fx ? '연출 OFF — 결과만 즉시 표시' : '');
+  }
+
+  function toggleFx() {
+    FX.fx = !FX.fx; writeFlag(FX_KEYS.fx, FX.fx);
+    if (!FX.fx && FX.busy) { clearChargeTimer(); endCharge(); }
+    if (!FX.fx) clearStageFx('single');
+    syncFxToggles();
+    E.msg = FX.fx ? '연출을 켰어요 — 「1회 강화」를 누르면 빛이 모였다가 결과가 터집니다.' : '연출을 껐어요 — 「1회 강화」는 대기 없이 결과만 바로 표시합니다.';
+    renderEnhState();
+  }
+
+  function toggleSfx() {
+    FX.sfx = !FX.sfx; writeFlag(FX_KEYS.sfx, FX.sfx);
+    syncFxToggles();
+    if (FX.sfx) playSfxKind('keep');
+  }
+
+  function setEnhScroll(next) {
+    if (next !== 'blessed' && next !== 'normal') return;
+    if (next === E.scroll) return;
+    E.scroll = next; E.msg = '';
+    renderEnhScroll(); renderEnhState(); renderEnhCalc(); renderEnhRates(); renderEnhMulti();
+  }
+
   function buildEnhanceUI() {
     paneEnhance.innerHTML = `
     <div class="esim" id="esim">
@@ -229,46 +552,18 @@
           </div>
         </div>
         <div class="esim-list" id="esimList" role="listbox" aria-label="강화 가능 장비 목록"></div>
-      </section>
-
-      <section class="esim-card">
-        <div class="esim-picked" id="esimPicked"></div>
-        <div class="esim-scrollrow">
-          <span class="esim-lbl">강화 주문서</span>
-          <div class="esim-seg" id="esimScroll" role="group" aria-label="강화 주문서 종류">
-            <button type="button" class="esim-segbtn is-active" data-esim-scroll="normal" aria-pressed="true">일반 강화 주문서</button>
-            <button type="button" class="esim-segbtn" data-esim-scroll="blessed" aria-pressed="false">축복받은 강화 주문서</button>
-          </div>
-        </div>
-        <div class="esim-statgrid" id="esimStatGrid"></div>
-        <div class="esim-acts">
-          <button type="button" class="btn primary" id="esimRoll">1회 강화</button>
-          <label class="esim-inline">목표 <select id="esimTarget" aria-label="자동 도전 목표 단계"></select></label>
-          <button type="button" class="btn" id="esimAuto">목표까지 자동 도전</button>
-          <button type="button" class="btn ghost" id="esimReset">초기화</button>
-        </div>
-        <p class="esim-msg" id="esimMsg" aria-live="polite"></p>
-        <h4 class="esim-sub">최근 강화 기록 <small>최신순 · 최대 20줄</small></h4>
-        <ol class="esim-log" id="esimLog"></ol>
-      </section>
-
-      <section class="esim-card">
-        <div class="esim-cardhead">
-          <h3 class="esim-h">기대값 계산기</h3>
-          <span class="esim-note">파괴 시 +0 새 장비로 다시 도전한다고 가정한 정확 계산</span>
-        </div>
-        <div class="esim-calcrow">
-          <label class="esim-inline">출발 <select id="esimCalcFrom" aria-label="기대값 출발 단계"></select></label>
-          <label class="esim-inline">목표 <select id="esimCalcTarget" aria-label="기대값 목표 단계"></select></label>
-        </div>
-        <div class="table-scroll"><table class="esim-table esim-calc-table" id="esimCalcTable"></table></div>
-        <p class="esim-hint" id="esimCalcHint"></p>
+        <p class="esim-hint">장비를 누르면 <b>대장간 강화</b> 창이 열려요 — 그 창에서 강화·연출·효과음이 모두 동작합니다. 아래 장신구 멀티강화도 지금 고른 장비로 진행돼요.</p>
       </section>
 
       <section class="esim-card">
         <div class="esim-cardhead">
           <h3 class="esim-h">장신구 멀티강화</h3>
           <span class="esim-note">여러 개를 한 라운드씩 같이 강화 — 라운드별 생존·파괴 수</span>
+        </div>
+        <p class="esim-mtarget">강화 대상 <b id="esimMultiItem">—</b> · <span id="esimMultiScroll">일반</span> 강화 주문서 확률</p>
+        <div class="esim-stage esim-stage-multi" id="esimMultiStage">
+          <div class="esim-fx" id="esimMultiFx" aria-hidden="true"></div>
+          <div class="esim-result-banner is-idle" id="esimMultiBanner" role="status" aria-live="polite">라운드 결과가 여기에 표시돼요</div>
         </div>
         <div class="esim-acts esim-macts">
           <label class="esim-inline">개수 <input id="esimMultiCount" type="number" min="1" max="50" step="1" inputmode="numeric" value="10" aria-label="멀티강화 장비 개수"></label>
@@ -284,11 +579,68 @@
         <ol class="esim-mlog" id="esimMultiLog"></ol>
       </section>
 
+      <section class="esim-card">
+        <div class="esim-cardhead">
+          <h3 class="esim-h">기대값 계산기</h3>
+          <span class="esim-note">파괴 시 +0 새 장비로 다시 도전한다고 가정한 정확 계산</span>
+        </div>
+        <div class="esim-calcrow">
+          <label class="esim-inline">출발 <select id="esimCalcFrom" aria-label="기대값 출발 단계"></select></label>
+          <label class="esim-inline">목표 <select id="esimCalcTarget" aria-label="기대값 목표 단계"></select></label>
+        </div>
+        <div class="table-scroll"><table class="esim-table esim-calc-table" id="esimCalcTable"></table></div>
+        <p class="esim-hint" id="esimCalcHint"></p>
+      </section>
+
       <details class="esim-rates" id="esimRates">
         <summary>공식 강화 확률표 (+0 ~ +11) 펼치기</summary>
         <div id="esimRatesBody"></div>
       </details>
       <p class="fine">확률은 공개된 공식 확률 정보(강화 주문서) 표를 그대로 옮겼어요. 단계 비용은 장비 강화 표의 '비용(갈리드)' 열 그대로예요(장신구·직업의상은 12단계 모두 10 갈리드). 파괴되면 같은 장비의 +0 새 장비로 처음부터 다시 도전한다고 계산합니다.</p>
+    </div>
+
+    <div id="esimModal" class="esim-modal" hidden role="dialog" aria-modal="true" aria-labelledby="esimModalTitle">
+      <div class="esim-modal-backdrop" data-esim-close></div>
+      <div class="esim-modal-panel" role="document">
+        <div class="esim-modal-head">
+          <h3 id="esimModalTitle">대장간 강화</h3>
+          <button type="button" class="esim-modal-close" id="esimModalClose" data-esim-close aria-label="닫기">×</button>
+        </div>
+        <div class="esim-modal-body" id="esimModalBody">
+          <div class="esim-stage" id="esimStage">
+            <div class="esim-fx" id="esimFx" aria-hidden="true"></div>
+            <div class="esim-charge" aria-hidden="true"><i></i></div>
+            <div class="esim-picked" id="esimPicked"></div>
+            <div class="esim-result-banner is-idle" id="esimBanner" role="status" aria-live="polite">강화 결과가 여기에 표시돼요</div>
+          </div>
+          <div class="esim-fxrow">
+            <button type="button" class="esim-toggle is-on" id="esimFxToggle" aria-pressed="true">연출 <b>ON</b></button>
+            <button type="button" class="esim-toggle is-on" id="esimSfxToggle" aria-pressed="true">효과음 <b>ON</b></button>
+            <span class="esim-fxhint" id="esimFxHint"></span>
+          </div>
+          <div class="esim-scrollrow">
+            <span class="esim-lbl">강화 주문서</span>
+            <div class="esim-seg" id="esimScroll" role="group" aria-label="강화 주문서 종류">
+              <button type="button" class="esim-segbtn is-active" data-esim-scroll="normal" aria-pressed="true">일반 강화 주문서</button>
+              <button type="button" class="esim-segbtn" data-esim-scroll="blessed" aria-pressed="false">축복받은 강화 주문서</button>
+            </div>
+          </div>
+          <div class="esim-statgrid" id="esimStatGrid"></div>
+          <div class="esim-acts">
+            <button type="button" class="btn primary esim-rollbtn" id="esimRoll">1회 강화</button>
+            <label class="esim-inline">목표 <select id="esimTarget" aria-label="자동 도전 목표 단계"></select></label>
+            <button type="button" class="btn" id="esimAuto">목표까지 자동 도전</button>
+            <button type="button" class="btn ghost" id="esimReset">초기화</button>
+          </div>
+          <p class="esim-msg" id="esimMsg" aria-live="polite"></p>
+          <h4 class="esim-sub">최근 강화 기록 <small>최신순 · 최대 20줄</small></h4>
+          <ol class="esim-log esim-log-compact" id="esimLog"></ol>
+          <details class="esim-rates esim-modal-calc" id="esimModalCalc">
+            <summary>접이식 기대값 — 현재 단계 → 목표 +N</summary>
+            <div id="esimMiniCalc" class="esim-mini-wrap"></div>
+          </details>
+        </div>
+      </div>
     </div>`;
 
     const root = $('#esim', paneEnhance);
@@ -296,16 +648,7 @@
       const maj = e.target.closest('[data-esim-major]');
       if (maj) { E.major = maj.dataset.esimMajor; renderEnhMajor(); renderEnhList(); return; }
       const row = e.target.closest('[data-esim-item]');
-      if (row) { selectEnhItem(row.dataset.esimItem); return; }
-      const sc = e.target.closest('[data-esim-scroll]');
-      if (sc) {
-        const next = sc.dataset.esimScroll === 'blessed' ? 'blessed' : 'normal';
-        if (next !== E.scroll) { E.scroll = next; E.msg = ''; renderEnhScroll(); renderEnhState(); renderEnhCalc(); renderEnhRates(); }
-        return;
-      }
-      if (e.target.closest('#esimRoll')) { enhRollOnce(); return; }
-      if (e.target.closest('#esimAuto')) { enhAuto(); return; }
-      if (e.target.closest('#esimReset')) { enhReset(); return; }
+      if (row) { openForge(row.dataset.esimItem); return; }
       if (e.target.closest('#esimMultiInit')) { multiInit(); return; }
       if (e.target.closest('#esimMultiRound')) { multiRound(); return; }
       if (e.target.closest('#esimMultiAuto')) { multiAuto(); return; }
@@ -314,14 +657,28 @@
     root.addEventListener('change', (e) => {
       const t = e.target;
       if (t.id === 'esimGrade') { E.grade = t.value; renderEnhList(); }
-      else if (t.id === 'esimTarget') { E.target = clampInt(t.value, 1, MAX_LV, 5); }
-      else if (t.id === 'esimCalcFrom') { E.calcFrom = t.value === 'cur' ? 'cur' : '0'; renderEnhCalc(); }
-      else if (t.id === 'esimCalcTarget') { E.calcTarget = clampInt(t.value, 1, MAX_LV, 5); renderEnhCalc(); }
+      else if (t.id === 'esimCalcFrom') { E.calcFrom = t.value === 'cur' ? 'cur' : '0'; renderEnhCalc(); renderEnhCalcMini(); }
+      else if (t.id === 'esimCalcTarget') { E.calcTarget = clampInt(t.value, 1, MAX_LV, 5); renderEnhCalc(); renderEnhCalcMini(); }
       else if (t.id === 'esimMultiGoal') { E.multi.goal = clampInt(t.value, 1, MAX_LV, 5); renderEnhMulti(); }
       else if (t.id === 'esimMultiCount') { E.multi.count = clampInt(t.value, 1, 50, 10); }
     });
     root.addEventListener('input', (e) => {
       if (e.target.id === 'esimQ') { E.q = e.target.value; renderEnhList(); }
+    });
+
+    const modal = $('#esimModal', paneEnhance);
+    modal.addEventListener('click', (e) => {
+      if (e.target.closest('[data-esim-close]')) { closeForge(); return; }
+      const sc = e.target.closest('[data-esim-scroll]');
+      if (sc) { setEnhScroll(sc.dataset.esimScroll === 'blessed' ? 'blessed' : 'normal'); return; }
+      if (e.target.closest('#esimRoll')) { enhRollOnce(); return; }
+      if (e.target.closest('#esimAuto')) { enhAuto(); return; }
+      if (e.target.closest('#esimReset')) { enhReset(); return; }
+      if (e.target.closest('#esimFxToggle')) { toggleFx(); return; }
+      if (e.target.closest('#esimSfxToggle')) { toggleSfx(); return; }
+    });
+    modal.addEventListener('change', (e) => {
+      if (e.target.id === 'esimTarget') { E.target = clampInt(e.target.value, 1, MAX_LV, 5); renderEnhCalcMini(); }
     });
 
     // 필터 · 셀렉트 초기화
@@ -343,6 +700,9 @@
     renderEnhCalc();
     renderEnhRates();
     renderEnhMulti();
+    syncFxToggles();
+    renderEnhBanner('static');
+    renderMultiBanner('static');
   }
 
   function scrollEnhSelIntoView() {
@@ -391,11 +751,14 @@
     const lv = E.level;
     const curAdd = lv > 0 ? it.enh[lv - 1][1] : '';
     box.innerHTML = `
-      ${iconHTML(it.img, it.name, 48)}
+      <div class="esim-ico-wrap">
+        ${iconHTML(it.img, it.name, 64)}
+        <span class="esim-lvbadge" id="esimStageLv" aria-label="현재 강화 단계">+${lv}</span>
+      </div>
       <div class="esim-picked-main">
         <div class="esim-picked-name"><b>${esc(it.name)}</b> <span class="esim-tag">${esc(it.grade)}</span> <span class="esim-tag">${esc(it.major)} · ${esc(it.sub)}</span></div>
         <div class="esim-picked-line"><span class="esim-k">기본 능력치</span> ${esc(it.stats || '—')}</div>
-        <div class="esim-picked-line esim-cur"><span class="esim-k">현재 +${lv}</span> <b id="esimNowStats">${esc(curAdd || '추가 능력치 없음')}</b></div>
+        <div class="esim-picked-line esim-cur"><span class="esim-k" id="esimCurLv">현재 +${lv}</span> <b id="esimNowStats">${esc(curAdd || '추가 능력치 없음')}</b></div>
         <div class="esim-picked-line esim-next" id="esimNextLine"></div>
       </div>`;
     fillEnhNext();
@@ -420,6 +783,8 @@
     const lv = E.level;
     const curAdd = lv > 0 ? it.enh[lv - 1][1] : '';
     const now = $('#esimNowStats'); if (now) now.textContent = curAdd || '추가 능력치 없음';
+    const curLv = $('#esimCurLv'); if (curLv) curLv.textContent = `현재 +${lv}`;
+    const badge = $('#esimStageLv'); if (badge) badge.textContent = `+${lv}`;
     fillEnhNext();
     const grid = $('#esimStatGrid');
     if (grid) grid.innerHTML = `
@@ -428,9 +793,10 @@
       <div class="esim-stat esim-stat-gal"><span>누적 갈리드</span><b id="esimCost">${fmt(E.cost)} G</b></div>
       <div class="esim-stat"><span>파괴</span><b id="esimDestroyed">${fmt(E.destroyed)}회</b></div>`;
     const msg = $('#esimMsg');
-    if (msg) msg.textContent = E.msg || `장비와 주문서를 고른 뒤 「1회 강화」나 「목표까지 자동 도전」을 눌러 보세요. (${E.scroll === 'blessed' ? '축복받은' : '일반'} 강화 주문서 확률 적용 중)`;
+    if (msg) msg.textContent = E.msg || `「1회 강화」나 「목표까지 자동 도전」을 눌러 보세요. (${E.scroll === 'blessed' ? '축복받은' : '일반'} 강화 주문서 확률 적용 중)`;
     const log = $('#esimLog');
     if (log) log.innerHTML = E.log.length ? E.log.slice(0, 20).map(enhLogRow).join('') : '<li class="esim-logempty">아직 강화 기록이 없어요.</li>';
+    renderEnhCalcMini();
   }
 
   function drawOutcome(row) {
@@ -464,12 +830,11 @@
     return entry;
   }
 
-  function enhRollOnce() {
-    const it = selItem(); if (!it) return;
-    if (E.level >= MAX_LV) { E.msg = '이미 최대(+12)예요 — 초기화하거나 다른 장비를 고르세요.'; renderEnhState(); return; }
+  // 강화 1회를 실제로 굴리고 상태·기록을 반영 (연출은 호출한 쪽에서)
+  function settleEnhRoll(it) {
     const from = E.level;
     const entry = doRoll(it);
-    if (!entry) return;
+    if (!entry) return null;
     const tag = entry.out === 'destroy' ? `파괴! ${it.name}이(가) 부서졌어요 — 새 장비 +0으로 리셋 (파괴 ${fmt(E.destroyed)}회)` :
       entry.out === 'up1' ? `성공! +${from} → +${entry.to} (+1단계)` :
       entry.out === 'up2' ? `대성공! +${from} → +${entry.to} (+2단계)` :
@@ -478,10 +843,41 @@
     E.msg = `${tag} · 방금 ${fmt(it.enh[from][2] || 0)} G · 누적 주문서 ${fmt(E.scrolls)}장 · ${fmt(E.cost)} G`;
     renderEnhState();
     renderEnhCalc();
+    return eventFromRoll(entry);
+  }
+
+  function enhRollOnce() {
+    const it = selItem(); if (!it) return;
+    if (FX.busy) return;
+    syncFxToggles();
+    if (E.level >= MAX_LV) { E.msg = '이미 최대(+12)예요 — 초기화하거나 다른 장비를 고르세요.'; renderEnhState(); return; }
+    const mode = fxMode();
+    if (mode !== 'full') {
+      // 연출 OFF 또는 OS 감소 모션 — 대기 없이 즉시 결과 반영
+      const ev = settleEnhRoll(it);
+      if (!ev) return;
+      showStageFx('single', ev, mode);
+      playEventSfx(ev);
+      return;
+    }
+    // 긴장감 차지: 빛이 모이고 아이콘이 떨리는 0.65~0.85초 뒤 결과가 터진다
+    clearChargeTimer();
+    startCharge();
+    playSfxKind('charge');
+    const ms = 650 + Math.floor(fxRand() * 200);
+    FX.chargeTimer = setTimeout(() => {
+      FX.chargeTimer = null;
+      const ev = settleEnhRoll(it);
+      endCharge();
+      if (!ev) return;
+      showStageFx('single', ev, 'full');
+      playEventSfx(ev);
+    }, ms);
   }
 
   function enhAuto() {
     const it = selItem(); if (!it) return;
+    if (FX.busy) return;
     const target = E.target;
     if (E.level >= target) {
       E.msg = `이미 목표 +${target} 이상(+${E.level})이에요 — 목표를 올리거나 초기화하세요.`;
@@ -496,13 +892,22 @@
     } else {
       E.msg = `${fmt(cap)}회 시도 — 아직 목표 +${target} 미도달 (현재 +${E.level}) · 이번에 파괴 ${fmt(E.destroyed - dest0)}회. 다시 누르면 이어서 도전합니다.`;
     }
+    // 빠른 자동 도전은 매 틱 연출 없이 최종 결과에만 1회 재생
+    const ev = eventFromRoll(E.log[0]);
+    if (ev) {
+      if (E.level >= target) ev.prefix = `목표 +${target} 도달 ·`;
+      showStageFx('single', ev, fxMode());
+      playEventSfx(ev);
+    }
     renderEnhState();
     renderEnhCalc();
   }
 
   function enhReset() {
+    if (FX.busy) return;
     E.level = 0; E.scrolls = 0; E.cost = 0; E.destroyed = 0; E.log = [];
     E.msg = '초기화했어요 — +0부터 다시 시작합니다.';
+    resetStage('single');
     renderEnhState();
     renderEnhCalc();
   }
@@ -512,10 +917,12 @@
     E.sel = name;
     E.level = 0; E.scrolls = 0; E.cost = 0; E.destroyed = 0; E.log = [];
     E.msg = '';
+    resetStage('single');
     renderEnhList();
     renderEnhPicked();
     renderEnhState();
     renderEnhCalc();
+    renderEnhMulti();
   }
 
   // ── 기대값: 정확 선형연립방정식 풀이 (상태 0..target-1, target 이상은 도달) ──
@@ -572,6 +979,16 @@
     return `${fmtD(pc, 2)}%`;
   }
 
+  function calcTableHTML(from, target, rn, rb) {
+    const row = (label, fn) => `<tr><td>${label}</td>${[rn, rb].map((r) => `<td class="rt-num esim-calc-num">${r ? fn(r) : '—'}</td>`).join('')}</tr>`;
+    return `<thead><tr><th>기대값 (+${from} → +${target})</th><th>일반 강화 주문서</th><th>축복받은 강화 주문서</th></tr></thead><tbody>
+      ${row('예상 주문서', (r) => `${fmtD(r.scrolls, 1)}장`)}
+      ${row('예상 갈리드', (r) => `${fmt(Math.round(r.cost))} G`)}
+      ${row('예상 파괴 장비', (r) => `${fmtD(r.destroyed, 2)}개`)}
+      ${row('무파괴 성공 확률', (r) => fmtProb(r.p))}
+    </tbody>`;
+  }
+
   function renderEnhCalc() {
     const tEl = $('#esimCalcTable'); const it = selItem(); if (!tEl || !it) return;
     const target = E.calcTarget;
@@ -579,16 +996,24 @@
     const costs = it.enh.map((x) => x[2] || 0);
     const rn = enhExpect(R.enh.normal, from, target, costs);
     const rb = enhExpect(R.enh.blessed, from, target, costs);
-    const row = (label, fn, cls) => `<tr><td>${label}</td>${[rn, rb].map((r) => `<td class="rt-num esim-calc-num${cls ? ' ' + cls : ''}">${r ? fn(r) : '—'}</td>`).join('')}</tr>`;
-    tEl.innerHTML = `<thead><tr><th>기대값 (+${from} → +${target})</th><th>일반 강화 주문서</th><th>축복받은 강화 주문서</th></tr></thead><tbody>
-      ${row('예상 주문서', (r) => `${fmtD(r.scrolls, 1)}장`)}
-      ${row('예상 갈리드', (r) => `${fmt(Math.round(r.cost))} G`)}
-      ${row('예상 파괴 장비', (r) => `${fmtD(r.destroyed, 2)}개`)}
-      ${row('무파괴 성공 확률', (r) => fmtProb(r.p))}
-    </tbody>`;
+    tEl.innerHTML = calcTableHTML(from, target, rn, rb);
     const hint = $('#esimCalcHint');
     if (hint) hint.textContent = from >= target ? `이미 +${from}은(는) 목표 +${target} 이상이에요 — 출발/목표를 바꿔 보세요.` :
       `${it.name}의 단계 비용(갈리드) 표 기준 · 출발 +${from} → 목표 +${target} · 파괴되면 +0 새 장비로 다시 도전한다고 가정합니다. 축복받은 주문서는 +1·+2단계 동시 상승과 '유지'가 있어 기대값이 훨씬 낮아요.`;
+  }
+
+  // 대장간 팝업 안 접이식 기대값 — 지금 현재 단계 → 목표(+N)
+  function renderEnhCalcMini() {
+    const box = $('#esimMiniCalc'); const it = selItem(); if (!box || !it || !R.enh) return;
+    const from = E.level, target = E.target;
+    const sum = box.closest('details'); const sm = sum && sum.querySelector('summary');
+    if (sm) sm.textContent = `접이식 기대값 — 현재 +${from} → 목표 +${target}`;
+    if (from >= target) { box.innerHTML = `<p class="esim-hint">이미 +${from}은(는) 목표 +${target} 이상이에요 — 목표를 올리거나 초기화하세요.</p>`; return; }
+    const costs = it.enh.map((x) => x[2] || 0);
+    const rn = enhExpect(R.enh.normal, from, target, costs);
+    const rb = enhExpect(R.enh.blessed, from, target, costs);
+    box.innerHTML = `<div class="table-scroll"><table class="esim-table esim-calc-table esim-mini-table">${calcTableHTML(from, target, rn, rb)}</table></div>
+      <p class="esim-hint">${esc(it.name)}의 단계 비용 기준 · 출발 +${from} → 목표 +${target} · 파괴되면 +0 새 장비로 다시 도전한다고 가정합니다.</p>`;
   }
 
   function renderEnhRates() {
@@ -617,6 +1042,7 @@
     m.items = []; for (let i = 0; i < n; i++) m.items.push(0);
     m.round = 0; m.scrolls = 0; m.cost = 0; m.destroyed = 0; m.log = [];
     m.msg = `${n}개 장비를 +0으로 준비했어요. 「1라운드」를 누르면 살아있는 장비가 모두 한 번씩 강화에 도전합니다.`;
+    resetStage('multi');
     renderEnhMulti();
   }
 
@@ -624,6 +1050,7 @@
     const m = E.multi;
     const table = enhTable();
     let aliveBefore = 0, destroyedN = 0, scrollsN = 0, costN = 0;
+    const counts = { up1: 0, up2: 0, keep: 0, down: 0, destroy: 0, high: 0, bestTo: 0 };
     m.items = m.items.map((lv) => {
       if (lv < 0) return lv;
       aliveBefore++;
@@ -632,17 +1059,37 @@
       m.scrolls++; scrollsN++;
       const c = it.enh[lv] && it.enh[lv][2] != null ? it.enh[lv][2] : 0;
       m.cost += c; costN += c;
-      if (out === 'destroy') { m.destroyed++; destroyedN++; return -1; }
-      if (out === 'down') return Math.max(0, lv - 1);
-      if (out === 'up1') return Math.min(MAX_LV, lv + 1);
-      if (out === 'up2') return Math.min(MAX_LV, lv + 2);
+      if (out === 'destroy') { m.destroyed++; destroyedN++; counts.destroy++; return -1; }
+      if (out === 'down') { counts.down++; return Math.max(0, lv - 1); }
+      if (out === 'up1') { const nl = Math.min(MAX_LV, lv + 1); counts.up1++; if (nl >= 7) counts.high++; if (nl > counts.bestTo) counts.bestTo = nl; return nl; }
+      if (out === 'up2') { const nl = Math.min(MAX_LV, lv + 2); counts.up2++; if (nl >= 7) counts.high++; if (nl > counts.bestTo) counts.bestTo = nl; return nl; }
+      counts.keep++;
       return lv;
     });
     m.round++;
     const aliveAfter = m.items.filter((v) => v >= 0).length;
     m.log.unshift({ r: m.round, aliveBefore: aliveBefore, aliveAfter: aliveAfter, destroyed: destroyedN, scrolls: scrollsN, cost: costN });
     if (m.log.length > 30) m.log.length = 30;
-    return { aliveBefore: aliveBefore, aliveAfter: aliveAfter, destroyedN: destroyedN, scrollsN: scrollsN, costN: costN };
+    return { aliveBefore: aliveBefore, aliveAfter: aliveAfter, destroyedN: destroyedN, scrollsN: scrollsN, costN: costN, counts: counts };
+  }
+
+  // 라운드 요약에서 가장 높은 이벤트 하나만 고른다: 대성공 > 고강 성공(+7↑) > 성공 > 파괴 > 유지
+  function multiEvent(counts, round) {
+    const high = counts.high > 0;
+    let kind;
+    if (counts.up2 > 0) kind = 'up2';
+    else if (high) kind = 'up1';
+    else if (counts.up1 > 0) kind = 'up1';
+    else if (counts.destroy > 0) kind = 'destroy';
+    else if (counts.down > 0) kind = 'down';
+    else kind = 'keep';
+    let html;
+    if (kind === 'up2') html = `<b>대성공 ×${fmt(counts.up2)}</b>`;
+    else if (kind === 'up1') html = `<b>성공 ×${fmt(counts.up1)}</b>`;
+    else if (kind === 'destroy') html = `<b>파괴 ×${fmt(counts.destroy)}...</b>`;
+    else if (kind === 'down') html = `<b>-1단계 ×${fmt(counts.down)}</b>`;
+    else html = `<b>유지 ×${fmt(counts.keep)}</b>`;
+    return { kind: kind, high: high, to: counts.bestTo || 0, html: html, prefix: `라운드 ${round} ·`, counts: counts };
   }
 
   function multiRound() {
@@ -653,6 +1100,9 @@
     if (!m.items.some((v) => v >= 0 && v < MAX_LV)) { m.msg = '모든 장비가 이미 +12예요.'; renderEnhMulti(); return; }
     const r = multiRoundCore(it);
     m.msg = `라운드 ${m.round} — 생존 ${r.aliveAfter} / ${m.count} · 이번 라운드 파괴 ${r.destroyedN}개 · 주문서 ${fmt(r.scrollsN)}장 · ${fmt(r.costN)} G · 누적 ${fmt(m.scrolls)}장 / ${fmt(m.cost)} G`;
+    const ev = multiEvent(r.counts, m.round);
+    showStageFx('multi', ev, fxMode());
+    playEventSfx(ev);
     renderEnhMulti();
   }
 
@@ -668,12 +1118,14 @@
     }
     const goal = m.goal;
     let guard = 0;
+    let lastCounts = null;
     while (guard < 100) {
       const alive = m.items.filter((v) => v >= 0);
       if (!alive.length) break;
       if (!alive.some((v) => v < goal)) break;
       const before = m.scrolls;
-      multiRoundCore(it);
+      const r = multiRoundCore(it);
+      lastCounts = r.counts;
       guard++;
       if (m.scrolls === before) break;
     }
@@ -681,6 +1133,12 @@
     if (!alive.length) m.msg = `전멸! ${m.round}라운드 · 주문서 ${fmt(m.scrolls)}장 · ${fmt(m.cost)} G · 파괴 ${fmt(m.destroyed)}개`;
     else if (alive.every((v) => v >= goal)) m.msg = `🎯 목표 +${goal} 달성! 생존 ${alive.length} / ${m.count} · ${m.round}라운드 · 주문서 ${fmt(m.scrolls)}장 · ${fmt(m.cost)} G · 파괴 ${fmt(m.destroyed)}개`;
     else m.msg = `${m.round}라운드까지 진행 — 생존 ${alive.length} / ${m.count} · 목표 미달. 다시 누르면 이어서 진행합니다.`;
+    // 빠른 자동 도전은 마지막 라운드 결과에만 1회 재생
+    if (lastCounts) {
+      const ev = multiEvent(lastCounts, m.round);
+      showStageFx('multi', ev, fxMode());
+      playEventSfx(ev);
+    }
     renderEnhMulti();
   }
 
@@ -688,12 +1146,15 @@
     const m = E.multi;
     m.items = []; m.round = 0; m.scrolls = 0; m.cost = 0; m.destroyed = 0; m.log = [];
     m.msg = '멀티강화를 초기화했어요.';
+    resetStage('multi');
     renderEnhMulti();
   }
 
   function renderEnhMulti() {
     const grid = $('#esimMultiStats'); if (!grid) return;
     const m = E.multi;
+    const mi = $('#esimMultiItem'); if (mi) mi.textContent = (selItem() || {}).name || '—';
+    const ms = $('#esimMultiScroll'); if (ms) ms.textContent = E.scroll === 'blessed' ? '축복받은' : '일반';
     const alive = m.items.filter((v) => v >= 0).length;
     grid.innerHTML = `
       <div class="esim-stat esim-stat-lv"><span>생존</span><b id="esimMultiAlive">${alive} / ${m.items.length || m.count}</b></div>
@@ -1042,6 +1503,8 @@
   window.EL_FORGE = {
     getEnhState: () => ({ sel: E.sel, scroll: E.scroll, level: E.level, scrolls: E.scrolls, cost: E.cost, destroyed: E.destroyed, log: E.log.length, target: E.target, calcTarget: E.calcTarget, calcFrom: E.calcFrom, multi: { count: E.multi.count, items: E.multi.items.slice(), round: E.multi.round, scrolls: E.multi.scrolls, cost: E.multi.cost, destroyed: E.multi.destroyed, goal: E.multi.goal } }),
     getEnchState: () => ({ key: C.key, stone: C.stone, attempts: C.attempts, gal: C.gal, stones: C.stones, now: C.now ? C.now.cells : null, recent: C.recent.length, targetStat: C.targetStat, targetMin: C.targetMin }),
+    getFxState: () => ({ fx: FX.fx, sfx: FX.sfx, busy: FX.busy, reduce: reduceMotion(), charging: !!($('#esimStage') && $('#esimStage').classList.contains('is-charging')), modalOpen: forgeOpen(), last: E.last ? { kind: E.last.kind, to: E.last.to, high: !!E.last.high } : null, multiLast: E.multi.last ? { kind: E.multi.last.kind, high: !!E.multi.last.high } : null }),
+    openForge, closeForge,
     showPane
   };
 })();

@@ -1,5 +1,5 @@
-/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v12: 강화 · 마법 부여 시뮬레이터 · 수집품도감) */
-const CACHE = 'el-v12';
+/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v13: 대장간 강화 팝업 · 손맛 연출 · WebAudio 효과음) */
+const CACHE = 'el-v13';
 const ASSETS = [
   './', './index.html', './css/style.css',
   './js/data.js', './js/mapdata.js', './js/sim.js', './js/sim-enh.js', './js/notices.js', './js/app.js',
@@ -8,7 +8,7 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (e) => {
-  // 같은 el-v12 캐시 이름을 유지하는 재배포도 설치 때 최신 파일로 덮어쓰도록 HTTP 캐시를 건너뛰고 받는다
+  // 같은 el-v13 캐시 이름을 유지하는 재배포도 설치 때 최신 파일로 덮어쓰도록 HTTP 캐시를 건너뛰고 받는다
   e.waitUntil(
     caches.open(CACHE)
       .then((c) => Promise.all(ASSETS.map((u) => fetch(new Request(u, { cache: 'reload' }))
