@@ -2025,7 +2025,7 @@ html[data-theme="dark"] .esim-modal-panel { background: linear-gradient(180deg, 
 /* ══════════ el-v14: 수집품도감 2,081건 (진행률 · 누적 능력치 · 분류 칩 · 서브뷰 · 사진 카드) ══════════ */
 .coll-panel { display: flex; flex-direction: column; gap: 8px; }
 .coll-panel[hidden] { display: none !important; }
-.coll-summary { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 8px; }
+.coll-summary { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 8px; align-items: start; }
 .coll-sum-card {
   background: var(--panel-2); border: 2px solid var(--line); border-radius: 3px; padding: 8px 10px; min-width: 0;
   display: flex; flex-direction: column; gap: 6px;
