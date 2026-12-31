@@ -18,6 +18,7 @@
   const paneResearch = document.getElementById('simPaneResearch'); // el-v15: 길드 연구 시뮬레이터
   const paneEnhance = document.getElementById('simPaneEnhance');
   const paneEnchant = document.getElementById('simPaneEnchant');
+  const paneRes = document.getElementById('simPaneRes'); // el-v16: 공명 시뮬레이터 (js/sim-res.js)
   const subtabs = document.getElementById('simSubtabs');
   if (!subtabs || !paneEnhance || !paneEnchant) return;
 
@@ -153,21 +154,26 @@
     const app = window.EL_APP;
     if (app && app.ensureGuildSim) app.ensureGuildSim();
   }
+  function ensureRes() {
+    // el-v16: 공명 시뮬레이터 — 처음 열 때 rates.json 의 공명 확률표를 지연 로드한다
+    if (window.EL_RES && window.EL_RES.ensure) window.EL_RES.ensure();
+  }
 
   function showPane(name) {
-    if (name !== 'job' && name !== 'tablet' && name !== 'research' && name !== 'enhance' && name !== 'enchant') return;
+    if (name !== 'job' && name !== 'tablet' && name !== 'research' && name !== 'enhance' && name !== 'enchant' && name !== 'res') return;
     $$('.sim-subtab[data-sim-pane]', subtabs).forEach((b) => {
       const on = b.dataset.simPane === name;
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
-    const panes = { job: paneJob, tablet: paneTablet, research: paneResearch, enhance: paneEnhance, enchant: paneEnchant };
+    const panes = { job: paneJob, tablet: paneTablet, research: paneResearch, enhance: paneEnhance, enchant: paneEnchant, res: paneRes };
     Object.keys(panes).forEach((k) => { if (panes[k]) panes[k].hidden = k !== name; });
     if (name !== 'enhance') closeForge();
     if (name === 'tablet') ensureTablet();
     if (name === 'research') ensureResearch();
     if (name === 'enhance') ensureEnhance();
     if (name === 'enchant') ensureEnchant();
+    if (name === 'res') ensureRes();
   }
 
   subtabs.addEventListener('click', (e) => {

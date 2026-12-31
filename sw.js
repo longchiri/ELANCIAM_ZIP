@@ -1,8 +1,8 @@
-/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v15: 수집품도감 능력치 필터·목표 장바구니 · 길드 연구 시뮬레이터 · 제작법 기대 계산기 · 펫 51·탈것 36 정리) */
-const CACHE = 'el-v15';
+/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v16: 공명 시뮬레이터 · 8자리·26단계 정령 효과 계산기 · 검증 기반 추천 가이드) */
+const CACHE = 'el-v16';
 const ASSETS = [
   './', './index.html', './css/style.css',
-  './js/data.js', './js/mapdata.js', './js/sim.js', './js/sim-enh.js', './js/collxlsx.js', './js/notices.js', './js/app.js',
+  './js/data.js', './js/mapdata.js', './js/sim.js', './js/sim-enh.js', './js/sim-res.js', './js/collxlsx.js', './js/notices.js', './js/app.js',
   './manifest.webmanifest', './icons/icon.svg',
   './images/hero-forest.jpg', './images/map-world.jpg', './images/map-lorancia.jpg', './images/map-epiloria.jpg', './images/map-sernica.jpg'
 ];
