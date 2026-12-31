@@ -247,7 +247,7 @@
     const tiles = [
       { label: '3대륙 실제 지도', sub: '사냥터 · 보스 · 퀘스트 핀', tab: 'map' },
       { label: '도감 — 아이템·몬스터', sub: '아이템 1,303 · 몬스터 580', tab: 'codex', codex: 'items' },
-      { label: '도감 — 수집 내실', sub: '1,935개 완료 체크', tab: 'codex', codex: 'collection' },
+      { label: '도감 — 수집품도감', sub: '1,935개 완료 체크', tab: 'codex', codex: 'collection' },
       { label: '퀘스트 검색기', sub: '쪽지 39 · 전체 619', tab: 'quests' },
       { label: '하루 숙제 체크', sub: '초기화 카운트다운', tab: 'daily' },
       { label: '숙련 시뮬레이터', sub: '7직업 × 12숙련', tab: 'sim' },
@@ -1323,7 +1323,7 @@
     { id: 'items', label: '아이템', file: 'data/items.json' },
     { id: 'monsters', label: '몬스터', file: 'data/monsters.json' },
     { id: 'recipes', label: '제작법', file: 'data/recipes.json' },
-    { id: 'collection', label: '수집 내실', file: 'data/collection.json' },
+    { id: 'collection', label: '수집품도감', file: 'data/collection.json' },
     { id: 'growth', label: '스킬·펫·탈것', file: 'data/growth.json' },
     { id: 'hunting', label: '사냥터', file: 'data/hunting.json' },
     { id: 'echo', label: '메아리돌', file: 'data/hunting.json' },
@@ -2433,7 +2433,7 @@
       if (r[4]) meta.push(['장착 부위', r[4]]);
       if (r[5]) meta.push(['사용 어빌리티', r[5]]);
       meta.push(['제작 가능', r[9] ? '가능 — 제작법 탭에서 검색' : '—']);
-      meta.push(['수집 내실 재료', r[10] ? '사용' : '—']);
+      meta.push(['수집품도감 재료', r[10] ? '사용' : '—']);
       const src = r[11] && r[11].length ? `<ul class="cx-src-list">${r[11].map((s) => `<li><span class="cx-src-kind">${esc(s[0] || '기타')}</span><span>${esc(s[1])}</span></li>`).join('')}</ul>` : `<p class="muted">${esc(r[8] || '등록된 입수처가 없어요.')}</p>`;
       const enh = r[12] && r[12].length ? `<table class="cx-enh-table"><thead><tr><th>단계</th><th>추가 능력치</th><th>비용</th></tr></thead><tbody>${r[12].map((e) => `<tr><td>+${e[0]}</td><td>${esc(e[1] || '—')}</td><td>${e[2] != null ? fmtNum(e[2]) + ' G' : '—'}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">강화 정보가 없는 아이템이에요.</p>';
       return {
@@ -2869,9 +2869,9 @@
         const key = name.toLowerCase();
         let n = 0;
         for (let i = 0; i < linkData.colHay.length; i++) if (linkData.colHay[i].indexOf(key) >= 0) n++;
-        let h = `<h4>수집 내실 (${n})</h4>`;
-        if (n) h += `<button type="button" class="btn small ghost cx-col-link" data-cx-collection="${esc(name)}">수집 내실에서 『${esc(name)}』 검색 →</button>`;
-        else h += '<p class="muted">이 이름이 들어간 수집 내실 항목이 없어요.</p>';
+        let h = `<h4>수집품도감 (${n})</h4>`;
+        if (n) h += `<button type="button" class="btn small ghost cx-col-link" data-cx-collection="${esc(name)}">수집품도감에서 『${esc(name)}』 검색 →</button>`;
+        else h += '<p class="muted">이 이름이 들어간 수집품도감 항목이 없어요.</p>';
         parts.push(h);
       }
       box.innerHTML = parts.join('');
@@ -3068,7 +3068,7 @@
       cx.tab = 'collection'; cx.q = name; cx.f1 = ''; cx.f2 = ''; cx.page = 0;
       const search = $('#codexSearch'); if (search) search.value = name;
       switchTab('codex');
-    }).catch(() => toast('수집 내실 데이터를 불러오지 못했어요'));
+    }).catch(() => toast('수집품도감 데이터를 불러오지 못했어요'));
   }
   function jumpToQuests(type, name, focusId) {
     if (!name) return;
@@ -4109,7 +4109,7 @@
     else switchTab('home', { noScroll: true });
   }
 
-  window.EL_APP = { toast, switchTab, openMap, copyText };
+  window.EL_APP = { toast, switchTab, openMap, copyText, openCodex };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
