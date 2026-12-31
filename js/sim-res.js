@@ -1,6 +1,6 @@
-/* ELANCIA_M el-v16 — 공명 시뮬레이터 + 8자리 · 26단계 정령 효과 계산기 + 검증 기반 추천 가이드
+/* ELANCIA_M el-v17 — 공명 시뮬레이터 + 등급별 잠금 손익(마르코프 체인 총 기대 비용) · 목표 조건 자동 잠금 + 8자리 · 26단계 정령 효과 계산기 + 검증 기반 추천 가이드
  * 확률 데이터: data/rates.json 의 '[성장 확률] 공명 성장 > ...' 25섹션(속성 4 · 자리 8 × [조율 비용 · 등급 확률 · 문양 확률])을
- * 그대로 파싱해서 사용한다 — 소스에 임의의 확률을 하드코딩하지 않는다.
+ * 그대로 파싱해서 사용한다 — 소스에 임의의 확률을 하드코딩하지 않는다(등급 누적 확률 · 조율 비용 · 문양 확률 모두 동적).
  * 26단계 정령 효과표는 rates.json '[공명] 속성별 공명 효과 26단계' 와 같은 상수(SPIRIT)로 수록하고,
  * 모든 합계(공격력 +19 · 방어관통 +9.5 …)는 SPIRIT 배열 원소에서 자동 합산한다.
  * 저장: localStorage 'el_m_res_sim' (자리 8 · 잠금 · 목표 · 프리셋 · 누적 통계) */
@@ -230,7 +230,7 @@
 
   // ════════════════════ 상태 (localStorage el_m_res_sim) ════════════════════
   let S = null;
-  const ui = { tableOpen: false };
+  const ui = { tableOpen: false, calcOpen: false };
   let built = false;
   let loadingPromise = null;
   let boundBox = null;
@@ -239,7 +239,10 @@
     const seats = {}, targets = {};
     SEATS.forEach((s) => {
       seats[s.name] = { confirmed: false, attr: null, score: 0, slots: [null, null, null], locked: [false, false, false] };
-      targets[s.name] = { attr: 'fire', grade: '일반' };
+      const gOpts = (R.seats && R.seats[s.name]) ? gradeOptions(s.name) : [];
+      const calcGrade = gOpts.some((g) => g.grade === '고급') ? '고급' : (gOpts.length ? gOpts[0].grade : '고급');
+      // autoLock: 목표 등급이 '일반'이 아닐 때 안전 기본값 ON (사용자가 직접 끄고 켤 수 있음)
+      targets[s.name] = { attr: 'fire', grade: '일반', autoLock: false, autoLockTouched: false, calcGrade: calcGrade };
     });
     return { seat: '미동', preset: null, targets: targets, seats: seats, stats: { stones: 0, gali: 0, rolls: 0 } };
   }
@@ -277,7 +280,11 @@
       if (rt && typeof rt === 'object') {
         if (attrByKey(rt.attr)) base.targets[s.name].attr = rt.attr;
         if (R.seats[s.name].grades.some((g) => g.grade === rt.grade)) base.targets[s.name].grade = rt.grade;
+        if (typeof rt.autoLock === 'boolean') base.targets[s.name].autoLock = rt.autoLock;
+        if (typeof rt.autoLockTouched === 'boolean') base.targets[s.name].autoLockTouched = rt.autoLockTouched;
+        if (R.seats[s.name].grades.some((g) => g.grade === rt.calcGrade)) base.targets[s.name].calcGrade = rt.calcGrade;
       }
+      if (!base.targets[s.name].autoLockTouched) base.targets[s.name].autoLock = base.targets[s.name].grade !== '일반';
       const rs = raw.seats && raw.seats[s.name];
       if (!rs || typeof rs !== 'object') return;
       const st = base.seats[s.name];
@@ -339,33 +346,99 @@
     return [...map.entries()].map(([name, o]) => ({ name: name, text: `+${fmtVal(o.num)}${o.suffix}` }));
   }
 
-  // 잠금 손익 — 평균 조율 횟수(성공 1회당): 아무 속성 16 · 목표 속성 64 · 1칸 잠금 16회×5배=80 · 2칸 잠금 4회×25배=100
-  function calcRows(seatName) {
-    const c = R.seats[seatName].costs;
-    const defs = [
-      { key: 'any', label: '잠금 없이 아무 속성', note: '3칸 같은 속성 · 1/16 → 평균 16회', tries: 16, per: c[0] },
-      { key: 'target', label: '잠금 없이 목표 속성', note: '(1/4)³ = 1/64 → 평균 64회', tries: 64, per: c[0] },
-      { key: 'lock1', label: '1칸 잠금 (목표 속성 유지)', note: '16회 × 5배 비용 = 80×비용', tries: 16, per: c[1] },
-      { key: 'lock2', label: '2칸 잠금 (목표 속성 유지)', note: '4회 × 25배 비용 = 100×비용', tries: 4, per: c[2] }
+  // ── 등급 누적 확률 — rates.json 등급 확률(칸당)에서 'g 이상' 합을 퍼센트로 계산 ──
+  function gradeProbAbove(sd, grade) {
+    const rk = GRADE_RANK[grade] || 1;
+    return sd.grades.reduce((sum, g) => sum + (((GRADE_RANK[g.grade] || 0) >= rk) ? g.pct : 0), 0);
+  }
+  // 자리에서 실제로 나오는 등급 목록 (낮은 등급 → 높은 등급) + 누적 확률
+  function gradeOptions(seatName) {
+    const sd = R.seats[seatName];
+    const ranks = [...new Set(sd.grades.map((g) => g.grade).filter((g) => GRADE_RANK[g]))]
+      .sort((a, b) => GRADE_RANK[a] - GRADE_RANK[b]);
+    return ranks.map((g) => ({ grade: g, pct: gradeProbAbove(sd, g) }));
+  }
+  function comb(n, k) {
+    let r = 1;
+    for (let i = 1; i <= k; i++) r = (r * (n - k + i)) / i;
+    return Math.round(r);
+  }
+  // 뜨면 자동 잠금(0→1→2→3칸 순차 잠금) 마르코프 연립 기댓값 — E[3] = 0 에서 k = MAX_LOCK..0 역산
+  function markovLock(costs, p) {
+    const E = [null, null, null, { rolls: 0, stones: 0, gali: 0 }];
+    for (let k = MAX_LOCK; k >= 0; k--) {
+      const m = 3 - k;
+      const stay = Math.pow(1 - p, m);
+      const denom = 1 - stay;
+      let rolls = 1, stones = costs[k].stones, gali = costs[k].gali;
+      for (let j = 1; j <= m; j++) {
+        const pj = comb(m, j) * Math.pow(p, j) * Math.pow(1 - p, m - j);
+        rolls += pj * E[k + j].rolls;
+        stones += pj * E[k + j].stones;
+        gali += pj * E[k + j].gali;
+      }
+      E[k] = { rolls: rolls / denom, stones: stones / denom, gali: gali / denom };
+    }
+    return E;
+  }
+  // 목표 등급(minGrade 이상) 기준 — 잠금 없이 3칸 동시(A) vs 뜨면 자동 잠금 0→3칸(B) 총 기대 비용
+  function calcPlan(seatName, grade) {
+    const sd = R.seats[seatName];
+    const costs = sd.costs;
+    const gOpts = gradeOptions(seatName);
+    const gOpt = gOpts.find((o) => o.grade === grade) || gOpts.find((o) => o.grade === '고급') || gOpts[0];
+    const gName = gOpt ? gOpt.grade : grade;
+    const gradePct = gOpt ? gOpt.pct : gradeProbAbove(sd, gName);
+    const attrAvg = R.attrs.length ? R.attrs.reduce((s, a) => s + a.pct, 0) / R.attrs.length : 25;
+    const p = (gradePct / 100) * (attrAvg / 100); // 칸당 '목표 속성 && 등급 이상' 확률
+    const c = costs;
+    const pack = (tries, stones, gali) => {
+      const s = Math.round(stones), g = Math.round(gali);
+      return { tries: Math.round(tries), stones: s, gali: g, total: s * BUY_PRICE + g, weeks: s / WEEK_LIMIT };
+    };
+    const nlTries = 1 / Math.pow(p, 3);
+    const noLock = pack(nlTries, nlTries * c[0].stones, nlTries * c[0].gali);
+    const E = markovLock(c, p);
+    const lock = pack(E[0].rolls, E[0].stones, E[0].gali);
+    const anyProb = R.attrs.reduce((s, a) => s + Math.pow(a.pct / 100, 3), 0);
+    const anyTries = 1 / anyProb;
+    const any = pack(anyTries, anyTries * c[0].stones, anyTries * c[0].gali);
+    const rawNo = nlTries * c[0].stones, rawLock = E[0].stones;
+    const lockCheaper = rawLock < rawNo;
+    const ratioRaw = lockCheaper ? rawNo / rawLock : rawLock / rawNo;
+    return {
+      seat: seatName, grade: gName, grades: gOpts, gradePct: gradePct, p: p, pPct: p * 100,
+      costs: c, mult1: Number((c[1].stones / c[0].stones).toFixed(2)), mult2: Number((c[2].stones / c[0].stones).toFixed(2)),
+      any: any, noLock: noLock, lock: lock, lockCheaper: lockCheaper,
+      ratio: Number(ratioRaw.toFixed(1)), ratioRaw: ratioRaw,
+      E: E, stage1Stones: Math.round(c[1].stones / (p * p)), stage2Stones: Math.round(c[2].stones / p)
+    };
+  }
+  function calcRows(seatName, grade) {
+    const plan = calcPlan(seatName, grade);
+    const anyNote = `참고: 속성 무관 · 등급 무관 — 3칸 아무 같은 속성 = 평균 ${fmt(plan.any.tries)}회`;
+    const nlNote = `${plan.grade} 이상 · 칸당 ${fmtPct(plan.pPct)} → 1/p³ = ${fmt(plan.noLock.tries)}회`;
+    const lkNote = `뜨는 대로 잠금 · 0→3칸 마르코프 총 기댓값 = ${fmt(plan.lock.tries)}회`;
+    return [
+      { key: 'any', label: '잠금 없이 아무 속성', note: anyNote, tries: plan.any.tries, stones: plan.any.stones, gali: plan.any.gali, total: plan.any.total, weeks: plan.any.weeks, best: false, ref: true },
+      { key: 'nolock', label: '잠금 없이 (3칸 동시)', note: nlNote, tries: plan.noLock.tries, stones: plan.noLock.stones, gali: plan.noLock.gali, total: plan.noLock.total, weeks: plan.noLock.weeks, best: !plan.lockCheaper, ref: false },
+      { key: 'autolock', label: '뜨면 자동 잠금 (처음부터 완성까지)', note: lkNote, tries: plan.lock.tries, stones: plan.lock.stones, gali: plan.lock.gali, total: plan.lock.total, weeks: plan.lock.weeks, best: plan.lockCheaper, ref: false }
     ];
-    return defs.map((d) => {
-      const stones = d.tries * d.per.stones;
-      const gali = d.tries * d.per.gali;
-      const total = stones * BUY_PRICE + gali;
-      return { key: d.key, label: d.label, note: d.note, tries: d.tries, stones: stones, gali: gali, total: total, weeks: stones / WEEK_LIMIT };
-    });
   }
   function fmtWeeks(stones) {
     const w = stones / WEEK_LIMIT;
     return `${Number(w.toFixed(2))}주`;
   }
-  function calcConclusion(rows) {
-    const target = rows.find((r) => r.key === 'target').stones;
-    const lock1 = rows.find((r) => r.key === 'lock1').stones;
-    const lock2 = rows.find((r) => r.key === 'lock2').stones;
-    const pct1 = Math.round((lock1 / target - 1) * 100);
-    const pct2 = Math.round((lock2 / target - 1) * 100);
-    return `목표 속성 3칸만 노리면 잠금 없이(64회분, 공명석 ${fmt(target)}개)가 1칸 잠금(${fmt(lock1)}개 · +${pct1}%) · 2칸 잠금(${fmt(lock2)}개 · +${pct2}%)보다 쌉니다. 잠금은 이미 뜬 원하는 등급·문양(예: 영웅 공격속도 +0.06x)을 지킬 때만 쓰세요.`;
+  function calcConclusion(plan) {
+    const nl = plan.noLock, lk = plan.lock;
+    if (plan.lockCheaper) {
+      return `1회당 공명석은 ×${plan.mult1}/×${plan.mult2}배 올라도 총 공명석·갈리드는 뜨는 대로 잠그는 게 약 ${plan.ratio}배 덜 듦! (${plan.grade} 이상 · 잠금 없이 공명석 ${fmt(nl.stones)}개·갈리드 ${fmt(nl.gali)} G → 자동 잠금 공명석 ${fmt(lk.stones)}개·갈리드 ${fmt(lk.gali)} G)`;
+    }
+    return `속성만 볼 땐 잠금 없이 돌리는 게 더 쌈! (${plan.grade} 이상 · 잠금 없이 공명석 ${fmt(nl.stones)}개 vs 자동 잠금 ${fmt(lk.stones)}개 — 자동 잠금이 약 ${plan.ratio}배 비쌈)`;
+  }
+  function calcBasis(plan) {
+    const c = plan.costs;
+    return `${plan.seat} 1회 조율 비용 — 잠금 0칸 공명석 ${fmt(c[0].stones)} · 갈리드 ${fmt(c[0].gali)} G / 1칸 ${fmt(c[1].stones)} · ${fmt(c[1].gali)} G (×${plan.mult1}) / 2칸 ${fmt(c[2].stones)} · ${fmt(c[2].gali)} G (×${plan.mult2}). 이미 목표 칸을 잠근 뒤 남은 칸만 기준: 1칸 잠금 = 공명석 ${fmt(c[1].stones)}개 ÷ p² ≈ ${fmt(plan.stage1Stones)}개 (평균 ${fmt(Math.round(1 / (plan.p * plan.p)))}회) · 2칸 잠금 = 공명석 ${fmt(c[2].stones)}개 ÷ p ≈ ${fmt(plan.stage2Stones)}개 (평균 ${fmt(Math.round(1 / plan.p))}회). 칸당 목표 확률 p = ${plan.grade} 이상 ${fmtPct(plan.gradePct)} ÷ ${R.attrs.length}속성 = ${fmtPct(plan.pPct)}. 공명석 조달: 상점 구매 시 개당 ${fmt(BUY_PRICE)} G 가산(구매 포함 총액) — 이미 보유·드롭한 공명석만 쓰면 조율 갈리드만 부담(0칸 기준 ${fmt(c[0].gali)} G/회).`;
   }
 
   function recItems(seatName) {
@@ -459,9 +532,10 @@
       ${r.note ? `<span class="res-rec-note">— ${esc(r.note)}</span>` : ''}
     </li>`).join('');
 
-    // ── 잠금 손익 계산 ──
-    const calc = calcRows(seatName);
-    const calcHTML = calc.map((c) => `<div class="res-calc-row" data-res-calc="${c.key}">
+    // ── 잠금 손익 계산 (등급별 마르코프 체인) ──
+    const calcPlanNow = calcPlan(seatName, S.targets[seatName].calcGrade);
+    const calc = calcRows(seatName, calcPlanNow.grade);
+    const calcHTML = calc.map((c) => `<div class="res-calc-row${c.best ? ' is-best' : ''}${c.ref ? ' is-ref' : ''}" data-res-calc="${c.key}">
       <span class="res-calc-name"><b>${esc(c.label)}</b><small>${esc(c.note)}</small></span>
       <span class="res-calc-cell"><small>평균 횟수</small><b data-res-calc-field="tries">${fmt(c.tries)}회</b></span>
       <span class="res-calc-cell"><small>공명석</small><b data-res-calc-field="stones">${fmt(c.stones)}개</b></span>
@@ -469,8 +543,11 @@
       <span class="res-calc-cell"><small>구매 포함 총액</small><b data-res-calc-field="total">${fmt(c.total)} G</b></span>
       <span class="res-calc-cell"><small>주당 200개 기준</small><b data-res-calc-field="weeks">${fmtWeeks(c.stones)}</b></span>
     </div>`).join('');
-    const c0 = sd.costs[0];
-    const calcNote = `${seatName} 1회 조율 비용 — 잠금 0칸 공명석 ${fmt(c0.stones)} · 갈리드 ${fmt(c0.gali)} / 1칸 ${fmt(sd.costs[1].stones)} · ${fmt(sd.costs[1].gali)} / 2칸 ${fmt(sd.costs[2].stones)} · ${fmt(sd.costs[2].gali)}. 갈리드 총액은 상점 구매비 ${fmt(BUY_PRICE)} G + 조율비 500 G(공명석당) 기준.`;
+    const calcGradeOpts = calcPlanNow.grades.map((g) => `<option value="${esc(g.grade)}"${g.grade === calcPlanNow.grade ? ' selected' : ''}>${esc(g.grade)} 이상 (${fmtPct(g.pct)})</option>`).join('');
+    const calcProb = `칸당 목표 확률 ${fmtPct(calcPlanNow.pPct)} — ${calcPlanNow.grade} 이상 ${fmtPct(calcPlanNow.gradePct)} ÷ ${R.attrs.length}속성`;
+    const calcConcl = calcConclusion(calcPlanNow);
+    const calcNote = calcBasis(calcPlanNow);
+    const lockMult = (n) => { const base = sd.costs[0].stones || 1; return Number((sd.costs[n].stones / base).toFixed(2)); };
 
     // ── 자리 탭 8개 ──
     const seatTabsHTML = SEATS.map((s) => {
@@ -555,10 +632,17 @@
           </div>
           <div class="res-subcard" id="resCalcBox">
             <h4>잠금 손익 계산 — <span id="resCalcSeat">${esc(seatName)}</span></h4>
+            <div class="res-calc-tools">
+              <label class="res-calc-gradelabel" for="resCalcGrade">목표 등급 <select id="resCalcGrade">${calcGradeOpts}</select></label>
+              <span class="res-calc-prob" id="resCalcProb">${esc(calcProb)}</span>
+            </div>
             <div class="res-calc-head"><span>방식</span><span>평균 횟수</span><span>공명석</span><span>조율 갈리드</span><span>구매 포함 총액</span><span>주당 200개 기준</span></div>
             <div class="res-calc-rows" id="resCalcRows">${calcHTML}</div>
-            <p class="res-costline" id="resCalcNote">${esc(calcNote)}</p>
-            <p class="res-calc-concl" id="resCalcConclusion">${esc(calcConclusion(calc))}</p>
+            <p class="res-calc-concl${calcPlanNow.lockCheaper ? ' is-lock' : ' is-nolock'}" id="resCalcConclusion" data-res-concl="${calcPlanNow.lockCheaper ? 'lock' : 'nolock'}">${esc(calcConcl)}</p>
+            <details class="res-calc-details" id="resCalcDetails"${ui.calcOpen ? ' open' : ''}>
+              <summary>계산 기준 · 이미 잠근 뒤 남은 칸 · 공명석 조달</summary>
+              <p class="res-costline" id="resCalcNote">${esc(calcNote)}</p>
+            </details>
           </div>
         </div>
       </section>
@@ -583,9 +667,10 @@
           <div class="res-auto">
             <label>목표 속성 <select id="resAutoAttr">${attrOpts}</select></label>
             <label>최소 등급 <select id="resAutoGrade">${gradeOpts}</select></label>
+            <label class="res-autolock${tgt.autoLock ? ' is-on' : ''}"><input type="checkbox" id="resAutoLock"${tgt.autoLock ? ' checked' : ''}><span>목표 조건 뜬 칸 자동 잠금</span></label>
             <button type="button" class="btn" id="resAutoBtn" data-res-act="auto"${st.confirmed ? ' disabled' : ''}>자동 조율 <small>최대 ${fmt(AUTO_CAP)}회</small></button>
           </div>
-          <p class="res-costline" id="resCostLine">현재 잠금 <b>${lockedCount}칸</b> → 1회 조율 비용 <b>공명석 ${fmt(curCost.stones)}개 · 갈리드 ${fmt(curCost.gali)} G</b> (잠금 ${lockedCount}칸 = ×${lockedCount === 0 ? 1 : lockedCount === 1 ? 5 : 25})</p>
+          <p class="res-costline" id="resCostLine">현재 잠금 <b>${lockedCount}칸</b> → 1회 조율 비용 <b>공명석 ${fmt(curCost.stones)}개 · 갈리드 ${fmt(curCost.gali)} G</b> (잠금 ${lockedCount}칸 = ×${lockedCount === 0 ? 1 : lockMult(lockedCount)})</p>
         </div>
         <div class="res-stats" id="resStats">
           <div class="res-stat"><span>누적 공명석</span><b id="resStones">${fmt(stats.stones)}개</b></div>
@@ -630,24 +715,41 @@
         return;
       }
     }
-    const lockedCount = st.locked.filter(Boolean).length;
-    const cost = R.seats[seatName].costs[lockedCount];
-    let tries = 0, success = false;
+    const autoLock = !!tgt.autoLock;
+    const costs = R.seats[seatName].costs;
+    let tries = 0, success = false, stones = 0, gali = 0, autoLocked = 0;
     for (let n = 0; n < AUTO_CAP; n++) {
+      const lockedCount = st.locked.filter(Boolean).length;
+      const cost = costs[lockedCount];
+      stones += cost.stones;
+      gali += cost.gali;
       for (let i = 0; i < 3; i++) {
         if (st.locked[i] && st.slots[i]) continue;
         st.slots[i] = rollSlot(seatName);
       }
       tries++;
+      if (autoLock) {
+        let locksNow = st.locked.filter(Boolean).length;
+        for (let i = 0; i < 3 && locksNow < MAX_LOCK; i++) {
+          if (st.locked[i] || !st.slots[i]) continue;
+          if (targetOk(st.slots[i], tgt)) { st.locked[i] = true; locksNow++; autoLocked++; }
+        }
+      }
       if (st.slots.every((sl) => targetOk(sl, tgt))) { success = true; break; }
     }
-    S.stats.stones += cost.stones * tries;
-    S.stats.gali += cost.gali * tries;
+    S.stats.stones += stones;
+    S.stats.gali += gali;
     S.stats.rolls += tries;
     save(); render();
     const a = attrByKey(tgt.attr);
-    if (success) toast(`자동 조율 완료 — ${fmt(tries)}회 · 공명석 ${fmt(cost.stones * tries)}개 · 조율 갈리드 ${fmt(cost.gali * tries)} G (${a.name} · ${tgt.grade} 이상)`);
-    else toast(`${fmt(AUTO_CAP)}회 안에 목표(${a.name} · ${tgt.grade} 이상)에 도달하지 못했어요`);
+    if (success) {
+      const tail = autoLock
+        ? `${a.name} · ${tgt.grade} 이상 · 자동 잠금 ON · ${autoLocked}칸 자동 잠금`
+        : `${a.name} · ${tgt.grade} 이상`;
+      toast(`자동 조율 완료 — ${fmt(tries)}회 · 공명석 ${fmt(stones)}개 · 조율 갈리드 ${fmt(gali)} G (${tail})`);
+    } else {
+      toast(`${fmt(AUTO_CAP)}회 안에 목표(${a.name} · ${tgt.grade} 이상)에 도달하지 못했어요${autoLock ? ' — 자동 잠금 ON' : ''}`);
+    }
   }
 
   function doConfirm() {
@@ -722,12 +824,25 @@
     const tgt = S.targets[S.seat];
     if (t.id === 'resAutoAttr') { tgt.attr = attrByKey(t.value) ? t.value : tgt.attr; save(); render(); }
     else if (t.id === 'resAutoGrade') {
-      if (R.seats[S.seat].grades.some((g) => g.grade === t.value)) { tgt.grade = t.value; save(); render(); }
+      if (R.seats[S.seat].grades.some((g) => g.grade === t.value)) {
+        tgt.grade = t.value;
+        // 안전 기본값: 최소 등급을 일반에서 고급/희귀/영웅으로 올리면 자동 잠금 ON (사용자가 직접 끄고 켜면 그 선택 유지)
+        if (!tgt.autoLockTouched) tgt.autoLock = (t.value !== '일반');
+        save(); render();
+      }
+    } else if (t.id === 'resAutoLock') {
+      tgt.autoLock = !!t.checked;
+      tgt.autoLockTouched = true;
+      save(); render();
+    } else if (t.id === 'resCalcGrade') {
+      if (R.seats[S.seat].grades.some((g) => g.grade === t.value)) { tgt.calcGrade = t.value; save(); render(); }
     }
   }
 
   function onToggle(e) {
-    if (e.target && e.target.id === 'resTableDetails') ui.tableOpen = !!e.target.open;
+    if (!e.target) return;
+    if (e.target.id === 'resTableDetails') ui.tableOpen = !!e.target.open;
+    else if (e.target.id === 'resCalcDetails') ui.calcOpen = !!e.target.open;
   }
 
   function bind(box) {
@@ -772,6 +887,11 @@
     parseRates: parseRates,
     recItems: recItems,
     calcRows: calcRows,
+    calcPlan: calcPlan,
+    markovLock: markovLock,
+    gradeOptions: gradeOptions,
+    gradeProbAbove: gradeProbAbove,
+    calcConclusion: calcConclusion,
     state: () => S,
     rates: () => R,
     seats: SEATS,

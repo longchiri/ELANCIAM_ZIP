@@ -2454,3 +2454,28 @@ html[data-theme="dark"] .res-calc-row.is-best { background: #24381c; border-colo
   .res-table th:first-child { width: 32px; }
   .res-table td.res-step { font-size: 8.5px; }
 }
+
+/* ══════════ el-v17: 공명 등급별 손익(마르코프) · 목표 조건 자동 잠금 ══════════ */
+.res-calc-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; padding: 5px 7px; border: 1px dashed var(--line); border-radius: 3px; background: var(--panel); min-width: 0; }
+.res-calc-gradelabel { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 800; color: var(--ink); white-space: nowrap; }
+.res-calc-tools select { min-height: 32px; padding: 2px 6px; border: 2px solid var(--line); border-radius: 3px; background: var(--panel-2); color: var(--ink); font-family: inherit; font-size: 12px; font-weight: 700; max-width: 100%; }
+.res-calc-prob { font-size: 11px; color: var(--ink-soft); font-weight: 700; overflow-wrap: anywhere; }
+.res-calc-row.is-ref { border-style: dashed; }
+.res-calc-row.is-ref .res-calc-name b { color: var(--ink-soft); }
+.res-calc-concl.is-lock { border-left-color: #3d7a2c; background: #e4efd8; font-weight: 700; }
+html[data-theme="dark"] .res-calc-concl.is-lock { background: #24381c; border-left-color: #5d9a3c; }
+.res-calc-concl.is-nolock { border-left-color: var(--gold); background: var(--panel-2); font-weight: 700; }
+.res-calc-details { border: 1px solid var(--line-soft); border-radius: 3px; background: var(--panel); min-width: 0; }
+.res-calc-details > summary { cursor: pointer; padding: 5px 8px; font-size: 11px; font-weight: 700; color: var(--ink-soft); }
+.res-calc-details > p { padding: 0 8px 7px; }
+.res-autolock { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border: 2px solid var(--line); border-radius: 3px; background: var(--panel); cursor: pointer; font-size: 11.5px; font-weight: 800; color: var(--ink); min-height: 34px; min-width: 0; }
+.res-autolock input { width: 16px; height: 16px; margin: 0; accent-color: var(--olive-2); flex: 0 0 auto; }
+.res-autolock.is-on { border-color: var(--gold); background: #e4efd8; }
+html[data-theme="dark"] .res-autolock.is-on { background: #24381c; border-color: #5d9a3c; }
+@media (max-width: 600px) {
+  .res-calc-tools { flex-direction: column; align-items: stretch; gap: 4px; }
+  .res-calc-gradelabel { justify-content: space-between; }
+  .res-calc-tools select { flex: 1 1 auto; min-width: 0; }
+  .res-auto .res-autolock { flex: 1 1 100%; }
+  .res-calc-details > summary { font-size: 10.5px; }
+}
