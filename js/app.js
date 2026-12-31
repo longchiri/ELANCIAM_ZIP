@@ -21,6 +21,8 @@
     map: 'el_m_map', mapDone: 'el_m_mapdone',
     codexDone: 'el_m_codex_done', qextDone: 'el_m_qext_done', tabletSim: 'el_m_tablet_sim',
     collDone: 'el_m_coll_done',
+    collCart: 'el_m_coll_cart',
+    guildSim: 'el_m_guild_sim',
     todo: 'el_m_todo_custom'
   };
 
@@ -43,7 +45,7 @@
     questDone: new Set(store.json(K.quests, [])),
     qext: { q: '', lv: 'all', page: 0, status: 'all', reward: 'all', cross: null },
     qextDone: new Set(store.json(K.qextDone, [])),
-    codex: { tab: 'items', q: '', f1: '', f2: '', page: 0, guildView: 'table', lifeView: 'furniture', ratesSheet: 'prob', ratesSec: -1, recView: 'crafts', recIng: '', colCat: '', colStatus: 'all', colView: 'list' },
+    codex: { tab: 'items', q: '', f1: '', f2: '', page: 0, guildView: 'table', lifeView: 'furniture', ratesSheet: 'prob', ratesSec: -1, recView: 'crafts', recIng: '', colCat: '', colStatus: 'all', colView: 'list', colStat: '' },
     map: { view: 'world', cp: null, pins: [], off: [], selected: null },
     mapDone: new Set(store.json(K.mapDone, [])),
     todo: { items: [], edit: false },
@@ -1352,7 +1354,7 @@
 
   // 아이템 아이콘 (32px 목록 / 48px 상세) — 아이콘이 없거나 로드 실패 시 이름 첫 글자로 대체
   function itemIconHTML(img, name, size) {
-    const s = size === 48 ? 48 : (size === 20 ? 20 : 32);
+    const s = size === 48 ? 48 : (size === 24 ? 24 : (size === 20 ? 20 : 32));
     const ch = name ? String(name).trim().charAt(0) : '?';
     if (img) {
       return `<span class="cx-ico cx-ico-${s}" data-ch="${esc(ch)}" aria-hidden="true"><img class="cx-ico-img" src="${esc(img)}" alt="" width="${s}" height="${s}" loading="lazy" decoding="async"></span>`;
@@ -1790,6 +1792,10 @@
   const COLL_STAT_RE = /^(.+?)\s*\+\s*([0-9]+(?:\.[0-9]+)?)\s*(%?)$/;
   const COLL_DONE_MARKS = new Set(['☑', '✓', '✔', 'o', '1', 'true', '완료', 'y']);
   const collImp = { last: null, error: '' };
+  // el-v15: 목표 장바구니 (담은 수집 key 목록 — el_m_coll_cart)
+  let collCart = (() => { const a = store.json(K.collCart, []); return Array.isArray(a) ? a.filter((k) => typeof k === 'string') : []; })();
+  function collSaveCart() { store.set(K.collCart, JSON.stringify(collCart)); }
+  function collCartHas(key) { return collCart.indexOf(key) >= 0; }
 
   function collNormName(s) { return String(s == null ? '' : s).replace(/\s+/g, '').toLowerCase(); }
   function collKey(r) { return r.cat + '|' + r.name; }
@@ -1864,7 +1870,22 @@
     const itemHay = new Map(itemNames.map((nm) => { const it = items[nm]; return [nm, low([it.name, it.kind, it.grade, it.desc, it.src, it.craft, it.drop, it.used])]; }));
     const petHay = new Map(pets.map((p) => [p.name, low([p.name, p.grade, p.stat, '펫', '펫 수집'])]));
     const mountHay = new Map(mounts.map((m) => [m.name, low([m.name, m.grade, m.effect, '탈것', '탈것 수집', '이동속도 ' + m.speed])]));
-    cxData.collection = { rows, hay, cats: json.cats || [], detail, items, pets, mounts, petByName, mountByName, keyToIdx, exactKey, nameExact, normMap, usedBy, usedPet, usedMount, itemNames, itemHay, petHay, mountHay };
+    // el-v15: 능력치 필터용 — 항목별 정규화 능력치 key(명중 · 치명타 · 치명타% · …)와 전체 빈도
+    const statKeys = []; const statCounts = new Map();
+    rows.forEach((r) => {
+      const set = [];
+      collParseStats(r.stat).forEach((s) => {
+        if (s.odd) return;
+        const k = s.name + (s.pct ? '%' : '');
+        if (set.indexOf(k) < 0) set.push(k);
+      });
+      statKeys.push(set);
+      set.forEach((k) => statCounts.set(k, (statCounts.get(k) || 0) + 1));
+    });
+    // 장바구니에 남아 있는 key 중 사라진 항목은 정리
+    const kept = collCart.filter((k) => keyToIdx.has(k));
+    if (kept.length !== collCart.length) { collCart = kept; collSaveCart(); }
+    cxData.collection = { rows, hay, cats: json.cats || [], detail, items, pets, mounts, petByName, mountByName, keyToIdx, exactKey, nameExact, normMap, usedBy, usedPet, usedMount, itemNames, itemHay, petHay, mountHay, statKeys, statCounts };
     prepLinkCollection(json);
     return cxData.collection;
   }
@@ -1893,8 +1914,16 @@
             <div id="collStatChips" class="coll-stat-chips"></div>
           </div>
         </div>
+        <details class="coll-cart" id="collCart" open>
+          <summary class="coll-cart-head">
+            <span class="coll-cart-title">목표 장바구니 (<b id="collCartCount">0</b>)</span>
+            <small class="coll-cart-hint">담은 수집의 필요 재료·강화 장비와 오르는 능력치를 합산해요</small>
+          </summary>
+          <div class="coll-cart-body" id="collCartBody"></div>
+        </details>
         <div class="coll-chips" id="collCats" role="tablist" aria-label="수집 분류"></div>
         <div class="coll-subrow">
+          <select id="collStat" class="codex-select coll-statfilter" aria-label="능력치 필터"></select>
           <div class="coll-status" id="collStatus" role="group" aria-label="완료 상태 필터"></div>
           <div class="coll-views" id="collViews" role="tablist" aria-label="수집품도감 보기"></div>
         </div>`;
@@ -1929,6 +1958,16 @@
     }
     const st = $('#collStatus');
     if (st) st.innerHTML = [['all', '전체'], ['todo', '미완료'], ['done', '완료']].map(([v, l]) => `<button type="button" class="coll-sbtn${(cx.colStatus || 'all') === v ? ' is-active' : ''}" data-coll-status="${v}" aria-pressed="${(cx.colStatus || 'all') === v}">${l}</button>`).join('');
+    const ssel = $('#collStat');
+    if (ssel) {
+      if (!ssel.dataset.built) {
+        const keys = [...d.statCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'));
+        ssel.innerHTML = `<option value="">전체 능력치</option>` + keys.map(([k, n]) => `<option value="${esc(k)}">${esc(k.endsWith('%') ? k.slice(0, -1) + ' (%)' : k)} (${fmtNum(n)})</option>`).join('');
+        ssel.dataset.built = '1';
+      }
+      if (cx.colStat && !d.statCounts.has(cx.colStat)) cx.colStat = '';
+      ssel.value = cx.colStat || '';
+    }
     const vw = $('#collViews');
     if (vw) {
       const list = [['list', '수집 목록', total, '건'], ['items', '필요 아이템 상세', d.itemNames.length, '종'], ['pets', '펫 도감', d.pets.length, '마리'], ['mounts', '탈것 도감', d.mounts.length, '종']];
@@ -1955,6 +1994,7 @@
     if (note) note.textContent = list.length ? `${list.length}종 능력치 합산 · 체크 ${fmtNum(doneTotal)}건` : '체크한 수집 항목의 능력치를 자동 합산해요';
     box.classList.toggle('is-sub', (cx.colView || 'list') !== 'list');
     collRenderMsg();
+    collRenderCart();
   }
 
   function collRenderMsg() {
@@ -1965,6 +2005,127 @@
     if (!r) { els.forEach((el) => { el.hidden = true; el.textContent = ''; }); return; }
     const html = `<b>${esc(r.file)}</b> → <b>${fmtNum(r.matched)}건 매칭 완료</b> · 신규 체크 ${fmtNum(r.added)}건 · 미매칭 ${fmtNum(r.unmatched)}건${r.skipped ? ` · 미체크 ${fmtNum(r.skipped)}건 건너뜀` : ''}${r.misses.length ? `<br><small>미매칭 예: ${esc(r.misses.join(', '))}${r.unmatched > r.misses.length ? ' …' : ''}</small>` : ''}`;
     els.forEach((el) => { el.hidden = false; el.className = 'coll-msg is-ok'; el.innerHTML = html; });
+  }
+
+  // ── el-v15: 목표 장바구니 — 담은 수집 목록 · 필요 재료·강화 장비 총합 · 예상 오르는 능력치 합계 ──
+  function collCartKeys() {
+    const d = cxData.collection;
+    return collCart.filter((k) => d.keyToIdx.has(k));
+  }
+  function collSyncCartButtons() {
+    $$('#codexList [data-coll-cart]').forEach((b) => {
+      const on = collCartHas(b.dataset.collCart);
+      b.classList.toggle('is-in', on);
+      b.textContent = on ? '담김 ✓' : '+ 담기';
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  function collCartToggle(key) {
+    const d = cxData.collection; if (!d || !d.keyToIdx.has(key)) return;
+    if (collCartHas(key)) { collCart = collCart.filter((k) => k !== key); toast('🧺 목표 장바구니에서 뺐어요'); }
+    else { collCart.push(key); toast('🧺 목표 장바구니에 담았어요'); }
+    collSaveCart();
+    collUpdateSummary();
+    collSyncCartButtons();
+  }
+  function collCartRemove(key) {
+    collCart = collCart.filter((k) => k !== key);
+    collSaveCart();
+    collUpdateSummary();
+    collSyncCartButtons();
+  }
+  function collCartDone(key) {
+    const d = cxData.collection; if (!d || !d.keyToIdx.has(key)) return;
+    if (!cxDone.col.has(key)) { cxDone.col.add(key); saveCodexDone(); }
+    collCart = collCart.filter((k) => k !== key);
+    collSaveCart();
+    renderCodexActive();
+    toast('✅ 완료 처리했어요 — 수집품도감 완료에 반영했어요');
+  }
+  function collCartPruneDone() {
+    const d = cxData.collection; if (!d) return;
+    const before = collCart.length;
+    collCart = collCart.filter((k) => { const i = d.keyToIdx.get(k); return i != null && !cxDone.col.has(k); });
+    collSaveCart(); collUpdateSummary(); collSyncCartButtons();
+    toast(`🧺 완료 항목 ${fmtNum(before - collCart.length)}건을 장바구니에서 뺐어요`);
+  }
+  function collCartClear() {
+    collCart = [];
+    collSaveCart(); collUpdateSummary(); collSyncCartButtons();
+    toast('🧺 목표 장바구니를 비웠어요');
+  }
+  function collRenderCart() {
+    const body = $('#collCartBody'); const d = cxData.collection; if (!body || !d) return;
+    const keys = collCartKeys();
+    const cnt = $('#collCartCount'); if (cnt) cnt.textContent = fmtNum(keys.length);
+    if (!keys.length) {
+      body.innerHTML = '<p class="coll-cart-empty">아직 담은 수집 항목이 없어요 — 미완료 수집 행의 <b>+ 담기</b>를 누르면 필요 재료·예상 능력치가 여기에 합산돼요.</p>';
+      return;
+    }
+    const items = keys.map((k) => ({ key: k, i: d.keyToIdx.get(k), done: cxDone.col.has(k) })).filter((x) => x.i != null);
+    const todoItems = items.filter((x) => !x.done);
+    const doneItems = items.filter((x) => x.done);
+    // 필요 재료 합산 — 같은 (아이템명, +N강)끼리 수량 합산
+    const mats = new Map();
+    todoItems.forEach(({ i }) => {
+      (d.rows[i].need || []).forEach((n) => {
+        const enh = n.enh || 0; const ek = n.name + '|' + enh;
+        const cur = mats.get(ek) || { name: n.name, enh, qty: 0, img: n.img || '' };
+        cur.qty += (n.qty || 0); if (!cur.img && n.img) cur.img = n.img;
+        mats.set(ek, cur);
+      });
+    });
+    // 예상 오르는 능력치 합산 (완료 항목 제외)
+    const sum = new Map();
+    todoItems.forEach(({ i }) => {
+      collParseStats(d.rows[i].stat).forEach((s) => {
+        if (s.odd) return;
+        const k = s.name + (s.pct ? '%' : '');
+        const cur = sum.get(k) || { name: s.name, pct: s.pct, v10: 0 };
+        cur.v10 += s.v10; sum.set(k, cur);
+      });
+    });
+    const statList = [...sum.values()].sort((a, b) => Math.abs(b.v10) - Math.abs(a.v10) || a.name.localeCompare(b.name, 'ko'));
+    const matList = [...mats.values()];
+    const itemHTML = items.map(({ key, i, done }) => {
+      const r = d.rows[i];
+      return `<div class="coll-cart-item${done ? ' is-done' : ''}" data-cart-key="${esc(key)}">
+        <span class="coll-cart-itemmain">
+          <span class="cx-tag cx-colcat">${esc(r.cat)}</span>
+          <b class="coll-cart-name">${esc(r.name)}</b>
+          <span class="cx-stats">${collStatChips(r.stat)}</span>
+          ${done ? '<span class="coll-cart-donetag">완료됨</span>' : ''}
+        </span>
+        <span class="coll-cart-itemacts">
+          ${done ? '' : `<button type="button" class="btn small primary" data-coll-cart-done="${esc(key)}">완료 처리</button>`}
+          <button type="button" class="btn small ghost" data-coll-cart-remove="${esc(key)}">빼기</button>
+        </span>
+      </div>`;
+    }).join('');
+    const matHTML = matList.length ? matList.map((m) => {
+      const inner = `${itemIconHTML(m.img, m.name, 24)}<span class="coll-cart-matname">${esc(m.name)}</span>${m.enh ? `<span class="cx-need-enh">+${m.enh}강</span>` : ''}<span class="cx-need-q">×${fmtNum(m.qty)}</span>`;
+      if (d.items[m.name]) return `<button type="button" class="coll-cart-mat" data-coll-cart-mat="${esc(m.name)}" data-cart-enh="${m.enh}" data-coll-detail="${esc(m.name)}" title="${esc(m.name)} — 필요 아이템 상세 보기">${inner}</button>`;
+      return `<span class="coll-cart-mat is-plain" data-coll-cart-mat="${esc(m.name)}" data-cart-enh="${m.enh}">${inner}</span>`;
+    }).join('') : '<span class="tsim-empty">필요 재료가 없어요.</span>';
+    const statHTML = statList.length
+      ? statList.map((s) => `<span class="coll-stat-chip coll-cart-stat${s.pct ? ' is-pct' : ''}"><b>${esc(s.name)}</b> +${fmtTenths(s.v10)}${s.pct ? '%' : ''}</span>`).join('')
+      : '<span class="tsim-empty">담은 수집 항목의 능력치가 없어요.</span>';
+    body.innerHTML = `<div class="coll-cart-sec">
+        <h5 class="coll-cart-sub">담은 수집 <small>${fmtNum(items.length)}건${doneItems.length ? ` · 완료 ${fmtNum(doneItems.length)}건` : ''}</small></h5>
+        <div class="coll-cart-items" id="collCartItems">${itemHTML}</div>
+      </div>
+      <div class="coll-cart-sec">
+        <h5 class="coll-cart-sub">필요 재료 · 강화 장비 총합 <small>${fmtNum(matList.length)}종${doneItems.length ? ' · 완료 항목 제외' : ''}</small></h5>
+        <div class="coll-cart-mats" id="collCartMats">${matHTML}</div>
+      </div>
+      <div class="coll-cart-sec">
+        <h5 class="coll-cart-sub">예상 오르는 능력치 합계 <small>${fmtNum(statList.length)}종${doneItems.length ? ' · 완료 항목 제외' : ''}</small></h5>
+        <div class="coll-cart-stats" id="collCartStats">${statHTML}</div>
+      </div>
+      <div class="coll-cart-tools">
+        ${doneItems.length ? `<button type="button" class="btn small" id="collCartPrune">완료 항목 빼기 (${fmtNum(doneItems.length)})</button>` : ''}
+        <button type="button" class="btn small ghost" id="collCartClear">전체 비우기</button>
+      </div>`;
   }
 
   // ── 수집 목록 · 필요 아이템 상세 · 펫 도감 · 탈것 도감 ──
@@ -1993,6 +2154,7 @@
         <span class="cx-stats">${collStatChips(r.stat)}</span>
         <span class="cx-needs">${collNeedChips(r)}</span>
       </span>
+      ${done ? '' : `<button type="button" class="coll-cartbtn${collCartHas(key) ? ' is-in' : ''}" data-coll-cart="${esc(key)}" aria-pressed="${collCartHas(key)}" title="${esc(r.name)} — 목표 장바구니에 담기">${collCartHas(key) ? '담김 ✓' : '+ 담기'}</button>`}
     </div>`;
   }
   function collItemRowHTML(name) {
@@ -2039,6 +2201,7 @@
         const done = cxDone.col.has(collKey(r));
         if (cx.colStatus === 'todo' && done) continue;
         if (cx.colStatus === 'done' && !done) continue;
+        if (cx.colStat && (d.statKeys[i] || []).indexOf(cx.colStat) < 0) continue;
         if (q && d.hay[i].indexOf(q) < 0) continue;
         keys.push(i);
       }
@@ -2148,7 +2311,7 @@
   function collJumpToRow(idx) {
     const d = cxData.collection; if (!d || !d.rows[idx]) return;
     closeCodexModal();
-    cx.tab = 'collection'; cx.colView = 'list'; cx.colCat = ''; cx.colStatus = 'all'; cx.q = '';
+    cx.tab = 'collection'; cx.colView = 'list'; cx.colCat = ''; cx.colStatus = 'all'; cx.colStat = ''; cx.q = '';
     cx.page = Math.floor(idx / CODEX_PAGE);
     const search = $('#codexSearch'); if (search) search.value = '';
     renderCodexSubtabs();
@@ -2295,6 +2458,16 @@
     const panel = $('#collPanel');
     if (panel) {
       panel.addEventListener('click', (e) => {
+        const det = e.target.closest('[data-coll-detail]');
+        if (det) { e.preventDefault(); collOpenItemModal(det.dataset.collDetail); return; }
+        const cbtn = e.target.closest('[data-coll-cart]');
+        if (cbtn) { collCartToggle(cbtn.dataset.collCart); return; }
+        const crm = e.target.closest('[data-coll-cart-remove]');
+        if (crm) { collCartRemove(crm.dataset.collCartRemove); return; }
+        const cdn = e.target.closest('[data-coll-cart-done]');
+        if (cdn) { collCartDone(cdn.dataset.collCartDone); return; }
+        if (e.target.closest('#collCartPrune')) { collCartPruneDone(); return; }
+        if (e.target.closest('#collCartClear')) { collCartClear(); return; }
         const cat = e.target.closest('[data-coll-cat]');
         if (cat) { cx.colCat = cat.dataset.collCat || ''; cx.page = 0; renderCodexActive(); return; }
         const st = e.target.closest('[data-coll-status]');
@@ -2307,7 +2480,9 @@
       });
       panel.addEventListener('change', (e) => {
         const f = e.target.closest('#collFile');
-        if (f && f.files && f.files[0]) { const file = f.files[0]; f.value = ''; collImportFile(file); }
+        if (f && f.files && f.files[0]) { const file = f.files[0]; f.value = ''; collImportFile(file); return; }
+        const ss = e.target.closest('#collStat');
+        if (ss) { cx.colStat = ss.value || ''; cx.page = 0; renderCodexActive(); return; }
       });
     }
     const modal = $('#codexModal');
@@ -2924,6 +3099,213 @@
     });
   }
 
+  // ════════════════════ el-v15: 길드 연구 시뮬레이터 (시뮬레이터 → 길드 연구 · data/growth.json guild 29종 117단계) ════════════════════
+  const GSim = { built: false, order: [], by: {}, cur: {}, target: {}, q: '', sort: 'default' };
+
+  function gsimLoadSaved() {
+    const s = store.json(K.guildSim, null);
+    const out = { cur: {}, target: {} };
+    if (s && typeof s === 'object') {
+      if (s.cur && typeof s.cur === 'object') Object.keys(s.cur).forEach((k) => { out.cur[k] = s.cur[k]; });
+      if (s.target && typeof s.target === 'object') Object.keys(s.target).forEach((k) => { out.target[k] = s.target[k]; });
+    }
+    return out;
+  }
+  function gsimSave() { store.set(K.guildSim, JSON.stringify({ cur: GSim.cur, target: GSim.target })); }
+  function gsimInitData() {
+    if (GSim.built) return true;
+    const d = cxData.guild; if (!d) return false;
+    const order = [], by = {};
+    d.rows.forEach((x) => {
+      if (x[0] !== 'research') return;
+      const r = x[1]; const name = r[0]; if (!name) return;
+      if (!by[name]) { by[name] = []; order.push(name); }
+      by[name].push({ step: r[1] || by[name].length + 1, value: r[2], donation: r[3] || 0, hours: r[4] || 0 });
+    });
+    order.forEach((n) => by[n].sort((a, b) => a.step - b.step));
+    const saved = gsimLoadSaved();
+    GSim.order = order; GSim.by = by; GSim.cur = {}; GSim.target = {}; GSim.q = ''; GSim.sort = 'default';
+    order.forEach((n) => {
+      const max = by[n].length;
+      const c = clampInt(saved.cur[n], 0, max, 0);
+      GSim.cur[n] = c;
+      GSim.target[n] = clampInt(saved.target[n], c, max, c);
+    });
+    GSim.built = true;
+    return true;
+  }
+  function gsimValText(v) {
+    if (v == null) return '—';
+    return Number.isInteger(+v) ? fmtNum(v) : String(v);
+  }
+  function gsimTotals() {
+    let donation = 0, hours = 0, steps = 0, done = 0;
+    const effects = [];
+    GSim.order.forEach((n) => {
+      const arr = GSim.by[n]; const cur = GSim.cur[n], tgt = GSim.target[n];
+      for (let i = cur; i < tgt && i < arr.length; i++) { donation += arr[i].donation; hours += arr[i].hours; steps++; }
+      if (arr.length > 0 && tgt >= arr.length) done++;
+      if (tgt > 0) effects.push({ name: n, value: arr[tgt - 1].value, step: tgt, max: arr.length });
+    });
+    return { donation, hours, steps, done, total: GSim.order.length, effects };
+  }
+  function gsimCardHTML(n) {
+    const arr = GSim.by[n]; const max = arr.length; const cur = GSim.cur[n], tgt = GSim.target[n];
+    let copts = '', topts = '';
+    for (let i = 0; i <= max; i++) {
+      copts += `<option value="${i}"${i === cur ? ' selected' : ''}>${i}단계</option>`;
+      topts += `<option value="${i}"${i === tgt ? ' selected' : ''}>${i}단계</option>`;
+    }
+    return `<article class="gsim-row${tgt <= 0 ? ' is-zero' : ''}${tgt >= max ? ' is-max' : ''}" data-gsim-research="${esc(n)}">
+      <div class="gsim-rhead">
+        <b class="gsim-name">${esc(n)}</b>
+        <span class="gsim-rtot" data-gsim-rtot></span>
+      </div>
+      <div class="gsim-rctl">
+        <label class="gsim-selwrap">현재 <select class="gsim-sel" data-gsim-cur aria-label="${esc(n)} 현재 단계">${copts}</select></label>
+        <span class="gsim-arrow" aria-hidden="true">→</span>
+        <label class="gsim-selwrap">목표 <select class="gsim-sel" data-gsim-tgt-sel aria-label="${esc(n)} 목표 단계">${topts}</select></label>
+        <span class="gsim-reff" data-gsim-reff></span>
+      </div>
+    </article>`;
+  }
+  function gsimApplyList() {
+    const list = $('#gsimList'); if (!list) return;
+    const q = GSim.q.trim().toLowerCase();
+    const order = [...GSim.order];
+    if (GSim.sort === 'name') order.sort((a, b) => a.localeCompare(b, 'ko'));
+    else if (GSim.sort === 'steps') order.sort((a, b) => GSim.by[b].length - GSim.by[a].length || a.localeCompare(b, 'ko'));
+    const names = order.filter((n) => !q || n.toLowerCase().indexOf(q) >= 0);
+    list.innerHTML = names.length ? names.map(gsimCardHTML).join('') : '<div class="quest-empty">검색 결과가 없어요.</div>';
+  }
+  function gsimRenderBox() {
+    const box = $('#guildResearchSim'); if (!box || !GSim.built) return;
+    if (!box.dataset.built) {
+      const totalSteps = GSim.order.reduce((a, n) => a + GSim.by[n].length, 0);
+      box.innerHTML = `<div class="gsim-top">
+          <div class="gsim-tophead"><h3 class="gsim-h">길드 연구 시뮬레이터</h3><span class="gsim-note">길드 연구 ${GSim.order.length}종 · ${fmtNum(totalSteps)}단계 — 현재 → 목표 단계를 고르면 기부금·시간·효과가 바로 합산돼요</span></div>
+          <div class="gsim-acts">
+            <button type="button" class="btn small ghost" data-gsim-global="reset">전체 초기화</button>
+            <button type="button" class="btn small" data-gsim-preset="one">전체 1단계</button>
+            <button type="button" class="btn small primary" data-gsim-preset="max">전체 최대</button>
+          </div>
+          <div class="gsim-summary">
+            <section class="gsim-sum gsim-sum-don"><h4>총 기부액</h4><b class="gsim-big" id="gsimDonation">0 G</b><small class="gsim-sub" id="gsimSteps">0 / ${fmtNum(totalSteps)}단계</small></section>
+            <section class="gsim-sum gsim-sum-time"><h4>총 소요 시간</h4><b class="gsim-big" id="gsimHours">0시간</b><small class="gsim-sub" id="gsimTimeSub"></small></section>
+            <section class="gsim-sum gsim-sum-done"><h4>연구 완료</h4><b class="gsim-big" id="gsimDone">0 / ${GSim.order.length}</b><small class="gsim-sub">목표 단계가 MAX인 연구</small></section>
+          </div>
+          <section class="gsim-effects-wrap"><h4>누적 상승 효과 <small id="gsimEffCount">0종</small></h4><div id="gsimEffects" class="gsim-effects"></div></section>
+        </div>
+        <div class="gsim-tools">
+          <label class="gsim-searchwrap"><span class="sr-only">연구 이름 검색</span><input id="gsimSearch" type="search" placeholder="연구 이름 검색" autocomplete="off"></label>
+          <label class="gsim-sortwrap">정렬 <select id="gsimSort" class="gsim-sel"><option value="default">기본 순서</option><option value="name">이름순</option><option value="steps">최대 단계순</option></select></label>
+        </div>
+        <div class="gsim-list" id="gsimList"></div>`;
+      box.dataset.built = '1';
+    }
+    const si = $('#gsimSearch'); if (si && si.value !== GSim.q) si.value = GSim.q;
+    const so = $('#gsimSort'); if (so && so.value !== GSim.sort) so.value = GSim.sort;
+    gsimApplyList();
+    gsimUpdateAll();
+  }
+  function gsimUpdateAll() {
+    if (!GSim.built) return;
+    const box = $('#guildResearchSim'); if (!box || !box.dataset.built) return;
+    const t = gsimTotals();
+    const don = $('#gsimDonation'); if (don) don.textContent = fmtNum(t.donation) + ' G';
+    const totalSteps = GSim.order.reduce((a, n) => a + GSim.by[n].length, 0);
+    const st = $('#gsimSteps'); if (st) st.textContent = `${fmtNum(t.steps)} / ${fmtNum(totalSteps)}단계`;
+    const hr = $('#gsimHours'); if (hr) hr.textContent = fmtNum(t.hours) + '시간';
+    const hs = $('#gsimTimeSub');
+    if (hs) { const d = Math.floor(t.hours / 24), r = t.hours % 24; hs.textContent = d ? `${fmtNum(d)}일${r ? ' ' + fmtNum(r) + '시간' : ''}` : ''; }
+    const dn = $('#gsimDone'); if (dn) dn.textContent = `${fmtNum(t.done)} / ${fmtNum(t.total)}`;
+    const ec = $('#gsimEffCount'); if (ec) ec.textContent = `${fmtNum(t.effects.length)}종`;
+    const ef = $('#gsimEffects');
+    if (ef) ef.innerHTML = t.effects.length
+      ? t.effects.map((e) => `<span class="gsim-eff${e.step >= e.max ? ' is-max' : ''}" data-gsim-effect="${esc(e.name)}"><b>${esc(e.name)}</b> +${esc(gsimValText(e.value))}</span>`).join('')
+      : '<span class="tsim-empty">아직 목표 단계를 올린 연구가 없어요 — 연구의 목표 단계를 고르면 누적 상승 효과가 여기에 표시돼요.</span>';
+    $$('#gsimList .gsim-row').forEach((row) => {
+      const n = row.dataset.gsimResearch; const arr = GSim.by[n]; if (!arr) return;
+      const max = arr.length; const cur = GSim.cur[n], tgt = GSim.target[n];
+      const cs = row.querySelector('[data-gsim-cur]'); if (cs && +cs.value !== cur) cs.value = String(cur);
+      const ts = row.querySelector('[data-gsim-tgt-sel]'); if (ts && +ts.value !== tgt) ts.value = String(tgt);
+      let don2 = 0, hrs2 = 0;
+      for (let i = cur; i < tgt && i < arr.length; i++) { don2 += arr[i].donation; hrs2 += arr[i].hours; }
+      const rt = row.querySelector('[data-gsim-rtot]');
+      if (rt) rt.textContent = tgt > cur ? `${fmtNum(don2)} G · ${fmtNum(hrs2)}시간` : '변경 없음';
+      const re = row.querySelector('[data-gsim-reff]');
+      if (re) re.innerHTML = tgt > 0 ? `단계 효과 <b>+${esc(gsimValText(arr[tgt - 1].value))}</b> <small>· ${cur + 1}~${tgt}단계${tgt >= max ? ' · MAX' : ''}</small>` : '목표 단계를 고르면 효과가 표시돼요';
+      row.classList.toggle('is-zero', tgt <= 0);
+      row.classList.toggle('is-max', tgt >= max);
+    });
+    gsimSave();
+  }
+  function gsimSet(name, kind, val) {
+    const arr = GSim.by[name]; if (!arr) return;
+    const max = arr.length;
+    const v = clampInt(val, 0, max, 0);
+    if (kind === 'cur') { GSim.cur[name] = v; if (GSim.target[name] < v) GSim.target[name] = v; }
+    else { GSim.target[name] = v; if (GSim.cur[name] > v) GSim.cur[name] = v; }
+    gsimUpdateAll();
+  }
+  function gsimPreset(kind) {
+    GSim.order.forEach((n) => {
+      const max = GSim.by[n].length;
+      GSim.cur[n] = 0;
+      GSim.target[n] = kind === 'max' ? max : Math.min(1, max);
+    });
+    gsimUpdateAll();
+    const t = gsimTotals();
+    toast(kind === 'max' ? `🏰 길드 연구 전체 최대 — ${fmtNum(t.donation)} G · ${fmtNum(t.hours)}시간` : `🏰 길드 연구 전체 1단계 — ${fmtNum(t.donation)} G · ${fmtNum(t.hours)}시간`);
+  }
+  function gsimReset() {
+    GSim.order.forEach((n) => { GSim.cur[n] = 0; GSim.target[n] = 0; });
+    gsimUpdateAll();
+  }
+  function initGuildResearch() {
+    const box = $('#guildResearchSim'); if (!box) return;
+    box.addEventListener('click', (e) => {
+      if (!GSim.built) return;
+      const gb = e.target.closest('[data-gsim-global]');
+      if (gb) { gsimReset(); return; }
+      const pb = e.target.closest('[data-gsim-preset]');
+      if (pb) { gsimPreset(pb.dataset.gsimPreset === 'max' ? 'max' : 'one'); return; }
+    });
+    box.addEventListener('change', (e) => {
+      if (!GSim.built) return;
+      const row = e.target.closest('.gsim-row');
+      if (row) {
+        const n = row.dataset.gsimResearch;
+        if (e.target.matches('[data-gsim-cur]')) { gsimSet(n, 'cur', +e.target.value); return; }
+        if (e.target.matches('[data-gsim-tgt-sel]')) { gsimSet(n, 'target', +e.target.value); return; }
+      }
+      if (e.target.id === 'gsimSort') { GSim.sort = e.target.value || 'default'; gsimApplyList(); gsimUpdateAll(); return; }
+    });
+    box.addEventListener('input', (e) => {
+      if (!GSim.built) return;
+      if (e.target.id === 'gsimSearch') { GSim.q = e.target.value || ''; gsimApplyList(); gsimUpdateAll(); return; }
+    });
+  }
+  function ensureGuildSim(forceRender) {
+    const box = $('#guildResearchSim');
+    if (!box) return Promise.resolve(false);
+    if (cxData.guild && gsimInitData()) {
+      if (forceRender || !box.dataset.built) gsimRenderBox();
+      return Promise.resolve(true);
+    }
+    return ensureCodexFile('data/growth.json').then((json) => {
+      CODEX_TABS.filter((x) => x.file === 'data/growth.json').forEach((x) => prepareCodexTab(x.id, json));
+      if (gsimInitData()) { gsimRenderBox(); return true; }
+      return false;
+    }).catch(() => { toast('길드 연구 데이터를 불러오지 못했어요'); return false; });
+  }
+  function openResearchSim() {
+    state.tab = 'sim';
+    switchTab('sim');
+    const btn = $('#simSubtabs [data-sim-pane="research"]');
+    if (btn) btn.click();
+  }
+
   function renderCodexSubtabs() {
     $$('#codexSubtabs .codex-subtab').forEach((b) => { const on = b.dataset.codex === cx.tab; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
   }
@@ -2985,13 +3367,75 @@
   function openCodex(tab, q) {
     const t = CODEX_TABS.find((x) => x.id === tab) || CODEX_TABS[0];
     cx.tab = t.id; cx.q = q != null ? String(q) : ''; cx.f1 = ''; cx.f2 = ''; cx.page = 0;
-    if (t.id === 'collection') { cx.colCat = ''; cx.colStatus = 'all'; cx.colView = 'list'; }
+    if (t.id === 'collection') { cx.colCat = ''; cx.colStatus = 'all'; cx.colView = 'list'; cx.colStat = ''; }
     if (t.id === 'life') cx.lifeView = 'furniture';
     if (t.id === 'rates') { cx.ratesSheet = 'prob'; cx.ratesSec = -1; }
     if (t.id === 'recipes') { cx.recView = 'crafts'; cx.recIng = ''; }
     closeCodexModal();
     renderCodexSubtabs();
     codexShown();
+  }
+
+  // ════════════════════ el-v15: 제작법 계산기 (N회 확정 재료 · 확률 기반 기대값) ════════════════════
+  // rateSuccess + rateGreat + rateFail = 100 (402건 전부) · p = 성공률 + 대성공률
+  function rcGetRow() {
+    const box = document.querySelector('#rcCalc'); if (!box) return null;
+    const d = cxData.recipes; if (!d) return null;
+    return d.views.crafts.rows[+box.dataset.rcIdx] || null;
+  }
+  function rcFmt1(x) {
+    const v = Math.round(x * 10) / 10;
+    return Number.isInteger(v) ? fmtNum(v) : v.toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  }
+  function rcFmtPct(x) { return Number(x.toFixed(4)) + '%'; }
+  function rcCalcData(r, n) {
+    const ings = r[13] || [];
+    const gal = (r[5] == null) ? null : +r[5];
+    const sr = r[6] != null ? +r[6] : 0, gr = r[7] != null ? +r[7] : 0, fr = r[8] != null ? +r[8] : 0;
+    const prob = sr + gr; // 성공 + 대성공 = 성공(비실패) 확률
+    const p = prob / 100;
+    const canFail = prob < 100 && fr > 0;
+    const tries = p > 0 ? n / p : 0;
+    const out = { ings, gal, sr, gr, fr, prob, p, canFail, tries };
+    out.fixed = ings.map((g) => ({ name: g.name, qty: g.qty * n, img: g.img }));
+    out.fixedGal = gal != null ? gal * n : null;
+    out.expMats = canFail ? ings.map((g) => ({ name: g.name, qty: g.qty * tries, img: g.img })) : [];
+    out.expGal = canFail && gal != null ? gal * tries : null;
+    out.expGreat = gr > 0 ? tries * gr / 100 : 0;
+    return out;
+  }
+  function rcRenderCalc(forceN) {
+    const box = $('#rcCalc'); const r = rcGetRow(); if (!box || !r) return;
+    const inp = $('#rcCalcN');
+    const n = forceN != null ? clampInt(forceN, 1, 999, 1) : clampInt(inp ? inp.value : 1, 1, 999, 1);
+    if (inp && String(inp.value) !== String(n)) inp.value = n;
+    box.dataset.rcN = String(n);
+    box.querySelectorAll('.rc-calc-qbtn').forEach((b) => b.classList.toggle('is-active', +b.dataset.rcN === n));
+    const c = rcCalcData(r, n);
+    const out = $('#rcCalcOut'); if (!out) return;
+    const matRows = c.fixed.map((g) => `<li class="rc-mat" data-rc-mat="${esc(g.name)}">${itemIconHTML(g.img, g.name, 20)}<span class="rc-mat-nm">${esc(g.name)}</span><b class="rc-mat-q">×${fmtNum(g.qty)}</b></li>`).join('');
+    const galTxt = c.fixedGal != null ? `${fmtNum(c.fixedGal)} G` : '갈리드 미기재';
+    const triesTxt = c.prob > 0 ? (c.canFail ? rcFmt1(c.tries) : fmtNum(n)) + '회' : '—';
+    const expRows = [];
+    if (c.canFail) {
+      expRows.push(`<dt>예상 총 재료</dt><dd id="rcExpMats">${c.expMats.map((g) => `<span class="rc-expmat" data-rc-expmat="${esc(g.name)}">${esc(g.name)} ×${rcFmt1(g.qty)}</span>`).join(' · ')}</dd>`);
+      expRows.push(`<dt>예상 총 갈리드</dt><dd id="rcExpGal">${c.expGal != null ? fmtNum(Math.round(c.expGal * 10) / 10) + ' G' : '갈리드 미기재'}</dd>`);
+    }
+    if (c.canFail || c.gr > 0) expRows.push(`<dt>대성공 기대 횟수</dt><dd id="rcGreat">${c.gr > 0 ? rcFmt1(c.expGreat) + '회' : '0회'}</dd>`);
+    out.innerHTML = `<div class="rc-calc-block">
+        <h5 class="rc-calc-h">확정 필요 재료 <small>${fmtNum(n)}회 시도 기준</small></h5>
+        <ul class="rc-matlist" id="rcFixedMats">${matRows}<li class="rc-mat rc-mat-gal"><span class="rc-mat-nm">총 갈리드</span><b class="rc-mat-q" id="rcFixedGal">${esc(galTxt)}</b></li></ul>
+      </div>
+      <div class="rc-calc-block">
+        <h5 class="rc-calc-h">확률 기반 기대값 <small>성공률 + 대성공률 기준</small></h5>
+        <dl class="rc-expl">
+          <dt>성공률 + 대성공률</dt><dd id="rcProb">${rcFmtPct(c.prob)}</dd>
+          <dt>평균 시도 횟수</dt><dd id="rcTries">${triesTxt}</dd>
+          ${expRows.join('')}
+        </dl>
+        ${c.gr > 0 && r[9] ? `<p class="rc-calc-hint">대성공하면 <b>${esc(r[9])}</b>이(가) 나와요 — 대성공 기대 횟수는 평균 시도 횟수 × 대성공률로 계산했어요.</p>` : ''}
+        ${c.fr > 0 ? `<p class="rc-calc-hint">실패 확률 ${esc(String(c.fr))}% — 평균 시도 횟수 ${esc(rcFmt1(c.tries))}회 기준으로 예상 재료·갈리드를 계산했어요.</p>` : ''}
+      </div>`;
   }
 
   function codexModalContent(tab, i, d) {
@@ -3066,7 +3510,22 @@
           <h4>성공 · 대성공 · 실패</h4>
           <div class="cx-rateboxes">${rateBoxes.join('')}</div>
           ${r[7] != null && r[9] ? `<p class="cx-great-out">대성공하면 <b>${esc(r[9])}</b>이(가) 나와요.</p>` : ''}
-          <h4>재료 (${ings.length}종${r[5] != null ? ' + 갈리드' : ''})</h4>${ingHtml}`
+          <h4>재료 (${ings.length}종${r[5] != null ? ' + 갈리드' : ''})</h4>${ingHtml}
+          <h4>제작 계산기</h4>
+          <div class="rc-calc" id="rcCalc" data-rc-idx="${i}" data-rc-n="1">
+            <div class="rc-calc-top">
+              <label class="rc-calc-nlabel" for="rcCalcN">목표 수량 N</label>
+              <input type="number" id="rcCalcN" class="rc-calc-input" min="1" max="999" step="1" inputmode="numeric" value="1" aria-label="목표 수량">
+              <div class="rc-calc-quick" role="group" aria-label="목표 수량 빠른 선택">
+                <button type="button" class="rc-calc-qbtn is-active" data-rc-n="1">1</button>
+                <button type="button" class="rc-calc-qbtn" data-rc-n="5">5</button>
+                <button type="button" class="rc-calc-qbtn" data-rc-n="10">10</button>
+                <button type="button" class="rc-calc-qbtn" data-rc-n="50">50</button>
+              </div>
+            </div>
+            <div id="rcCalcOut" class="rc-calc-out"></div>
+            <p class="rc-calc-note">제작 확률은 측정 캐릭터 레벨 기준 수치이며, 레벨에 따라 달라질 수 있습니다.</p>
+          </div>`
       };
     }
     if (tab === 'growth') {
@@ -3112,7 +3571,7 @@
     renderBackBars();
     if (tab === 'items') hydrateItemLinks(d.rows[i], cxModalToken);
     else if (tab === 'monsters') hydrateMonsterLinks(d.rows[i], cxModalToken);
-    else if (tab === 'recipes') hydrateRecipeLinks(d.rows[i], cxModalToken);
+    else if (tab === 'recipes') { hydrateRecipeLinks(d.rows[i], cxModalToken); rcRenderCalc(1); }
   }
   function closeCodexModal() {
     const modal = $('#codexModal');
@@ -3156,7 +3615,7 @@
       if (!b) return;
       const t = CODEX_TABS.find((x) => x.id === b.dataset.codex) || CODEX_TABS[0];
       cx.tab = t.id; cx.q = ''; cx.f1 = ''; cx.f2 = ''; cx.page = 0;
-      if (t.id === 'collection') { cx.colCat = ''; cx.colStatus = 'all'; cx.colView = 'list'; }
+      if (t.id === 'collection') { cx.colCat = ''; cx.colStatus = 'all'; cx.colView = 'list'; cx.colStat = ''; }
       if (t.id === 'life') cx.lifeView = 'furniture';
       if (t.id === 'rates') { cx.ratesSheet = 'prob'; cx.ratesSec = -1; }
       if (t.id === 'recipes') { cx.recView = 'crafts'; cx.recIng = ''; }
@@ -3165,6 +3624,8 @@
     });
     const gOpen = $('#guildSimOpen');
     if (gOpen) gOpen.addEventListener('click', () => { openTabletSim(); });
+    const grOpen = $('#guildResearchOpen');
+    if (grOpen) grOpen.addEventListener('click', () => { openResearchSim(); });
     initCollection();
     const lbar = $('#lifeViewBar');
     if (lbar) lbar.addEventListener('click', (e) => {
@@ -3230,6 +3691,8 @@
         }
       });
       list.addEventListener('click', (e) => {
+        const cartBtn = e.target.closest('[data-coll-cart]');
+        if (cartBtn) { e.preventDefault(); e.stopPropagation(); collCartToggle(cartBtn.dataset.collCart); return; }
         const itemEl = e.target.closest('[data-cx-item]');
         if (itemEl) { e.preventDefault(); e.stopPropagation(); jumpToItem(itemEl.dataset.cxItem); return; }
         const ingEl = e.target.closest('[data-cx-ing]');
@@ -3286,6 +3749,8 @@
     if (modal) modal.addEventListener('click', (e) => {
       if (e.target.closest('[data-jump-back]')) { goBack(); return; }
       if (e.target.closest('[data-modal-close]')) { closeCodexModal(); return; }
+      const rcq = e.target.closest('.rc-calc-qbtn[data-rc-n]');
+      if (rcq) { e.preventDefault(); rcRenderCalc(+rcq.dataset.rcN); return; }
       const itemEl = e.target.closest('[data-cx-item]');
       if (itemEl) { e.preventDefault(); jumpToItem(itemEl.dataset.cxItem); return; }
       const monEl = e.target.closest('[data-cx-monster]');
@@ -3316,6 +3781,12 @@
     });
     const cbk = $('#codexBackBar');
     if (cbk) cbk.addEventListener('click', (e) => { if (e.target.closest('[data-jump-back]')) goBack(); });
+    // el-v15: 제작 계산기 목표 수량 입력 → 즉시 재계산
+    if (modal) {
+      const onRcN = (e) => { if (e.target && e.target.id === 'rcCalcN') rcRenderCalc(); };
+      modal.addEventListener('input', onRcN);
+      modal.addEventListener('change', onRcN);
+    }
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modal && !modal.hidden) closeCodexModal(); });
     // 아이콘 로드 실패 시 첫 글자 fallback
     if (list) list.addEventListener('error', iconErrorFallback, true);
@@ -3531,7 +4002,7 @@
     }
     return {
       tab: 'codex', label: label || '',
-      cx: { tab: cx.tab, q: cx.q, f1: cx.f1, f2: cx.f2, recView: cx.recView, recIng: cx.recIng, lifeView: cx.lifeView, guildView: cx.guildView, ratesSheet: cx.ratesSheet, ratesSec: cx.ratesSec, colCat: cx.colCat, colStatus: cx.colStatus, colView: cx.colView },
+      cx: { tab: cx.tab, q: cx.q, f1: cx.f1, f2: cx.f2, recView: cx.recView, recIng: cx.recIng, lifeView: cx.lifeView, guildView: cx.guildView, ratesSheet: cx.ratesSheet, ratesSec: cx.ratesSec, colCat: cx.colCat, colStatus: cx.colStatus, colStat: cx.colStat, colView: cx.colView },
       modal: codexModalOpen() ? { tab: cxModalTab, idx: cxModalIdx } : null
     };
   }
@@ -3581,6 +4052,7 @@
     cx.recIng = s.recIng || '';
     if (s.lifeView) cx.lifeView = s.lifeView;
     if (s.guildView) cx.guildView = s.guildView;
+    if (s.colStat != null) cx.colStat = s.colStat;
     if (s.colCat != null) cx.colCat = s.colCat;
     if (s.colStatus) cx.colStatus = s.colStatus;
     if (s.colView) cx.colView = s.colView;
@@ -4642,6 +5114,7 @@
     renderHomeCp();
     initQuests();
     initCodex();
+    initGuildResearch();
     initDaily();
     initTools();
     initGlobal();
@@ -4651,7 +5124,7 @@
     else switchTab('home', { noScroll: true });
   }
 
-  window.EL_APP = { toast, switchTab, openMap, copyText, openCodex, openTabletSim, ensureTabletSim: () => { ensureTabletSim(false); } };
+  window.EL_APP = { toast, switchTab, openMap, copyText, openCodex, openTabletSim, openResearchSim, ensureTabletSim: () => { ensureTabletSim(false); }, ensureGuildSim: () => { ensureGuildSim(false); } };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

@@ -1,5 +1,5 @@
-/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v14: 수집품도감 2,081건 · 사진 562장 · 펫 51 · 탈것 36 · 내정보 엑셀 체크리스트 · 석판 축복 시뮬레이터 시뮬레이터 탭 통합) */
-const CACHE = 'el-v14';
+/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v15: 수집품도감 능력치 필터·목표 장바구니 · 길드 연구 시뮬레이터 · 제작법 기대 계산기 · 펫 51·탈것 36 정리) */
+const CACHE = 'el-v15';
 const ASSETS = [
   './', './index.html', './css/style.css',
   './js/data.js', './js/mapdata.js', './js/sim.js', './js/sim-enh.js', './js/collxlsx.js', './js/notices.js', './js/app.js',

@@ -333,8 +333,9 @@
         <div id="codexBackBar" class="jump-back-bar" hidden></div>
         <div id="collPanel" class="coll-panel" hidden></div>
         <div id="guildSimNote" class="guild-sim-note" hidden>
-          <span>석판 축복 시뮬레이터는 <b>시뮬레이터 탭</b>으로 옮겼어요 — 아래 표는 석판 · 길드 연구 · 생활 경험치 원데이터예요.</span>
+          <span>석판 축복 · 길드 연구 시뮬레이터는 <b>시뮬레이터 탭</b>으로 옮겼어요 — 아래 표는 석판 · 길드 연구 · 생활 경험치 원데이터예요.</span>
           <button type="button" class="btn small primary" id="guildSimOpen" data-guild-sim-open>석판 시뮬레이터 열기</button>
+          <button type="button" class="btn small" id="guildResearchOpen" data-guild-research-open>길드 연구 시뮬레이터 열기</button>
         </div>
         <div class="guild-viewbar life-viewbar" id="lifeViewBar" role="tablist" aria-label="생활·꾸미기 보기" hidden>
           <button type="button" class="guild-viewbtn is-active" data-life-view="furniture" role="tab" aria-selected="true">가구 <small>324</small></button>
@@ -438,12 +439,13 @@
       <!-- ⚔️ 시뮬레이터 (직업 숙련 · 석판 축복↗ · 강화 · 마법 부여) -->
       <section id="tab-sim" class="tab-panel" aria-labelledby="simTitle" hidden>
         <div class="panel-head">
-          <h2 id="simTitle" class="panel-title">시뮬레이터 — 직업 숙련 · 석판 축복 · 강화 · 마법 부여</h2>
+          <h2 id="simTitle" class="panel-title">시뮬레이터 — 직업 숙련 · 석판 축복 · 길드 연구 · 강화 · 마법 부여</h2>
           <p class="panel-desc">수치는 공식 확률표와 비공식 참고 자료 기반이며 패치로 달라질 수 있어요 — 게임 화면이 우선입니다.</p>
         </div>
         <div class="sim-subtabs" id="simSubtabs" role="tablist" aria-label="시뮬레이터 종류">
           <button type="button" class="sim-subtab is-active" data-sim-pane="job" role="tab" aria-selected="true">직업 숙련</button>
           <button type="button" class="sim-subtab" data-sim-pane="tablet" role="tab" aria-selected="false">석판 축복</button>
+          <button type="button" class="sim-subtab" data-sim-pane="research" role="tab" aria-selected="false">길드 연구</button>
           <button type="button" class="sim-subtab" data-sim-pane="enhance" role="tab" aria-selected="false">강화</button>
           <button type="button" class="sim-subtab" data-sim-pane="enchant" role="tab" aria-selected="false">마법 부여</button>
         </div>
@@ -452,6 +454,9 @@
         </div>
         <div id="simPaneTablet" class="sim-pane" role="tabpanel" aria-label="석판 축복 시뮬레이터" hidden>
           <div id="guildSim" class="tsim"></div>
+        </div>
+        <div id="simPaneResearch" class="sim-pane" role="tabpanel" aria-label="길드 연구 시뮬레이터" hidden>
+          <div id="guildResearchSim" class="gsim"></div>
         </div>
         <div id="simPaneEnhance" class="sim-pane" role="tabpanel" aria-label="강화 시뮬레이터" hidden></div>
         <div id="simPaneEnchant" class="sim-pane" role="tabpanel" aria-label="마법 부여 시뮬레이터" hidden></div>
