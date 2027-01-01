@@ -128,7 +128,19 @@
             <tr><td>10단계</td><td>Lv.88</td><td>북동 고원</td><td>루카의 증표 · 로랜시아 공헌 주화 ×30</td></tr>
           </tbody>
         </table></div>
-        <p class="tp-p">수집 보상 — <b>루카의 증표 외 10종</b>을 도감에 등록하면 명중 +0.5 · 최대체력 +10 · 방어력 +0.5가 오릅니다.</p>
+        <h4 class="tp-h">수집 보상 — 루카의 증표 10세트 총합</h4>
+        <p class="tp-p">루카의 사냥 시험 1~10단계를 마치면 <b>루카의 증표</b> 10종을 도감에 등록하게 됩니다. 세트마다 능력치가 다르고, 10세트를 모두 모으면 아래 수치가 합산됩니다.</p>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>세트</th><th>능력치</th><th>세트</th><th>능력치</th></tr></thead>
+          <tbody>
+            <tr><td>I</td><td>명중 +0.5 · 최대체력 +10</td><td>VI</td><td>방어력 +0.5 · 추가타 +1%</td></tr>
+            <tr><td>II</td><td>방어력 +0.5 · 치명타 +1%</td><td>VII</td><td>회피 +0.5 · 최대마나 +10</td></tr>
+            <tr><td>III</td><td>회피 +0.5 · 공격력 +1</td><td>VIII</td><td>방어관통 +0.5 · 치명타 +1%</td></tr>
+            <tr><td>IV</td><td>방어관통 +0.5 · 추가타 +1%</td><td>IX</td><td>명중 +0.5 · 공격력 +1</td></tr>
+            <tr><td>V</td><td>명중 +0.5 · 체력회복 +0.1</td><td>X</td><td>회피 +0.5 · 최대체력 +10</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p"><b>10세트 총합</b> — 명중 +1.5 · 공격력 +2 · 치명타 +2% · 방어력 +1 · 회피 +1.5 · 방어관통 +1 · 추가타 +2% · 최대체력 +20 · 체력회복 +0.1 · 최대마나 +10</p>
         <h4 class="tp-h">이용자 통과 사례 — 전투력 기준 (참고용)</h4>
         <div class="table-scroll"><table class="tp-table">
           <thead><tr><th>단계</th><th>이용자 통과 사례</th></tr></thead>
@@ -201,6 +213,7 @@
             <tr><td><b>매주 월요일 05:00</b></td><td>광산 · 해저/비밀 동굴 7시간, 주간 상점(공명석 · 마법 부여석 등), 길드 던전 뒤틀린 맹약의 미궁</td></tr>
           </tbody>
         </table></div>
+        <p class="tp-note">설산 파티 던전 초기화 주기는 자료에 따라 다르게 전해지는 제보가 있어 — 위 표는 기존 정리 기준입니다. 인게임 확인을 권장합니다.</p>
         <h4 class="tp-h">놓치기 쉬운 실수</h4>
         <div class="table-scroll"><table class="tp-table">
           <thead><tr><th>실수</th><th>내용</th></tr></thead>
@@ -330,6 +343,736 @@
         </table></div>
         <h4 class="tp-h">소원등 사용 기한</h4>
         <p class="tp-p">새해맞이 축제 소원등 교환소에서 받은 <b>소원등 재화는 2027-01-07 09:00</b>까지 사용할 수 있습니다. 기한이 지나면 자동 소멸되니 한복 4부위 · 새해 풍등 6종을 미리 교환하세요.</p>
+        <h4 class="tp-h">세르니카 숨은 콘텐츠 한 줄 체크</h4>
+        <ul class="tp-list">
+          <li><b>쪽지 연쇄 9단계 (Lv.138)</b> — 에필로리아 쪽지 9단계와 메인 <b>네 번째 종</b> 완료 후 세르니카 마을의 <b>바랜 쪽지</b>에서 시작. 첫 단계 '또 그려진 별'(1143, 1116) → 마지막 '별을 덮은 천' (갈리드 1,000 + 세르니카 공헌 주화 200).</li>
+          <li><b>땅 속의 보물</b> — Lv.94 · 세르니카 마을 <b>952, 1099</b> · 갈리드 1,000 + 세르니카 공헌 주화 50.</li>
+          <li><b>현상 수배 12종</b> — 세르니카 No.26~37 (Lv.94~138) · 보고 포츠(세르니카 은행 1242, 1139) · 세르니카 공헌 주화 50~200.</li>
+        </ul>
+        ${NOTE_VER}`
+    },
+    {
+      id: 'newyear-festival',
+      cat: 'event',
+      title: '새해맞이 축제 & 복주머니·풍등 확률 총정리',
+      summary: '행복·황금 복주머니 확률과 기대 소환권 수, 풍등 상자 6종 균등 확률, 소원등 한복 8종·선택상자 4종·복돼지 가면, 행복한 출석.',
+      body: `
+        <p class="tp-p">2027-01-01 새해맞이 축제 기준입니다. 복주머니·풍등 상자 확률은 공식 확률 정보(hub.el.gameduo.net/ko/probability-info)의 랜덤 상자 표와 같습니다.</p>
+        <h4 class="tp-h">행복 복주머니 — 고급 · 랜덤 상자 (획득: 이벤트)</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>구성품</th><th>1장</th><th>×2</th><th>×5</th><th>×10</th></tr></thead>
+          <tbody>
+            <tr><td>소박한 펫 소환권</td><td>45%</td><td>4.5%</td><td>0.4%</td><td>0.1%</td></tr>
+            <tr><td>소박한 탈것 소환권</td><td>45%</td><td>4.5%</td><td>0.4%</td><td>0.1%</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p"><b>1개 기대값</b> — 소박한 펫 0.57장 + 소박한 탈것 0.57장 = <b>소박한 소환권 1.14장</b></p>
+        <h4 class="tp-h">황금 복주머니 — 고급 · 랜덤 상자</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>구성품</th><th>1장</th><th>×10</th><th>×40</th><th>×100</th></tr></thead>
+          <tbody>
+            <tr><td>찬란한 펫 소환권</td><td>45%</td><td>4.5%</td><td>0.4%</td><td>0.1%</td></tr>
+            <tr><td>찬란한 탈것 소환권</td><td>45%</td><td>4.5%</td><td>0.4%</td><td>0.1%</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p"><b>1개 기대값</b> — 찬란한 펫 1.16장 + 찬란한 탈것 1.16장 = <b>찬란한 소환권 2.32장</b></p>
+        <h4 class="tp-h">풍등 상자 — 일반 · 랜덤 상자</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>구성품</th><th>확률</th><th>구성품</th><th>확률</th></tr></thead>
+          <tbody>
+            <tr><td>옥빛 새해 풍등</td><td>16.6667%</td><td>쪽빛 새해 풍등</td><td>16.6667%</td></tr>
+            <tr><td>보라 새해 풍등</td><td>16.6667%</td><td>진분홍 새해 풍등</td><td>16.6667%</td></tr>
+            <tr><td>풀빛 새해 풍등</td><td>16.6667%</td><td>다홍 새해 풍등</td><td>16.6667%</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p">6종이 같은 확률(균등 1/6)이라 원하는 색을 노리기보다는 풍등 수집용으로 보는 편이 낫습니다.</p>
+        <h4 class="tp-h">축제 아이템</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>아이템</th><th>분류</th><th>내용</th></tr></thead>
+          <tbody>
+            <tr><td>복돼지 가면</td><td>고급 · 방어구 · 투구</td><td>머리(투구) 부위 1종</td></tr>
+            <tr><td>소원등 한복 8종</td><td>일반 · 방어구</td><td>모자: 배씨 머리띠 · 갓 / 상의: 노랑 저고리 · 쪽빛 배자 / 하의: 치마 · 바지 / 신발: 꽃신 · 검정 단화</td></tr>
+            <tr><td>소원등 한복 선택상자 4종</td><td>고급 · 선택 상자</td><td>모자 · 상의 · 하의 · 신발 부위별 선택상자</td></tr>
+            <tr><td>새해 풍등 6종</td><td>일반 · 소모품 · 축제 소품</td><td>옥빛 · 쪽빛 · 보라 · 진분홍 · 풀빛 · 다홍</td></tr>
+            <tr><td>행복 복주머니 · 풍등 상자</td><td>상자 · 랜덤 상자</td><td>획득: 기타 · 이벤트</td></tr>
+          </tbody>
+        </table></div>
+        <h4 class="tp-h">행복한 출석 이벤트</h4>
+        <p class="tp-p"><b>2027-01-01 시작</b> — 시작일과 보상에 <b>복돼지 가면</b>이 포함된 점은 이용자 커뮤니티 2곳에서 확인됩니다. 유료 패스 구성·가격과 종료일은 공식 문서가 없어 단정하지 않습니다 — 인게임 이벤트 화면에서 확인하세요.</p>
+        <p class="tp-p">소원등 교환소 재화는 <b>2027-01-07 09:00</b>까지입니다. 기한이 지나면 소멸되니 한복·풍등 교환을 먼저 챙기세요.</p>
+        <p class="tp-note">공식 확률표 · 게임 아이템 데이터 기준 확인 2027-01-01 — 이벤트 기간·판매 구성은 인게임 이벤트 화면에서 확인</p>`
+    },
+    {
+      id: 'enhance-rates',
+      cat: 'growth',
+      title: '강화 확률 전체표(+0~+11) & 축복 주문서 비교',
+      summary: '일반·축복받은 강화 주문서의 +0~+11 단계별 파괴·유지·성공 확률 전체표와 +2→+3, +9 이상 구간 차이.',
+      body: `
+        <p class="tp-p">공식 확률 정보의 강화 장비 표 그대로입니다. 무기 · 방어구 · 장신구 · 얼굴장식 · 등장식 · 갑옷 강화 주문서 6종이 같은 확률표를 씁니다.</p>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>현재</th><th>일반 파괴</th><th>일반 +1</th><th>축복 파괴</th><th>축복 유지</th><th>축복 +1</th><th>축복 +2</th></tr></thead>
+          <tbody>
+            <tr><td>+0</td><td>–</td><td>100%</td><td>–</td><td>–</td><td>67%</td><td>33%</td></tr>
+            <tr><td>+1</td><td>–</td><td>100%</td><td>–</td><td>–</td><td>67%</td><td>33%</td></tr>
+            <tr><td>+2</td><td>34%</td><td>66%</td><td>29%</td><td>5%</td><td>44.2%</td><td>21.8%</td></tr>
+            <tr><td>+3</td><td>50%</td><td>50%</td><td>45%</td><td>5%</td><td>33.5%</td><td>16.5%</td></tr>
+            <tr><td>+4</td><td>60%</td><td>40%</td><td>55%</td><td>5%</td><td>26.8%</td><td>13.2%</td></tr>
+            <tr><td>+5</td><td>67%</td><td>33%</td><td>62%</td><td>5%</td><td>22.1%</td><td>10.9%</td></tr>
+            <tr><td>+6</td><td>70%</td><td>30%</td><td>65%</td><td>5%</td><td>20.1%</td><td>9.9%</td></tr>
+            <tr><td>+7</td><td>70%</td><td>30%</td><td>65%</td><td>5%</td><td>20.1%</td><td>9.9%</td></tr>
+            <tr><td>+8</td><td>75%</td><td>25%</td><td>70%</td><td>5%</td><td>16.7%</td><td>8.3%</td></tr>
+            <tr><td>+9</td><td>85%</td><td>15%</td><td>80%</td><td>5%</td><td>15%</td><td>–</td></tr>
+            <tr><td>+10</td><td>85%</td><td>15%</td><td>80%</td><td>5%</td><td>15%</td><td>–</td></tr>
+            <tr><td>+11</td><td>90%</td><td>10%</td><td>85%</td><td>5%</td><td>10%</td><td>–</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p">단계 하락(-1단계) 확률은 일반·축복 모두 전 단계 <b>–</b>(없음)입니다.</p>
+        <h4 class="tp-h">일반 vs 축복 — 구간별 차이</h4>
+        <ul class="tp-list">
+          <li><b>일반 주문서</b> — +0·+1은 100% 성공(파괴 없음). +2→+3부터 파괴 34% · 성공 66%가 붙고, +3→+4는 파괴 50% · 성공 50%로 가장 위험합니다. +9·+10은 85% / 15%, +11은 90% / 10%.</li>
+          <li><b>축복 주문서</b> — +0·+1에서도 67% +1 · <b>33% +2 도약</b>. +2→+3은 파괴 29%로 일반(34%)보다 5%p 낮지만 <b>유지 5%</b>가 붙고, +2가 21.8%로 두 단계 오르기도 합니다.</li>
+          <li><b>+9 이상</b> — 축복 주문서도 +2 확률이 사라집니다(+9·+10 15%, +11 10%). 대신 파괴율이 일반보다 5%p 낮습니다.</li>
+          <li><b>안전 구간</b> — 일반 기준 +2까지는 파괴가 없습니다. +3부터 노릴 때는 축복 주문서의 파괴 5%p 절감과 +2 도약을 함께 계산하세요.</li>
+        </ul>
+        <p class="tp-p">시뮬레이터 탭의 강화 시뮬레이터에서 같은 확률표로 단계별 기대 주문서·갈리드·파괴 장비 수를 계산할 수 있습니다.</p>
+        ${NOTE_VER}`
+    },
+    {
+      id: 'star-dust-constellation',
+      cat: 'growth',
+      title: '분해·별가루·별자리 내실 가이드',
+      summary: '등급별 분해 추가 보상과 기대 별가루, 별가루→별의 영혼→별의 정수 제작, 별자리 3계열 필요 포인트·성공 확률·공격 계열 18~25단계.',
+      body: `
+        <h4 class="tp-h">분해 추가 획득 확률 — 장비 1개당</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>장비 등급</th><th>추가 보상 (확률)</th><th>기대 별가루</th></tr></thead>
+          <tbody>
+            <tr><td>일반</td><td>별가루 ×2 60% · 별의 영혼 0.5%</td><td>1.2개</td></tr>
+            <tr><td>고급</td><td>별가루 ×4 80% · 별의 영혼 2%</td><td>3.2개</td></tr>
+            <tr><td>희귀</td><td>별가루 ×10 80% · 별의 영혼 8% · 별의 정수 0.2%</td><td>8.0개</td></tr>
+            <tr><td>영웅</td><td>별가루 ×20 80% · 별의 영혼 25% · 별의 정수 1%</td><td>16.0개</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p">기대 별가루는 추가 획득 확률 × 수량으로 계산한 값입니다. 분해는 되돌릴 수 없으니 <b>수집품도감 등록을 먼저</b> 확인하세요.</p>
+        <h4 class="tp-h">별가루 → 별의 영혼 → 별의 정수</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>재료</th><th>별자리 포인트</th><th>제작 재료</th><th>연금술</th><th>성공 · 대성공 · 실패</th></tr></thead>
+          <tbody>
+            <tr><td>별가루</td><td>1</td><td>—</td><td>—</td><td>—</td></tr>
+            <tr><td>별의 영혼</td><td>50</td><td>별가루 ×10 + 1,000 갈리드</td><td>Lv.10</td><td>15% · 5%(2개) · 80%</td></tr>
+            <tr><td>별의 정수</td><td>1,000</td><td>별의 영혼 ×10 + 10,000 갈리드</td><td>Lv.20</td><td>15% · 5%(2개) · 80%</td></tr>
+          </tbody>
+        </table></div>
+        <h4 class="tp-h">별자리 3계열 — 필요 포인트</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>계열</th><th>단계 수</th><th>주 능력치</th><th>1단계</th><th>10단계</th><th>16단계</th><th>21단계</th><th>24단계</th><th>마지막 단계</th></tr></thead>
+          <tbody>
+            <tr><td>신화와 창조</td><td>34단계</td><td>방어·생존</td><td>17</td><td>73</td><td>233</td><td>622</td><td>1,121</td><td>34단계 4,433</td></tr>
+            <tr><td>차원과 이주</td><td>35단계</td><td>명중</td><td>17</td><td>73</td><td>233</td><td>622</td><td>1,121</td><td>35단계 5,395</td></tr>
+            <tr><td>수련과 성장</td><td>33단계</td><td>공격</td><td>17</td><td>73</td><td>233</td><td>622</td><td>1,121</td><td>33단계 3,642</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p">세 계열 모두 30단계 2,501pt까지 같은 곡선을 씁니다. 31단계부터는 별의 영혼을 쓸 수 없어 별의 정수(1개 1,000pt)만 들어갑니다.</p>
+        <h4 class="tp-h">성공 확률 = 넣은 포인트 ÷ 필요 포인트</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>넣는 재료</th><th>포인트</th><th>대상 단계</th><th>필요 포인트</th><th>성공 확률</th></tr></thead>
+          <tbody>
+            <tr><td>별의 영혼 1개</td><td>50</td><td>16단계</td><td>233</td><td>21.46%</td></tr>
+            <tr><td>별의 영혼 5개</td><td>250</td><td>21단계</td><td>622</td><td>40.19%</td></tr>
+            <tr><td>별의 영혼 5개</td><td>250</td><td>22단계</td><td>757</td><td>33.03%</td></tr>
+            <tr><td>별의 영혼 1개</td><td>50</td><td>24단계</td><td>1,121</td><td>4.46%</td></tr>
+            <tr><td>별의 정수 1개</td><td>1,000</td><td>24단계</td><td>1,121</td><td>89.21%</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p">공식 표는 재료 1개당 확률만 싣기 때문에 5개·250pt 확률은 같은 공식으로 계산한 값입니다.</p>
+        <h4 class="tp-h">공격 계열(수련과 성장) 18~25단계</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>단계</th><th>능력치</th><th>필요 포인트</th><th>단계</th><th>능력치</th><th>필요 포인트</th></tr></thead>
+          <tbody>
+            <tr><td>18</td><td>무기공격력 +1</td><td>345</td><td>22</td><td>일반몬스터 공격력 +3</td><td>757</td></tr>
+            <tr><td>19</td><td>방어관통 +0.5</td><td>420</td><td>23</td><td>보스몬스터 공격력 +4</td><td>921</td></tr>
+            <tr><td>20</td><td>치명타 +2%</td><td>511</td><td>24</td><td>PvE 추가대미지 +3</td><td>1,121</td></tr>
+            <tr><td>21</td><td>극대화 +2%</td><td>622</td><td>25</td><td>PvP 추가대미지 +3</td><td>1,365</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p">명중이 부족하면 <b>차원과 이주(명중) 21단계 PvE 명중 +1(622pt)</b>을 먼저 노려 보세요.</p>
+        ${NOTE_VER}`
+    },
+    {
+      id: 'hunting-density',
+      cat: 'hunt',
+      title: '사냥터 몬스터 수·밀집도 순위 (세르니카 12곳 포함)',
+      summary: '사냥터 129곳 데이터 기준 세르니카 필드 12곳 전체와 시간제 던전 8곳의 몬스터 수·밀집도, 전체 1위 로랜시아 해저 동굴 586마리.',
+      body: `
+        <p class="tp-p">사냥터 데이터 129곳의 몬스터 수·밀집도 기준입니다. 세르니카 필드 12곳은 전부 <b>순간이동 가능</b>입니다.</p>
+        <h4 class="tp-h">세르니카 필드 12곳 — 몬스터 수 순</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>사냥터</th><th>Lv</th><th>권장 CP</th><th>몬스터 수</th><th>밀집도</th></tr></thead>
+          <tbody>
+            <tr><td>북서쪽 들판</td><td>Lv.118</td><td>13,100</td><td>444</td><td>8.5</td></tr>
+            <tr><td>동쪽 고목 지대</td><td>Lv.126</td><td>14,800</td><td>414</td><td>12.1</td></tr>
+            <tr><td>북동쪽 오우거 언덕</td><td>Lv.134</td><td>16,500</td><td>393</td><td>8.1</td></tr>
+            <tr><td>남동쪽 동굴길</td><td>Lv.138</td><td>17,350</td><td>368</td><td>8.7</td></tr>
+            <tr><td>북쪽 광산길</td><td>Lv.122</td><td>13,950</td><td>368</td><td>11.7</td></tr>
+            <tr><td>서쪽 다리길</td><td>Lv.110</td><td>11,400</td><td>364</td><td>10.5</td></tr>
+            <tr><td>서부 붉은 들판</td><td>Lv.114</td><td>12,250</td><td>308</td><td>10.9</td></tr>
+            <tr><td>남쪽 풀밭</td><td>Lv.98</td><td>8,850</td><td>300</td><td>11.3</td></tr>
+            <tr><td>드라큐라 저택 앞길</td><td>Lv.130</td><td>15,650</td><td>229</td><td>8.6</td></tr>
+            <tr><td>남서쪽 숲길</td><td>Lv.106</td><td>10,550</td><td>216</td><td>7.2</td></tr>
+            <tr><td>세르니카 공동묘지</td><td>Lv.102</td><td>9,700</td><td>136</td><td>12.3</td></tr>
+            <tr><td>남문 호숫가</td><td>Lv.94</td><td>8,000</td><td>107</td><td>11.8</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p"><b>실전 포인트</b> — Lv.94 입구 남문 호숫가(107마리)가 세르니카에서 가장 한산합니다. Lv.98 남쪽 풀밭(300) · Lv.102 공동묘지(136) · Lv.118 북서쪽 들판(444) 사이 몬스터 수 차이가 커서, 같은 레벨대라도 사냥터 선택에 따라 소모 시간이 달라집니다.</p>
+        <h4 class="tp-h">세르니카 시간제 던전 8곳 — 밀집도 순</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>던전</th><th>몬스터 수</th><th>밀집도</th><th>Lv</th><th>권장 CP</th></tr></thead>
+          <tbody>
+            <tr><td>세르니카 신전 지하실 3</td><td>54</td><td>26.4</td><td>Lv.134~142</td><td>16,500</td></tr>
+            <tr><td>세르니카 지하 동굴 2</td><td>54</td><td>25.3</td><td>Lv.122~126</td><td>13,950</td></tr>
+            <tr><td>세르니카 신전 지하실 2</td><td>48</td><td>22</td><td>Lv.118~122</td><td>13,100</td></tr>
+            <tr><td>세르니카 신전 지하실 1</td><td>42</td><td>21.1</td><td>Lv.102~106</td><td>9,700</td></tr>
+            <tr><td>세르니카 지하 동굴 2-3</td><td>54</td><td>18.3</td><td>Lv.122</td><td>13,950</td></tr>
+            <tr><td>세르니카 지하 동굴 2-1</td><td>42</td><td>17.5</td><td>Lv.114</td><td>12,250</td></tr>
+            <tr><td>세르니카 지하 동굴 2-2</td><td>48</td><td>15.4</td><td>Lv.118</td><td>13,100</td></tr>
+            <tr><td>세르니카 지하 동굴 1</td><td>126</td><td>6.5</td><td>Lv.118</td><td>13,100</td></tr>
+          </tbody>
+        </table></div>
+        <h4 class="tp-h">전체 129곳 몬스터 수 TOP 10</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>순위</th><th>사냥터</th><th>Lv</th><th>권장 CP</th><th>몬스터 수</th><th>밀집도</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>로랜시아 해저 동굴</td><td>Lv.18~27</td><td>1,350</td><td>586</td><td>14.5</td></tr>
+            <tr><td>2</td><td>북서쪽 들판</td><td>Lv.118</td><td>13,100</td><td>444</td><td>8.5</td></tr>
+            <tr><td>3</td><td>동쪽 고목 지대</td><td>Lv.126</td><td>14,800</td><td>414</td><td>12.1</td></tr>
+            <tr><td>4</td><td>북동쪽 오우거 언덕</td><td>Lv.134</td><td>16,500</td><td>393</td><td>8.1</td></tr>
+            <tr><td>5</td><td>긴바위 벌판</td><td>Lv.4</td><td>250</td><td>372</td><td>20.1</td></tr>
+            <tr><td>6</td><td>남동쪽 동굴길</td><td>Lv.138</td><td>17,350</td><td>368</td><td>8.7</td></tr>
+            <tr><td>7</td><td>북쪽 광산길</td><td>Lv.122</td><td>13,950</td><td>368</td><td>11.7</td></tr>
+            <tr><td>8</td><td>베르나 깊은숲</td><td>Lv.8</td><td>450</td><td>364</td><td>22.2</td></tr>
+            <tr><td>9</td><td>서쪽 다리길</td><td>Lv.110</td><td>11,400</td><td>364</td><td>10.5</td></tr>
+            <tr><td>10</td><td>서부 붉은 들판</td><td>Lv.114</td><td>12,250</td><td>308</td><td>10.9</td></tr>
+          </tbody>
+        </table></div>
+        <h4 class="tp-h">초반·중반 필드 몬스터 수 상위</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>사냥터</th><th>Lv</th><th>마리 수</th><th>사냥터</th><th>Lv</th><th>마리 수</th></tr></thead>
+          <tbody>
+            <tr><td>긴바위 벌판</td><td>Lv.4</td><td>372</td><td>북동 고원</td><td>Lv.80</td><td>200</td></tr>
+            <tr><td>베르나 깊은숲</td><td>Lv.8</td><td>364</td><td>쇠락한 공터</td><td>Lv.16</td><td>196</td></tr>
+            <tr><td>광부의 능선</td><td>Lv.28</td><td>244</td><td>남문 들판</td><td>—</td><td>192</td></tr>
+            <tr><td>북쪽 호수 기슭</td><td>Lv.64</td><td>227</td><td>마을 동쪽 들판</td><td>Lv.36</td><td>184</td></tr>
+            <tr><td>신성한 나무숲</td><td>Lv.25</td><td>212</td><td>북서 대고원</td><td>Lv.52</td><td>176</td></tr>
+            <tr><td>붉은흙 고갯길</td><td>Lv.2</td><td>210</td><td>남부 평원</td><td>Lv.48</td><td>148</td></tr>
+            <tr><td>모래 구덩이 언덕</td><td>Lv.19</td><td>204</td><td>—</td><td>—</td><td>—</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-note">세르니카 몬스터는 데이터에 EXP·갈리드·드롭이 비어 있어 시간당 경험치 효율은 이 표에서 다루지 않습니다. 몬스터 수·밀집도·Lv·권장 CP는 사냥터 데이터 기준입니다.</p>`
+    },
+    {
+      id: 'hidden-quests',
+      cat: 'growth',
+      title: '숨은 퀘스트·쪽지 연쇄 총정리 (세르니카 9단계 포함)',
+      summary: '히든 115개 중 쪽지 연쇄 29단계(로랜시아 11·에필로리아 9·세르니카 9), 현상 수배 37, 그레파 7정답, 시간 한정 3종, 해금 퀘스트 보상.',
+      body: `
+        <h4 class="tp-h">히든 퀘스트 115개 구성</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>종류</th><th>개수</th><th>메모</th></tr></thead>
+          <tbody>
+            <tr><td>쪽지 연쇄</td><td>29</td><td>로랜시아 11 + 에필로리아 9 + 세르니카 9</td></tr>
+            <tr><td>현상 수배</td><td>37</td><td>로랜시아 13 + 에필로리아 12 + 세르니카 12</td></tr>
+            <tr><td>루카의 사냥 시험</td><td>10</td><td>Lv.13~88</td></tr>
+            <tr><td>로웰의 시험</td><td>6</td><td>Lv.106~142</td></tr>
+            <tr><td>그레파 수수께끼</td><td>7</td><td>정답 아이템 제출</td></tr>
+            <tr><td>시간 한정</td><td>3</td><td>새벽 반죽 · 야간 순찰 · 잠들지 않는 여관</td></tr>
+            <tr><td>기타</td><td>23</td><td>해금 · 수집 · 연쇄</td></tr>
+          </tbody>
+        </table></div>
+        <h4 class="tp-h">쪽지 연쇄 29단계 — 로랜시아 11 · 에필로리아 9 · 세르니카 9</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>구간</th><th>단계</th><th>시작 Lv</th><th>시작 · 선행</th><th>마지막 단계 보상</th></tr></thead>
+          <tbody>
+            <tr><td>로랜시아 낡은 게시판</td><td>11단계</td><td>Lv.4</td><td>낡은 게시판 1262, 816 · 선행 메인 '정식 용병 훈련'</td><td>별이 그려진 쪽지(로랜시아 성 1310, 2066) — 갈리드 1,000 + 로랜시아 공헌 주화 200</td></tr>
+            <tr><td>에필로리아 쪽지</td><td>9단계</td><td>Lv.36</td><td>선행 '별이 그려진 쪽지'</td><td>별이 멈춘 곳(동부 벼랑 지대 1794, 958) — 갈리드 1,000 + 에필로리아 공헌 주화 200</td></tr>
+            <tr><td>세르니카 쪽지</td><td>9단계</td><td>Lv.138</td><td>시작 '또 그려진 별'(세르니카 마을 1143, 1116) · 선행 에필로리아 9단계 + 메인 '네 번째 종'</td><td>별을 덮은 천 — 갈리드 1,000 + 세르니카 공헌 주화 200</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p">로랜시아는 1~10단계, 에필로리아·세르니카는 1~8단계가 각 갈리드 100이고 마지막 단계만 갈리드 1,000 + 공헌 주화 200입니다. 세르니카 2~8단계(좌표 비공개 구간)는 데이터에 좌표가 비어 있어 인게임 퀘스트 표시를 확인하세요.</p>
+        <h4 class="tp-h">세르니카 숨은 퀘스트</h4>
+        <ul class="tp-list">
+          <li><b>땅 속의 보물</b> — Lv.94 · 세르니카 마을 <b>952, 1099</b> · 갈리드 1,000 + 세르니카 공헌 주화 50.</li>
+          <li><b>세르니카 현상 수배 12종</b> — No.26~37 (Lv.94~138) · 보고 포츠(세르니카 은행 1242, 1139) · 세르니카 공헌 주화 50~200.</li>
+        </ul>
+        <h4 class="tp-h">떠다니는 상자 3단 체인 — 공헌 주화 70</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>단계</th><th>퀘스트</th><th>수락 → 목표</th><th>보상</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>떠다니는 상자</td><td>오드리 → 모르겐 (로랜시아 목공소 1509, 1025)</td><td>로랜시아 공헌 주화 10</td></tr>
+            <tr><td>2</td><td>또 다른 목격자</td><td>모르겐 → 가토고 (1282, 1137)</td><td>로랜시아 공헌 주화 10</td></tr>
+            <tr><td>3</td><td>물결만 남은 자리</td><td>가토고 → 로랜시아 낚시터 (1282, 1137)</td><td>로랜시아 공헌 주화 50</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p">시작 조건은 메인 <b>베르나 깊은숲</b> 완료입니다. 세 단계를 모두 마치면 로랜시아 공헌 주화 70을 받습니다.</p>
+        <h4 class="tp-h">그레파 수수께끼 7단계 — 정답 아이템</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>단계</th><th>정답 아이템</th><th>얻는 곳</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>프랑크 소시지</td><td>동문 미믹 · 오크</td></tr>
+            <tr><td>2</td><td>와사비</td><td>절벽 길목 스톤고렘 · 실버고렘</td></tr>
+            <tr><td>3</td><td>오블로의 지팡이</td><td>오크 전사 · 오크 왕</td></tr>
+            <tr><td>4</td><td>반죽 그릇</td><td>공터 실버고렘</td></tr>
+            <tr><td>5</td><td>곤들매기</td><td>얼어붙은 호수 낚시 (낚시 Lv.3)</td></tr>
+            <tr><td>6</td><td>유로</td><td>구덩이 언덕 스톤고렘 · 구덩이 언덕 실버고렘</td></tr>
+            <tr><td>7</td><td>황다랑어</td><td>외딴섬 유익인 · 외딴섬 유익인 이글</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p">수락은 로랜시아 여관 그레파(1362, 1025). 마지막 7단계는 대화 + 로랜시아 공헌 주화 20 보상입니다.</p>
+        <h4 class="tp-h">시간 한정 3종</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>퀘스트</th><th>시간</th><th>수락 · 장소</th><th>보상</th></tr></thead>
+          <tbody>
+            <tr><td>새벽 반죽</td><td>04:00~07:00</td><td>로사 · 로랜시아 빵가게 1296, 905</td><td>갈리드 5,000 + 로랜시아 공헌 주화 10</td></tr>
+            <tr><td>야간 순찰</td><td>21:00~24:00</td><td>하딘 · 밤길 정리 ×10</td><td>갈리드 100 + 로랜시아 공헌 주화 10 외</td></tr>
+            <tr><td>잠들지 않는 여관</td><td>19:00~05:00</td><td>티포네 · 저주인형 3개 전달</td><td>갈리드 100 + 로랜시아 공헌 주화 10 외</td></tr>
+          </tbody>
+        </table></div>
+        <h4 class="tp-h">해금 · 고유 보상 퀘스트</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>퀘스트</th><th>조건 · 장소</th><th>보상</th></tr></thead>
+          <tbody>
+            <tr><td>다리가 저리구먼</td><td>가토고에게 붕어 1마리 (낚시 Lv.1 · 선행 '첫 손맛')</td><td>앉기 스킬북</td></tr>
+            <tr><td>가토고의 낚싯대</td><td>낚시 1,000회</td><td>가토고의 낚싯대</td></tr>
+            <tr><td>광부의 자격</td><td>발굴 Lv.25</td><td>미너스의 픽액스 (광물 피해 3)</td></tr>
+            <tr><td>알 수 없는 포털</td><td>Lv.4 · 에이본의 게이트 1918, 1507 → 로랜시아 여관 티포네 1362, 1025</td><td>세계의 진실 I (최대체력 +10 · 마나회복 +0.1)</td></tr>
+            <tr><td>작은 보답</td><td>울보요정 · 딱딱한 감자 확정 루트</td><td>로랜시아의 영웅 외 13종 (방어관통 +0.5 · 방어력 +0.5 · 약화효과저항 +1%)</td></tr>
+          </tbody>
+        </table></div>
+        <h4 class="tp-h">현상 수배 37종</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>권역</th><th>종수</th><th>번호</th><th>공헌 주화</th></tr></thead>
+          <tbody>
+            <tr><td>로랜시아</td><td>13종</td><td>No.1~13 (Lv.2~31)</td><td>50 → 200 (No.13 200)</td></tr>
+            <tr><td>에필로리아</td><td>12종</td><td>No.14~25 (Lv.36~80)</td><td>50 → 200 (No.25 200)</td></tr>
+            <tr><td>세르니카</td><td>12종</td><td>No.26~37 (Lv.94~138) · 보고 포츠(1242, 1139)</td><td>50 → 200 (No.37 200)</td></tr>
+          </tbody>
+        </table></div>
+        ${NOTE_VER}`
+    },
+    {
+      id: 'craft-126',
+      cat: 'growth',
+      title: 'v1.2.6 신규 제작 장비·스킬북 가이드',
+      summary: '미스트·아이스·스켈레톤의 신규 무기 21종과 방어구, 대성공 시 한 등급 위 완성품, 스킬북 186종 성공률 분포와 영웅 III 기대 재료, 확정 전환 3종.',
+      body: `
+        <h4 class="tp-h">신규 무기 21종 — 미스트 → 아이스 → 스켈레톤의</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>등급</th><th>무기</th><th>종류</th><th>성공률 (대성공)</th><th>대성공 보상</th><th>제작 수수료</th></tr></thead>
+          <tbody>
+            <tr><td>일반</td><td>미스트 7종</td><td>7직업 무기</td><td>100%</td><td>—</td><td>5,000G</td></tr>
+            <tr><td>고급</td><td>아이스 7종</td><td>7직업 무기</td><td>97.5% (2.5%)</td><td>세드 무기</td><td>60,000G</td></tr>
+            <tr><td>희귀</td><td>스켈레톤의 7종</td><td>7직업 무기</td><td>97.5% (2.5%)</td><td>데브 무기</td><td>750,000G</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p">미스트는 가죽·주괴·천·목재 같은 저단계 재료로 만들고, 스켈레톤의 무기는 고급 가죽·가공 주괴·비단 등 <b>45~75개</b> + 비급·악보·도안 <b>10개</b> + 750,000 갈리드가 들어 재료 부담이 큽니다.</p>
+        <h4 class="tp-h">신규 방어구</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>라인</th><th>부위</th><th>등급 · 확률</th><th>대성공 보상</th><th>수수료</th></tr></thead>
+          <tbody>
+            <tr><td>아이스 (군청)</td><td>터번 · 튜닉 · 반바지 · 슈즈 · 실드 5부위</td><td>고급 · 97.5% (대성공 2.5%)</td><td>깃털 투구(군청) · 가니쉬(군청) · 밑단 칠부바지(군청) · 밤슈즈(군청) · 고블린의 실드</td><td>12,000G</td></tr>
+            <tr><td>스켈레톤의 (자월)</td><td>투구 · 조끼 · 바지 · 부츠 · 실드 5부위</td><td>희귀 · 97.5% (대성공 2.5%)</td><td>깃털 투구(자월) · 가니쉬(자월) · 밑단 칠부바지(자월) · 밤슈즈(자월) · 비스컬의 실드</td><td>120,000G</td></tr>
+            <tr><td>가니쉬 (상의)</td><td>군청 · 연청 · 자월 (꾸밈 포함 6종)</td><td>군청 희귀 100% · 연청 희귀 99% (대성공 1%) · 자월 영웅 100%</td><td>가니쉬 (자월)</td><td>30,000 / 60,000 / 250,000G</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p"><b>대성공 = 한 등급 위 완성품</b> — 오스 계열 99% / 대성공 1% → 데브, 티아 계열 99% / 1% → 세드, 가니쉬(연청) 99% / 1% → 가니쉬(자월)처럼 한 번에 위 등급이 나옵니다.</p>
+        <h4 class="tp-h">스킬북 186종 — 성공률 분포</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>성공률</th><th>종수</th><th>구간</th><th>예시 재료 · 수수료</th></tr></thead>
+          <tbody>
+            <tr><td>100%</td><td>82종</td><td>일반 · 기초</td><td>신체 단련 II — 생명의 결정 10 + 지식의 결정 2 + 5,000G</td></tr>
+            <tr><td>33%</td><td>30종</td><td>희귀 II</td><td>생명의 결정 30 + 지식의 결정 10 + 30,000G</td></tr>
+            <tr><td>15%</td><td>30종</td><td>희귀 III</td><td>생명의 결정 60 + 지식의 결정 20 + 50,000G</td></tr>
+            <tr><td>10%</td><td>22종</td><td>영웅 II</td><td>생명의 결정 50 + 지식의 결정 20 + 50,000G</td></tr>
+            <tr><td>5%</td><td>22종</td><td>영웅 III</td><td>생명의 결정 100 + 지식의 결정 40 + 100,000G</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p">스킬북 186종은 대성공 구분이 없고, <b>실패 누적 보상도 전 종목 없음(–)</b>입니다. v1.2.6 악사 스킬북 <b>보호의 파동 II는 10%</b>(영웅 II 구간), <b>보호의 파동 III는 5%</b>(영웅 III 구간)에 들어갑니다.</p>
+        <h4 class="tp-h">영웅 III 1권 기대 재료 (성공률 5%)</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>구분</th><th>시도 횟수</th><th>생명의 결정</th><th>지식의 결정</th><th>갈리드</th></tr></thead>
+          <tbody>
+            <tr><td>기대값</td><td>20회</td><td>2,000</td><td>800</td><td>2,000,000G</td></tr>
+            <tr><td>95% 확률로 성공</td><td>59회</td><td>5,900</td><td>2,360</td><td>5,900,000G</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p">기대 시도 횟수 = 1 ÷ 0.05 = 20회, 95% 확률 확보 = 1 − 0.95ⁿ ≥ 0.95를 만족하는 59회입니다.</p>
+        <h4 class="tp-h">직업별 스킬북 제작 수수료 합계</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>구분</th><th>종수</th><th>수수료 합계</th></tr></thead>
+          <tbody>
+            <tr><td>악사</td><td>26종</td><td>1,045,000G</td></tr>
+            <tr><td>나머지 6직업 (무도가 · 투사 · 검객 · 자객 · 궁사 · 검사)</td><td>각 24종</td><td>895,000G</td></tr>
+            <tr><td>공용</td><td>16종</td><td>350,000G</td></tr>
+          </tbody>
+        </table></div>
+        <h4 class="tp-h">확정 전환 3종 — 성공 10% · 실패 10회 누적 보장</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>결과</th><th>재료</th><th>성공률</th><th>실패 처리</th></tr></thead>
+          <tbody>
+            <tr><td>지식의 결정</td><td>생명의 결정 ×10</td><td>10%</td><td>실패 10회 누적 시 지식의 결정 지급</td></tr>
+            <tr><td>정령의 보석</td><td>행운의 보석 ×10</td><td>10%</td><td>실패 10회 누적 시 정령의 보석 지급</td></tr>
+            <tr><td>축복받은 장신구 강화 주문서</td><td>장신구 강화 주문서 ×100</td><td>10%</td><td>실패 10회 누적 시 축복받은 장신구 강화 주문서 지급</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p">실패가 10회 쌓이면 성공 아이템이 확정 지급되는 구조라, 최악 10회 시도면 1개를 확보합니다. 지식의 결정 기준 최악 생명의 결정 100개입니다.</p>
+        ${NOTE_VER}`
+    },
+    {
+      id: 'box-rates',
+      cat: 'growth',
+      title: '상자 확률 & 기대값 정리',
+      summary: '별가루·원석·갈리드·강화 장신구·길드 코인·브라키시온·낚시 보물상자·수련 강화서 상자의 확률과 1개당 기대값.',
+      body: `
+        <p class="tp-p">공식 확률 정보의 랜덤 상자 표를 1개당 기대값으로 정리했습니다.</p>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>상자</th><th>구성품 (확률)</th><th>1개 기대값</th><th>획득처</th></tr></thead>
+          <tbody>
+            <tr><td>별가루 상자 1</td><td>10(75%) · 20(20%) · 50(4%) · 100(1%)</td><td>별가루 14.5개</td><td>오크 토벌 보급품</td></tr>
+            <tr><td>마흐시온 원석 상자</td><td>10(74%) · 20(20%) · 50(5%) · 100(1%)</td><td>원석 14.9개</td><td>길드 코인 상점</td></tr>
+            <tr><td>다니시온 원석 상자</td><td>10(74%) · 20(20%) · 50(5%) · 100(1%)</td><td>원석 14.9개</td><td>—</td></tr>
+            <tr><td>갈리드 상자</td><td>1,000(75%) · 5,000(20%) · 25,000(4.5%) · 100,000(0.5%)</td><td>3,375G</td><td>오크 토벌 보급품</td></tr>
+            <tr><td>강화 장신구 상자</td><td>+3(65%) +4(20%) +5(8%) +6(5.6%) +7(0.8%) +8(0.4%) +9(0.2%)</td><td>평균 +3.59 · +7 이상 1.4%</td><td>—</td></tr>
+            <tr><td>길드 코인 상자</td><td>100(50%) · 200(30%) · 300(15%) · 1,000(4%) · 5,000(1%)</td><td>245 코인</td><td>—</td></tr>
+            <tr><td>길드 던전 코인 상자</td><td>50(20%) · 80(30%) · 100(25%) · 140(15%) · 200(10%)</td><td>100 코인</td><td>길드 던전</td></tr>
+            <tr><td>브라키시온 상자</td><td>1(60%) · 2(30%) · 3(10%)</td><td>1.5개</td><td>—</td></tr>
+            <tr><td>낚시 보물상자</td><td>골드바 100%</td><td>—</td><td>—</td></tr>
+          </tbody>
+        </table></div>
+        <h4 class="tp-h">강화서 상자 확률</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>상자</th><th>구성품 (확률)</th></tr></thead>
+          <tbody>
+            <tr><td>무기강화서 상자</td><td>무기 강화 주문서 90% · 축복받은 무기 강화 주문서 10%</td></tr>
+            <tr><td>방어구강화서 상자</td><td>방어구 강화 주문서 90% · 축복받은 방어구 강화 주문서 10%</td></tr>
+            <tr><td>수련 강화서 상자</td><td>얼굴장식 강화 주문서 50% · 갑옷 강화 주문서 50%</td></tr>
+            <tr><td>빛나는 수련 강화서 상자</td><td>얼굴장식 45% · 갑옷 45% · 축복받은 얼굴장식 5% · 축복받은 갑옷 5%</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p">길드 코인 상자(245코인)와 길드 던전 코인 상자(100코인)처럼 평균보다 큰 보상이 낮은 확률로 섞여 있어, 기대값만큼 꾸준히 모으는 쪽이 안정적입니다.</p>
+        <p class="tp-note">공식 확률표 기준 확인 2027-01-01 — 기대값은 확률 × 수량 합산 계산값</p>`
+    },
+    {
+      id: 'gathering-fishing',
+      cat: 'hunt',
+      title: '채광·낚시 생활 효율표',
+      summary: '광맥 6종 체력·발굴 경험치, 곡괭이 4종과 제작, 발굴 레벨 보너스, 낚싯대 3종·배 2종·어부의 증표 값.',
+      body: `
+        <h4 class="tp-h">광맥 6종 — 체력 · 발굴 경험치</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>광산</th><th>광맥</th><th>체력</th><th>발굴 경험치</th><th>나오는 것</th></tr></thead>
+          <tbody>
+            <tr><td>로랜시아 광산</td><td>거친 광맥</td><td>30</td><td>45</td><td>테스시온(원석) · 다이아</td></tr>
+            <tr><td>로랜시아 광산</td><td>단단한 광맥</td><td>60</td><td>100</td><td>테스시온(원석) · 다이아</td></tr>
+            <tr><td>로랜시아 광산</td><td>반짝이는 광맥</td><td>120</td><td>210</td><td>테스시온(원석) · 다이아</td></tr>
+            <tr><td>에필로리아 광산</td><td>거친 광맥</td><td>80</td><td>120</td><td>엘리시온(원석) · 다이아</td></tr>
+            <tr><td>에필로리아 광산</td><td>단단한 광맥</td><td>160</td><td>267</td><td>엘리시온(원석) · 다이아</td></tr>
+            <tr><td>에필로리아 광산</td><td>반짝이는 광맥</td><td>320</td><td>560</td><td>엘리시온(원석) · 다이아</td></tr>
+          </tbody>
+        </table></div>
+        <h4 class="tp-h">곡괭이 4종</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>곡괭이</th><th>광물 피해</th><th>얻는 곳 · 제작</th></tr></thead>
+          <tbody>
+            <tr><td>픽액스</td><td>2</td><td>상점 (픽액스)</td></tr>
+            <tr><td>미너스의 픽액스</td><td>3</td><td>퀘스트 '광부의 자격' (발굴 Lv.25)</td></tr>
+            <tr><td>트리픽액스</td><td>5</td><td>스미스 Lv.10 · 픽액스 1 + 가공 주괴 10 + 테스시온(원석) 10 + 50,000G · 성공 5%</td></tr>
+            <tr><td>세드픽액스</td><td>9</td><td>스미스 Lv.20 · 트리픽액스 1 + 가공 주괴 20 + 엘리시온(원석) 10 + 100,000G · 성공 5%</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p"><b>발굴 레벨 보너스</b> — Lv.1 +1 · Lv.10 +3 · Lv.20 +5 · Lv.30 +7 · Lv.40 +9 · Lv.50 +12 · Lv.60 +14 · Lv.70 +16 · Lv.80 +19 · Lv.90 +21 · <b>Lv.99 +23</b></p>
+        <h4 class="tp-h">원석 → 보석 → 최상급 보석</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>원석</th><th>보석</th><th>최상급 보석</th><th>얻는 곳</th></tr></thead>
+          <tbody>
+            <tr><td>테스시온(원석)</td><td>테스시온</td><td>테사리온</td><td>로랜시아 광산 채광</td></tr>
+            <tr><td>엘리시온(원석)</td><td>엘리시온</td><td>엘사리온</td><td>에필로리아 광산 채광</td></tr>
+            <tr><td>브리시온(원석)</td><td>브리시온</td><td>브리디온</td><td>사냥 · 상자 (제작 시 귀속)</td></tr>
+            <tr><td>브라키시온(원석)</td><td>브라키시온</td><td>브라키디온</td><td>설산 파티 던전 · 사냥 (제작 시 귀속)</td></tr>
+            <tr><td>마흐시온(원석)</td><td>마흐시온</td><td>마하디온</td><td>길드 코인 상점 · 사냥 (제작 시 귀속)</td></tr>
+            <tr><td>다니시온(원석)</td><td>다니시온</td><td>다니온</td><td>상위 사냥터 · 보스 (제작 시 귀속)</td></tr>
+          </tbody>
+        </table></div>
+        <h4 class="tp-h">낚싯대 3종 · 배 2종</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>낚싯대</th><th>미끼 절약</th><th>더블캐치</th><th>얻는 곳</th></tr></thead>
+          <tbody>
+            <tr><td>낚싯대</td><td>0%</td><td>0%</td><td>상점 (낚시터 상인)</td></tr>
+            <tr><td>가토고의 낚싯대</td><td>1%</td><td>0%</td><td>퀘스트 '가토고의 낚싯대' (낚시 1,000회)</td></tr>
+            <tr><td>트리낚싯대</td><td>2%</td><td>1%</td><td>목공 Lv.10 · 낚싯대 1 + 가공목 10 + 100,000G · 성공 5%</td></tr>
+          </tbody>
+        </table></div>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>배</th><th>자리</th><th>바다 속도</th><th>내구도</th><th>버티는 시간</th></tr></thead>
+          <tbody>
+            <tr><td>뗏목</td><td>1명</td><td>12</td><td>1,400</td><td>약 93분</td></tr>
+            <tr><td>나무 보트</td><td>2명</td><td>18</td><td>5,600</td><td>약 373분</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p"><b>미끼</b> — 일반(낚시터 상인) · 황금(낚시터 상인 · 일일 의뢰) · 외딴섬 특수(외딴섬 여울 전용, 낚시터 상인).</p>
+        <p class="tp-p"><b>낚시 레벨 보너스</b> — Lv.1 미끼 절약 +0.1% · 더블캐치 +0.05% → Lv.50 +2% · +1% → Lv.99 +4% · +2%</p>
+        <h4 class="tp-h">물고기 팔기 — 어부의 증표 값</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>등급</th><th>한 마리 값</th></tr></thead>
+          <tbody>
+            <tr><td>일반</td><td>갈리드 10</td></tr>
+            <tr><td>고급</td><td>어부의 증표 1개</td></tr>
+            <tr><td>희귀</td><td>어부의 증표 3개</td></tr>
+            <tr><td>영웅</td><td>어부의 증표 8개</td></tr>
+            <tr><td>전설</td><td>어부의 증표 25개</td></tr>
+            <tr><td>신화</td><td>어부의 증표 50개</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-note">세르니카 광산 1층은 데이터에 광맥(거친 12 · 단단한 20 · 반짝이는 28)만 있고 체력·경험치·드롭이 비어 있어 수치를 적지 않았습니다.</p>`
+    },
+    {
+      id: 'mana-potion-cooking',
+      cat: 'growth',
+      title: '마나 포션·요리 제작·버프 표',
+      summary: '마나 포션 1→6ml 제작 사슬(6ml = 별가루 64 + 26,400G)과 요리 6종의 회복·10분 버프 효과.',
+      body: `
+        <h4 class="tp-h">마나 포션 제작 사슬 — 전 단계 성공 100%</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>단계</th><th>재료</th><th>수수료</th><th>연금술</th><th>성공률</th></tr></thead>
+          <tbody>
+            <tr><td>1ml</td><td>별가루 ×2</td><td>200G</td><td>—</td><td>100%</td></tr>
+            <tr><td>2ml</td><td>1ml ×2</td><td>250G</td><td>—</td><td>100%</td></tr>
+            <tr><td>3ml</td><td>2ml ×2</td><td>500G</td><td>Lv.10</td><td>100%</td></tr>
+            <tr><td>4ml</td><td>3ml ×2</td><td>1,000G</td><td>Lv.10</td><td>100%</td></tr>
+            <tr><td>5ml</td><td>4ml ×2</td><td>2,000G</td><td>Lv.20</td><td>100%</td></tr>
+            <tr><td>6ml</td><td>5ml ×2</td><td>4,000G</td><td>Lv.20</td><td>100%</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p"><b>마나 포션 6ml 1개 = 별가루 64개 + 갈리드 26,400</b>(수수료 합계). 마나 포션은 상점에 없고 연금술로만 만들며, 거래 가능한 별가루를 그대로 넣으면 손해이니 귀속 별가루부터 쓰세요.</p>
+        <h4 class="tp-h">요리 6종 — 어종 ×3 + 소금 ×1 + 후추 ×1, 성공 100%</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>요리</th><th>주재료</th><th>분류</th><th>효과</th><th>요리 숙련</th></tr></thead>
+          <tbody>
+            <tr><td>클램차우더</td><td>조개 ×3</td><td>회복</td><td>HP 회복 +80 · 쿨타임 1초</td><td>요리 Lv.0</td></tr>
+            <tr><td>생선구이</td><td>붕어 · 치어 · 실치 · 빙어 ×3</td><td>회복</td><td>HP 회복 +80 · 쿨타임 1초</td><td>요리 Lv.0</td></tr>
+            <tr><td>홍합탕</td><td>홍합 ×3</td><td>버프 10분</td><td>치명타 +3% · 공격속도 +0.03%</td><td>요리 Lv.20</td></tr>
+            <tr><td>오징어구이</td><td>오징어 ×3</td><td>버프 10분</td><td>공격력 +1 · 방어력 +1 · 명중 +0.5</td><td>요리 Lv.20</td></tr>
+            <tr><td>한치구이</td><td>한치 ×3</td><td>버프 10분</td><td>PvE 공격력 +3 · PvE 방어력 +2 · PvE 명중 +1 · PvE 회피 +1</td><td>요리 Lv.20</td></tr>
+            <tr><td>문어숙회</td><td>문어 ×3</td><td>버프 10분</td><td>보스몬스터 공격력 +3 · 보스몬스터 방어력 +2 · PvE 명중 +1</td><td>요리 Lv.20</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p">사냥 전에는 <b>한치구이</b>(PvE 4종), 보스전에는 <b>문어숙회</b>(보스 공격력 +3 · 방어력 +2 · PvE 명중 +1)가 맞습니다. 버프는 10분 지속이니 사냥터 이동 전에 미리 먹지 말고 도착해서 드세요.</p>
+        ${NOTE_VER}`
+    },
+    {
+      id: 'guild-research-ach',
+      cat: 'growth',
+      title: '길드 연구 29종 비용·시간 & 업적 코인',
+      summary: '길드 연구 29종 기부금·연구 시간 전체 순위와 업적 35종, 반복 강화 실패 업적, 일일 매일 할 일 5종, 개인방 3종.',
+      body: `
+        <p class="tp-p">길드 연구 29종의 <b>총 기부금 · 총 연구 시간</b>을 기부금 오름차순으로 정리했습니다. 최저는 치유의 손길(288,000G · 60h), 최고는 관통 강화(4,425,000G · 192h)입니다.</p>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>길드 연구</th><th>단계별 수치</th><th>기부금 합계</th><th>연구 시간</th></tr></thead>
+          <tbody>
+            <tr><td>치유의 손길 3단계</td><td>1 → 2 → 3</td><td>288,000G</td><td>60시간</td></tr>
+            <tr><td>강철 체력 5단계</td><td>10 → 20 → 30 → 40 → 50</td><td>468,000G</td><td>96시간</td></tr>
+            <tr><td>마나의 샘 5단계</td><td>10 → 20 → 30 → 40 → 50</td><td>468,000G</td><td>96시간</td></tr>
+            <tr><td>마나 순환 3단계</td><td>0.1 → 0.2 → 0.3</td><td>495,000G</td><td>40시간</td></tr>
+            <tr><td>결전 의지 5단계</td><td>1 → 2 → 3 → 4 → 5</td><td>585,000G</td><td>108시간</td></tr>
+            <tr><td>결전 수호 5단계</td><td>1 → 2 → 3 → 4 → 5</td><td>585,000G</td><td>108시간</td></tr>
+            <tr><td>숙련 채굴 3단계</td><td>1 → 2 → 3</td><td>594,000G</td><td>60시간</td></tr>
+            <tr><td>가호 3단계</td><td>1 → 2 → 3</td><td>742,500G</td><td>68시간</td></tr>
+            <tr><td>전투 훈련 5단계</td><td>1 → 2 → 3 → 4 → 5</td><td>780,000G</td><td>138시간</td></tr>
+            <tr><td>후원 장려 5단계</td><td>0.05 → 0.1 → 0.15 → 0.2 → 0.25</td><td>780,000G</td><td>138시간</td></tr>
+            <tr><td>결전 일격 3단계</td><td>1 → 2 → 3</td><td>990,000G</td><td>84시간</td></tr>
+            <tr><td>결전 방벽 3단계</td><td>1 → 2 → 3</td><td>990,000G</td><td>84시간</td></tr>
+            <tr><td>생명 순환 5단계</td><td>0.2 → 0.4 → 0.6 → 0.8 → 1</td><td>1,215,000G</td><td>108시간</td></tr>
+            <tr><td>급소 방어 5단계</td><td>1 → 2 → 3 → 4 → 5</td><td>1,215,000G</td><td>108시간</td></tr>
+            <tr><td>결전 급소 방어 3단계</td><td>1 → 2 → 3</td><td>1,327,500G</td><td>68시간</td></tr>
+            <tr><td>사냥꾼의 감각 5단계</td><td>1 → 2 → 3 → 4 → 5</td><td>1,620,000G</td><td>138시간</td></tr>
+            <tr><td>사냥 정찰 5단계</td><td>1 → 2 → 3 → 4 → 5</td><td>1,620,000G</td><td>138시간</td></tr>
+            <tr><td>사냥 방호 5단계</td><td>1 → 2 → 3 → 4 → 5</td><td>1,620,000G</td><td>138시간</td></tr>
+            <tr><td>급소 공략 5단계</td><td>1 → 2 → 3 → 4 → 5</td><td>1,620,000G</td><td>138시간</td></tr>
+            <tr><td>맹수 사냥꾼 3단계</td><td>1 → 2 → 3</td><td>1,770,000G</td><td>84시간</td></tr>
+            <tr><td>맹수 방벽 3단계</td><td>1 → 2 → 3</td><td>1,770,000G</td><td>84시간</td></tr>
+            <tr><td>치명 강화 3단계</td><td>1 → 2 → 3</td><td>1,770,000G</td><td>84시간</td></tr>
+            <tr><td>비기 연마 3단계</td><td>1 → 2 → 3</td><td>1,770,000G</td><td>84시간</td></tr>
+            <tr><td>검술 연마 3단계</td><td>1 → 2 → 3</td><td>1,770,000G</td><td>84시간</td></tr>
+            <tr><td>결전 급소 3단계</td><td>1 → 2 → 3</td><td>1,770,000G</td><td>84시간</td></tr>
+            <tr><td>방어 훈련 5단계</td><td>1 → 2 → 3 → 4 → 5</td><td>1,950,000G</td><td>300시간</td></tr>
+            <tr><td>정밀 사격 5단계</td><td>1 → 2 → 3 → 4 → 5</td><td>1,950,000G</td><td>300시간</td></tr>
+            <tr><td>회피 기동 5단계</td><td>1 → 2 → 3 → 4 → 5</td><td>4,050,000G</td><td>300시간</td></tr>
+            <tr><td>관통 강화 3단계</td><td>1 → 2 → 3</td><td>4,425,000G</td><td>192시간</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p">연구 시간이 가장 긴 항목은 300시간(방어 훈련 · 정밀 사격 · 회피 기동)이고, 가장 짧은 항목은 마나 순환 40시간입니다.</p>
+        <h4 class="tp-h">단계별 수치가 중요한 연구</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>마나 순환</th><th>수치</th><th>기부금</th><th>시간</th><th>후원 장려</th><th>수치</th><th>기부금</th><th>시간</th></tr></thead>
+          <tbody>
+            <tr><td>Lv.1</td><td>+0.1</td><td>112,500G</td><td>8시간</td><td>Lv.1</td><td>0.05</td><td>60,000G</td><td>12시간</td></tr>
+            <tr><td>Lv.2</td><td>+0.2</td><td>157,500G</td><td>12시간</td><td>Lv.2</td><td>0.10</td><td>90,000G</td><td>18시간</td></tr>
+            <tr><td>Lv.3</td><td>+0.3</td><td>225,000G</td><td>20시간</td><td>Lv.3</td><td>0.15</td><td>150,000G</td><td>24시간</td></tr>
+            <tr><td>—</td><td>—</td><td>—</td><td>—</td><td>Lv.4</td><td>0.20</td><td>210,000G</td><td>36시간</td></tr>
+            <tr><td>—</td><td>—</td><td>—</td><td>—</td><td>Lv.5</td><td>0.25</td><td>270,000G</td><td>48시간</td></tr>
+          </tbody>
+        </table></div>
+        <h4 class="tp-h">업적 35종 — 업적코인</h4>
+        <p class="tp-p">업적 35종은 전투력 1 · 어빌리티 수련 7 · 전직 10 · 갈리드 수집가 · 메인 퀘스트 · 강화 도전·성공·대성공 3 · 제작 도전 · 부위별 강화 9 · 길드 출석 · 길드 연구로 구성되고, 각 단계 보상에 <b>업적코인</b>이 들어 있습니다.</p>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>업적</th><th>단계</th><th>목표</th><th>주요 보상</th></tr></thead>
+          <tbody>
+            <tr><td>길드 출석</td><td>12단계</td><td>1 · 5 · 10 · 15 · 20 · 30 · 50 · 100 · 200 · 300 · 400 · 500회</td><td>길드 코인 ×15,000 · 업적코인</td></tr>
+            <tr><td>길드 연구</td><td>12단계</td><td>5 · 10 · 20 · 50 · 100 · 200 · 300 · 500 · 1,000 · 2,000 · 3,000 · 5,000회</td><td>길드 코인 ×15,000 · 업적코인</td></tr>
+            <tr><td>전투력 달성</td><td>12단계</td><td>500 ~ 10,000</td><td>무기·방어구 강화 주문서 ×40 · 업적코인</td></tr>
+            <tr><td>메인 퀘스트 완수</td><td>9단계</td><td>5 · 10 · 20 · 30 · 50 · 75 · 100 · 120 · 140개</td><td>갈리드 ×50,000 · 생명의 결정 ×10 · 지식의 결정 ×2 · 업적코인</td></tr>
+            <tr><td>제작 도전</td><td>7단계</td><td>10 · 30 · 100 · 300 · 1,000 · 3,000 · 10,000회</td><td>비단 · 고급 가죽 · 가공 주괴 · 가공목 각 100개 · 업적코인</td></tr>
+            <tr><td>강화 도전 · 성공 · 대성공</td><td>7 · 7 · 6단계</td><td>도전 10~10,000회 · 성공 5~3,000회 · 대성공 1~300회</td><td>무기·방어구 강화 주문서 ×30 · 업적코인</td></tr>
+          </tbody>
+        </table></div>
+        <h4 class="tp-h">반복 업적 12종 — 강화 실패 횟수마다</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>강화 실패</th><th>실패 횟수마다</th><th>대상 장신구</th></tr></thead>
+          <tbody>
+            <tr><td>+6 강화 실패</td><td>7회</td><td>다니움 링 · 루비 네클리스</td></tr>
+            <tr><td>+7 강화 실패</td><td>7회</td><td>다니움 링 · 루비 네클리스</td></tr>
+            <tr><td>+8 강화 실패</td><td>8회</td><td>다니움 링 · 루비 네클리스</td></tr>
+            <tr><td>+9 강화 실패</td><td>10회</td><td>다니움 링 · 루비 네클리스</td></tr>
+            <tr><td>+10 강화 실패</td><td>11회</td><td>다니움 링 · 루비 네클리스</td></tr>
+            <tr><td>+11 강화 실패</td><td>12회</td><td>다니움 링 · 루비 네클리스</td></tr>
+          </tbody>
+        </table></div>
+        <h4 class="tp-h">일일 '매일 할 일' 5종</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>할 일</th><th>내용</th><th>보상</th></tr></thead>
+          <tbody>
+            <tr><td>게임 접속</td><td>오늘 게임에 접속</td><td>갈리드 ×50 · 탈것 ×10</td></tr>
+            <tr><td>몬스터 처치</td><td>몬스터 50마리 처치</td><td>갈리드 ×1,000 · 경험치 ×300</td></tr>
+            <tr><td>광물 채집</td><td>광물 10개 채집</td><td>갈리드 ×1,000 · 경험치 ×300</td></tr>
+            <tr><td>낚시</td><td>낚시 10회</td><td>갈리드 ×1,000</td></tr>
+            <tr><td>길드 연구 기부</td><td>길드 연구에 3회 기부</td><td>갈리드 ×1,000</td></tr>
+          </tbody>
+        </table></div>
+        <h4 class="tp-h">개인방 3종</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>방</th><th>사는 값</th><th>되파는 값</th><th>최대 인원</th><th>바닥 크기</th></tr></thead>
+          <tbody>
+            <tr><td>작은 방</td><td>10,000G</td><td>1,000G</td><td>4명</td><td>10 × 10칸</td></tr>
+            <tr><td>중간 방</td><td>1,000,000G</td><td>100,000G</td><td>10명</td><td>16 × 10칸</td></tr>
+            <tr><td>큰 방</td><td>10,000,000G</td><td>1,000,000G</td><td>20명</td><td>22 × 10칸</td></tr>
+          </tbody>
+        </table></div>
+        ${NOTE_VER}`
+    },
+    {
+      id: 'passive-special-skills',
+      cat: 'job',
+      title: '패시브·특수 스킬 효과 도감',
+      summary: '스킬 119행 실측 데이터에서 뽑은 공용·직업별 패시브와 특수 효과 — 굳은 결의, 명궁의 경지(공격속도 +15%), 수정의 장막(0.5초 무적), 구원의 부름, 침묵의 그림자 등.',
+      body: `
+        <p class="tp-p">도감 성장 데이터의 스킬 119행에서 <b>패시브와 특수 효과</b>를 직업별로 추렸습니다. 액티브 피해 수치는 7직업별 핵심 세팅 가이드에 정리했습니다.</p>
+        <h4 class="tp-h">직업별 패시브 · 특수 스킬</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>직업</th><th>스킬 (등급)</th><th>효과</th></tr></thead>
+          <tbody>
+            <tr><td>공용</td><td>굳은 결의 (전설 패시브)</td><td>명중 +3 · 방어관통 +2</td></tr>
+            <tr><td>공용</td><td>불침의 가호 (전설 패시브)</td><td>최대체력 +50 · 방어 +2 · 회피 +2</td></tr>
+            <tr><td>공용</td><td>생명 증폭 (영웅 패시브)</td><td>최대체력 +100</td></tr>
+            <tr><td>공용</td><td>강철 수호 (영웅 패시브)</td><td>방어 +3</td></tr>
+            <tr><td>공용</td><td>궤적 간파 (고급 패시브)</td><td>치명타 +2</td></tr>
+            <tr><td>공용</td><td>끈질긴 의지 (희귀 패시브)</td><td>방어무시 +2</td></tr>
+            <tr><td>공용</td><td>압도 (희귀 패시브)</td><td>상태이상적중 +2</td></tr>
+            <tr><td>공용</td><td>정밀 감각 (일반 패시브)</td><td>명중 +1</td></tr>
+            <tr><td>공용</td><td>신체 단련 (일반 패시브)</td><td>방어 +1</td></tr>
+            <tr><td>공용</td><td>시선 흘리기 (고급 패시브)</td><td>회피 +1</td></tr>
+            <tr><td>공용</td><td>앉기 · 대화 (액티브)</td><td>앉기: 그 자리에 앉는다 · 대화: 재사용 60초</td></tr>
+            <tr><td>궁사</td><td>명궁의 경지 (전설 패시브)</td><td>명중 +2 · 약화효과 적중 +5 · 공격속도 +15%</td></tr>
+            <tr><td>궁사</td><td>급소 간파 (영웅 패시브)</td><td>치명피해 +4 · 방어관통 +2</td></tr>
+            <tr><td>궁사</td><td>냉철한 조준 (영웅 패시브)</td><td>공격 4회마다 공격력 15% 추가 피해</td></tr>
+            <tr><td>궁사</td><td>질풍의 시위 (희귀 패시브)</td><td>추가타 +3</td></tr>
+            <tr><td>궁사</td><td>가벼운 발걸음 (희귀 패시브)</td><td>이동속도 +30%</td></tr>
+            <tr><td>무도가</td><td>날랜 몸놀림 (영웅 패시브)</td><td>공격속도 +10% · 이동속도 +50%</td></tr>
+            <tr><td>무도가</td><td>내공 각성 (전설 패시브)</td><td>명중 +2 · 방어무시 +2 · 치명 +4</td></tr>
+            <tr><td>무도가</td><td>파쇄권 (영웅 액티브)</td><td>공격력 110% 피해 · 높은 확률로 보호막 삭제</td></tr>
+            <tr><td>무도가</td><td>수비 자세 (영웅 패시브)</td><td>방어력 +2 · 최대체력 +75</td></tr>
+            <tr><td>투사</td><td>태풍의 눈 (전설 패시브)</td><td>방어력 +5 · 최대체력 +75</td></tr>
+            <tr><td>투사</td><td>비천의 창 (영웅 패시브)</td><td>공격범위 +1</td></tr>
+            <tr><td>투사</td><td>전장 장악 (영웅 패시브)</td><td>상태이상적중 +3 · 명중 +1</td></tr>
+            <tr><td>검객</td><td>검성의 경지 (전설 패시브)</td><td>명중 +2 · 방어력 +3 · 상태이상 적중 +5</td></tr>
+            <tr><td>검객</td><td>불굴의 투혼 (영웅 패시브)</td><td>체력회복 +1 · 방어력 +2</td></tr>
+            <tr><td>자객</td><td>침묵의 그림자 (전설 패시브)</td><td>공격 적중 시 일정 확률로 대상 MP 5% 제거 · 1초 침묵</td></tr>
+            <tr><td>자객</td><td>치명상 (영웅 패시브)</td><td>중독 상태 대상에게 주는 치명 피해 +4</td></tr>
+            <tr><td>자객</td><td>빈틈 탐색 (일반 액티브)</td><td>600초 동안 치명타 70% 증가</td></tr>
+            <tr><td>검사</td><td>불굴의 신념 (전설 패시브 · 재사용 40초)</td><td>상태이상에 걸리면 3초간 최대 체력 20%만큼 보호막</td></tr>
+            <tr><td>검사</td><td>철괴 (일반 액티브)</td><td>600초간 받는 피해 감소 +1</td></tr>
+            <tr><td>악사</td><td>조화의 경지 (전설 패시브)</td><td>최대체력 +150 · 방어력 +4</td></tr>
+            <tr><td>악사</td><td>수정의 장막 (희귀 패시브 · 재사용 300초)</td><td>생명력이 0.1 이하가 되면 0.5초간 무적</td></tr>
+            <tr><td>악사</td><td>구원의 부름 (영웅 액티브 · 재사용 180초 · MP 10)</td><td>파티원을 자신의 위치로 소환</td></tr>
+            <tr><td>악사</td><td>진실의 공명 (영웅 액티브 · 재사용 30초 · MP 9)</td><td>20초간 자신과 파티원 치명저항 +5 · 은신감지</td></tr>
+            <tr><td>악사</td><td>영감 (일반 패시브)</td><td>MP 회복 +0.3</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p"><b>눈에 띄는 특수 효과</b> — 궁사 명궁의 경지(공격속도 +15%), 무도가 날랜 몸놀림(공속 +10% · 이속 +50%), 자객 침묵의 그림자(적중 시 MP 5% 제거 · 1초 침묵), 검사 불굴의 신념(상태이상 시 3초 보호막), 악사 수정의 장막(치명타 방지 0.5초 무적), 악사 구원의 부름(파티원 소환).</p>
+        ${NOTE_VER}`
+    },
+    {
+      id: 'token-sets',
+      cat: 'growth',
+      title: '루카·로웰 증표 & 필드 보스 토벌 증표 세트',
+      summary: '루카의 증표 10세트·로웰의 증표 6세트 총합과 세르니카 신규 필드 보스 3종(마의정령 군주·천년 나무귀신·다크오우거 대장) 1/3/5/10개 교환 증표 효과표.',
+      body: `
+        <h4 class="tp-h">루카의 증표 10세트 — 각 1개, 총합</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>세트</th><th>능력치</th><th>세트</th><th>능력치</th></tr></thead>
+          <tbody>
+            <tr><td>루카의 증표 I</td><td>명중 +0.5 · 최대체력 +10</td><td>VI</td><td>방어력 +0.5 · 추가타 +1%</td></tr>
+            <tr><td>II</td><td>방어력 +0.5 · 치명타 +1%</td><td>VII</td><td>회피 +0.5 · 최대마나 +10</td></tr>
+            <tr><td>III</td><td>회피 +0.5 · 공격력 +1</td><td>VIII</td><td>방어관통 +0.5 · 치명타 +1%</td></tr>
+            <tr><td>IV</td><td>방어관통 +0.5 · 추가타 +1%</td><td>IX</td><td>명중 +0.5 · 공격력 +1</td></tr>
+            <tr><td>V</td><td>명중 +0.5 · 체력회복 +0.1</td><td>X</td><td>회피 +0.5 · 최대체력 +10</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p"><b>10세트 총합</b> — 명중 +1.5 · 공격력 +2 · 치명타 +2% · 방어력 +1 · 회피 +1.5 · 방어관통 +1 · 추가타 +2% · 최대체력 +20 · 체력회복 +0.1 · 최대마나 +10</p>
+        <h4 class="tp-h">로웰의 증표 6세트 — 각 1개, 총합</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>세트</th><th>능력치</th></tr></thead>
+          <tbody>
+            <tr><td>로웰의 증표 I</td><td>PvP 명중 +0.5 · 최대체력 +10</td></tr>
+            <tr><td>II</td><td>스킬 방어력 +1 · PvE 치명타 +1%</td></tr>
+            <tr><td>III</td><td>PvP 회피 +0.5 · 일반몬스터 공격력 +1</td></tr>
+            <tr><td>IV</td><td>PvP 방어관통 +0.5 · PvP 공격력 +1</td></tr>
+            <tr><td>V</td><td>일반 명중 +0.5 · 체력회복 +0.1</td></tr>
+            <tr><td>VI</td><td>일반몬스터 방어력 +0.5 · 보스몬스터 공격력 +1</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p"><b>6세트 총합</b> — PvP 명중 +0.5 · 최대체력 +10 · 스킬 방어력 +1 · PvE 치명타 +1% · PvP 회피 +0.5 · 일반몬스터 공격력 +1 · PvP 방어관통 +0.5 · PvP 공격력 +1 · 일반 명중 +0.5 · 체력회복 +0.1 · 일반몬스터 방어력 +0.5 · 보스몬스터 공격력 +1</p>
+        <h4 class="tp-h">세르니카 신규 필드 보스 토벌 증표 — 1 / 3 / 5 / 10개 교환</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>보스</th><th>I (1개)</th><th>II (3개)</th><th>III (5개)</th><th>IV (10개)</th></tr></thead>
+          <tbody>
+            <tr><td>마의정령 군주</td><td>스킬 대미지감소 +1</td><td>스킬 대미지감소무시 +1</td><td>대미지감소무시 +0.5</td><td>PvE 방어력 +0.5</td></tr>
+            <tr><td>천년 나무귀신</td><td>치명피해저항 +1</td><td>추가타저항 +1</td><td>PvE 치명저항 +1</td><td>스킬 방어력 +1</td></tr>
+            <tr><td>다크오우거 대장</td><td>일반 대미지감소무시 +1</td><td>일반 추가대미지 +1</td><td>일반 대미지감소 +1</td><td>PvE 명중 +0.5</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p">다크오우거 대장의 증표는 몬스터 이름 <b>다크오우거 근위대장</b>을 쓰는 보스와 같은 세트입니다. 세르니카 신규 3종은 몬스터 데이터 기준 <b>재등장 60분</b>이며, 체력·공격력 수치는 데이터가 임시값으로 보여 적지 않았습니다.</p>
+        <h4 class="tp-h">기존 필드 보스 토벌 증표 — 같은 1 / 3 / 5 / 10개 구조</h4>
+        <div class="table-scroll"><table class="tp-table">
+          <thead><tr><th>보스</th><th>I (1개)</th><th>II (3개)</th><th>III (5개)</th><th>IV (10개)</th></tr></thead>
+          <tbody>
+            <tr><td>고렘 대장</td><td>최대체력 +10</td><td>방어력 +0.5</td><td>최대체력 +10</td><td>최대체력 +10</td></tr>
+            <tr><td>유익인 대장</td><td>최대마나 +10</td><td>명중 +0.5</td><td>최대마나 +10</td><td>회피 +0.5</td></tr>
+            <tr><td>오크 대장</td><td>최대체력 +10</td><td>최대마나 +10</td><td>명중 +0.5</td><td>공격력 +1</td></tr>
+            <tr><td>페페 대장</td><td>최대체력 +15</td><td>최대마나 +15</td><td>회피 +0.5</td><td>공격력 +1</td></tr>
+            <tr><td>고대 아이스고렘</td><td>최대체력 +20</td><td>최대마나 +20</td><td>방어력 +0.5</td><td>공격력 +1 · 명중 +0.5</td></tr>
+            <tr><td>고블린왕</td><td>치명피해저항 +1</td><td>치명저항 +1</td><td>보스몬스터 방어력 +1</td><td>PvE 방어관통 +0.5</td></tr>
+            <tr><td>지배자 리모하즈</td><td>극대화저항 +1</td><td>PvE 대미지감소무시 +1</td><td>보스몬스터 방어력 +1</td><td>PvE 방어관통 +0.5</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p">증표 세트는 수집품도감 '아이템' 분류에 들어 있어, 한 세트의 I~IV를 모두 모으면 표의 능력치가 도감에 등록됩니다.</p>
         ${NOTE_VER}`
     }
   ];
