@@ -184,7 +184,7 @@
       + `<a class="bb-row bb-more" href="${esc(D.META.hubUrl)}" target="_blank" rel="noopener"><span class="bb-dot"></span><span class="bb-text">공식 게임 허브 코드 교환처<small>hub.el.gameduo.net/ko → 코드 교환 → 받을 서버·캐릭터 선택</small></span><span class="bb-meta">↗</span></a>`;
 
     const guides = [
-      { t: '꿀팁 게시판 — 새해맞이 · 강화 확률표 · 사냥터 밀집도 · 별자리 (20편)', s: '꿀팁', tab: 'tips' },
+      { t: '꿀팁 게시판 — 재료별 파밍 미니 지도 · 새해맞이 · 강화 확률표 · 별자리 (21편)', s: '꿀팁', tab: 'tips' },
       { t: '소야 5% 수수료 계산 — 실수령액 · 등록가 역산', s: '도구·계산기', tab: 'tools', anchor: 'toolSoya' },
       { t: '묶음 상품 개당 단가 A vs B 비교', s: '도구·계산기', tab: 'tools', anchor: 'toolBundle' },
       { t: '채광 광맥 6곳 · 낚시터 22곳 정리', s: '도구·계산기', tab: 'tools', anchor: 'toolGather' },
@@ -254,7 +254,7 @@
       { label: '도감 — 아이템·몬스터', sub: '아이템 1,303 · 몬스터 580', tab: 'codex', codex: 'items' },
       { label: '도감 — 수집품도감', sub: '2,081개 완료 체크 · 사진', tab: 'codex', codex: 'collection' },
       { label: '퀘스트 검색기', sub: '쪽지 39 · 전체 619', tab: 'quests' },
-      { label: '꿀팁 게시판', sub: '20편 · 새해맞이 · 확률표 · 사냥터', tab: 'tips' },
+      { label: '꿀팁 게시판', sub: '21편 · 재료별 파밍 지도 · 확률표', tab: 'tips' },
       { label: '하루 숙제 체크', sub: '초기화 카운트다운', tab: 'daily' },
       { label: '숙련 시뮬레이터', sub: '7직업 × 12숙련', tab: 'sim' },
       { label: '소야 수수료 계산', sub: '5% · 묶음 단가', tab: 'tools', anchor: 'toolSoya' },

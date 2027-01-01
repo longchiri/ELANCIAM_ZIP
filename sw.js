@@ -1,5 +1,5 @@
-/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v20: 꿀팁 게시판 20편 — 새해맞이 · 확률표 · 별자리 · 사냥터 · 제작) */
-const CACHE = 'el-v20';
+/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v21: 꿀팁 게시판 21편 — 재료별 파밍 도트 압정 핀 미니 지도) */
+const CACHE = 'el-v21';
 const ASSETS = [
   './', './index.html', './css/style.css',
   './js/data.js', './js/mapdata.js', './js/sim.js', './js/sim-enh.js', './js/sim-res.js', './js/sim-calc.js', './js/collxlsx.js', './js/notices.js', './js/tips.js', './js/app.js',

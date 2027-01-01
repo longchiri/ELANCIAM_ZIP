@@ -1,4 +1,4 @@
-/* ELANCIA_M el-v19 — 꿀팁 게시판 (window.EL_TIPS)
+/* ELANCIA_M el-v21 — 꿀팁 게시판 (window.EL_TIPS) · 글 21편 · 재료별 파밍 도트 압정 핀 미니 지도
  * 한국 서버(2026-12-01 정식 오픈 이후 · v1.2.6) 확인 데이터만으로 정리한 오리지널 게시판.
  * 목록(분류 칩 필터 + 행) → 글 클릭 → 본문 보기(← 목록으로).
  * 데이터는 이 파일(arr categories · articles)에 정적으로 둔다. 외부 요청·외부 라이브러리 없음. */
@@ -1074,8 +1074,279 @@
         </table></div>
         <p class="tp-p">증표 세트는 수집품도감 '아이템' 분류에 들어 있어, 한 세트의 I~IV를 모두 모으면 표의 능력치가 도감에 등록됩니다.</p>
         ${NOTE_VER}`
+    },
+    {
+      id: 'farming-spots-map',
+      cat: 'hunt',
+      title: '재료별 파밍 꿀자리 · 밀집도 & 미니 지도',
+      summary: '목재·천·가죽·주괴 재료별 파밍 꿀자리 TOP과 에필로리아·로랜시아·세르니카 밀집도 순위를 도트 압정 핀 미니 지도에서 바로 확인합니다.',
+      body: `
+        <p class="tp-p">목재 · 천 · 가죽 · 주괴 네 재료를 가장 많이 주는 사냥터와 대륙별 밀집도 순위를 정리했습니다. 미니 지도에서 대륙과 재료를 고르고 <b>도트 압정 핀</b>을 누르면 사냥터 요약과 <b>지도에서 크게 보기 →</b>가 열립니다.</p>
+        <div data-tp-farmmap></div>
+        <p class="tp-note">수치 기준 — 사냥터 129곳 데이터(마리수 · 밀집도 · 권장 Lv · 권장 전투력)와 몬스터 580종 드롭 데이터 · 몬스터 리젠 3초 기준 · 밀집도 = 마리수 ÷ 면적 × 10,000</p>
+        <h4 class="tp-h">재료별 파밍 꿀자리 TOP</h4>
+        <p class="tp-p">몬스터 데이터의 첫 드롭이 목재 · 천 · 가죽 · 주괴인 사냥터를 재료별로 모아 <b>마리수 순</b>으로 정렬했습니다. 권장 전투력이 내 전투력보다 높으면 사냥이 느려지니 한 단계 아래 사냥터부터 도세요.</p>
+        <div class="table-scroll"><table class="tp-table" data-tp-table="farm-mat">
+          <thead><tr><th>재료</th><th>사냥터</th><th>마리수</th><th>밀집도</th><th>권장 Lv</th><th>권장 전투력</th></tr></thead>
+          <tbody>
+            <tr><td rowspan="6" class="tp-matcell mat-wood">목재</td><td>광부의 능선</td><td>244마리</td><td>14.9</td><td>Lv.28</td><td>2,250</td></tr>
+            <tr><td>쇠락한 공터</td><td>196마리</td><td>15.7</td><td>Lv.16</td><td>1,150</td></tr>
+            <tr><td>북서 대고원</td><td>176마리</td><td>13</td><td>Lv.52</td><td>4,300</td></tr>
+            <tr><td>동문 들판</td><td>148마리</td><td>12.2</td><td>Lv.6</td><td>350</td></tr>
+            <tr><td>중동부 초원</td><td>148마리</td><td>12.6</td><td>Lv.56</td><td>4,600</td></tr>
+            <tr><td>동부 벼랑 지대</td><td>116마리</td><td>11.5</td><td>Lv.76</td><td>6,350</td></tr>
+            <tr><td rowspan="5" class="tp-matcell mat-cloth">천</td><td>베르나 깊은숲</td><td>364마리</td><td>22.2</td><td>Lv.8</td><td>450</td></tr>
+            <tr><td>모래 구덩이 언덕</td><td>204마리</td><td>17</td><td>Lv.19</td><td>1,450</td></tr>
+            <tr><td>마을 동쪽 들판</td><td>184마리</td><td>12.6</td><td>Lv.36</td><td>2,950</td></tr>
+            <tr><td>남동 끝자락</td><td>135마리</td><td>11.7</td><td>Lv.68</td><td>5,650</td></tr>
+            <tr><td>서북 구릉지</td><td>131마리</td><td>12.3</td><td>Lv.40</td><td>3,250</td></tr>
+            <tr><td rowspan="6" class="tp-matcell mat-leather">가죽</td><td>북쪽 호수 기슭</td><td>227마리</td><td>12.9</td><td>Lv.64</td><td>5,300</td></tr>
+            <tr><td>붉은흙 고갯길</td><td>210마리</td><td>18.5</td><td>Lv.2</td><td>150</td></tr>
+            <tr><td>남부 평원</td><td>148마리</td><td>13</td><td>Lv.48</td><td>3,950</td></tr>
+            <tr><td>잊혀진 초지</td><td>144마리</td><td>15.1</td><td>Lv.22</td><td>1,700</td></tr>
+            <tr><td>바위절벽 길목</td><td>128마리</td><td>9.4</td><td>Lv.10</td><td>650</td></tr>
+            <tr><td>중앙 웅덩이 지대</td><td>100마리</td><td>12.8</td><td>Lv.60</td><td>4,950</td></tr>
+            <tr><td rowspan="7" class="tp-matcell mat-ore">주괴</td><td>긴바위 벌판</td><td>372마리</td><td>20.1</td><td>Lv.4</td><td>250</td></tr>
+            <tr><td>신성한 나무숲</td><td>212마리</td><td>14.7</td><td>Lv.25</td><td>2,050</td></tr>
+            <tr><td>북동 고원</td><td>200마리</td><td>11.2</td><td>Lv.80</td><td>6,700</td></tr>
+            <tr><td>협곡 남쪽 들판</td><td>119마리</td><td>12.5</td><td>Lv.44</td><td>3,600</td></tr>
+            <tr><td>키큰숲 목초지</td><td>84마리</td><td>6.4</td><td>Lv.13</td><td>850</td></tr>
+            <tr><td>물안개 외딴섬</td><td>72마리</td><td>20.9</td><td>Lv.31</td><td>2,500</td></tr>
+            <tr><td>동부 평원</td><td>64마리</td><td>11.5</td><td>Lv.72</td><td>6,000</td></tr>
+          </tbody>
+        </table></div>
+        <h4 class="tp-h">에필로리아 일반 필드 12곳 — 몬스터 수 · 밀집도 순위</h4>
+        <div class="table-scroll"><table class="tp-table" data-tp-table="epil-field">
+          <thead><tr><th>순위</th><th>사냥터</th><th>드롭 재료</th><th>마리수</th><th>밀집도</th><th>권장 Lv</th><th>권장 전투력</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>북쪽 호수 기슭</td><td><span class="tp-mat mat-leather">가죽</span></td><td>227마리</td><td>12.9</td><td>Lv.64</td><td>5,300</td></tr>
+            <tr><td>2</td><td>북동 고원</td><td><span class="tp-mat mat-ore">주괴</span></td><td>200마리</td><td>11.2</td><td>Lv.80</td><td>6,700</td></tr>
+            <tr><td>3</td><td>마을 동쪽 들판</td><td><span class="tp-mat mat-cloth">천</span></td><td>184마리</td><td>12.6</td><td>Lv.36</td><td>2,950</td></tr>
+            <tr><td>4</td><td>북서 대고원</td><td><span class="tp-mat mat-wood">목재</span></td><td>176마리</td><td>13</td><td>Lv.52</td><td>4,300</td></tr>
+            <tr><td>5</td><td>남부 평원</td><td><span class="tp-mat mat-leather">가죽</span></td><td>148마리</td><td>13</td><td>Lv.48</td><td>3,950</td></tr>
+            <tr><td>6</td><td>중동부 초원</td><td><span class="tp-mat mat-wood">목재</span></td><td>148마리</td><td>12.6</td><td>Lv.56</td><td>4,600</td></tr>
+            <tr><td>7</td><td>남동 끝자락</td><td><span class="tp-mat mat-cloth">천</span></td><td>135마리</td><td>11.7</td><td>Lv.68</td><td>5,650</td></tr>
+            <tr><td>8</td><td>서북 구릉지</td><td><span class="tp-mat mat-cloth">천</span></td><td>131마리</td><td>12.3</td><td>Lv.40</td><td>3,250</td></tr>
+            <tr><td>9</td><td>협곡 남쪽 들판</td><td><span class="tp-mat mat-ore">주괴</span></td><td>119마리</td><td>12.5</td><td>Lv.44</td><td>3,600</td></tr>
+            <tr><td>10</td><td>동부 벼랑 지대</td><td><span class="tp-mat mat-wood">목재</span></td><td>116마리</td><td>11.5</td><td>Lv.76</td><td>6,350</td></tr>
+            <tr><td>11</td><td>중앙 웅덩이 지대</td><td><span class="tp-mat mat-leather">가죽</span></td><td>100마리</td><td>12.8</td><td>Lv.60</td><td>4,950</td></tr>
+            <tr><td>12</td><td>동부 평원</td><td><span class="tp-mat mat-ore">주괴</span></td><td>64마리</td><td>11.5</td><td>Lv.72</td><td>6,000</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p">레벨대별로 보면 Lv.36 마을 동쪽 들판(184마리 · 천) → Lv.48 남부 평원(148 · 가죽) → Lv.64 북쪽 호수 기슭(227 · 가죽) → Lv.80 북동 고원(200 · 주괴) 순으로 이어집니다.</p>
+        <h4 class="tp-h">에필로리아 시간제 · 던전 — 밀집도 순</h4>
+        <div class="table-scroll"><table class="tp-table" data-tp-table="epil-dungeon">
+          <thead><tr><th>순위</th><th>던전</th><th>마리수</th><th>밀집도</th><th>권장 Lv</th><th>권장 전투력</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>에필로리아 북동쪽 동굴 4층</td><td>142마리</td><td>34.6</td><td>Lv.88~93</td><td>7,450</td></tr>
+            <tr><td>2</td><td>에필로리아 비밀 동굴 1</td><td>76마리</td><td>29.7</td><td>Lv.61~67</td><td>5,050</td></tr>
+            <tr><td>3</td><td>에필로리아 비밀 동굴 2</td><td>98마리</td><td>28.4</td><td>Lv.75~80</td><td>—</td></tr>
+            <tr><td>4</td><td>에필로리아 비밀 동굴 3</td><td>60마리</td><td>25.2</td><td>Lv.88</td><td>—</td></tr>
+            <tr><td>5</td><td>에필로리아 두더지 굴</td><td>114마리</td><td>21.4</td><td>Lv.40~59</td><td>3,250</td></tr>
+            <tr><td>6</td><td>에필로리아 북동쪽 동굴 2층</td><td>142마리</td><td>14.4</td><td>Lv.61~67</td><td>5,050</td></tr>
+            <tr><td>7</td><td>에필로리아 북동쪽 동굴 3층</td><td>136마리</td><td>13.5</td><td>Lv.75~80</td><td>6,250</td></tr>
+            <tr><td>8</td><td>에필로리아 북동쪽 동굴 1층</td><td>124마리</td><td>9.8</td><td>Lv.48~56</td><td>3,950</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-note">비밀 동굴 2 · 3은 권장 전투력이 데이터에 비어 있어 —로 표시했습니다. 에필로리아 광산 1~4층은 몬스터가 아닌 광맥(채광)이라 제외했습니다.</p>
+        <h4 class="tp-h">로랜시아 &amp; 세르니카 밀집도 TOP 10</h4>
+        <div class="table-scroll"><table class="tp-table" data-tp-table="rs-density">
+          <thead><tr><th>순위</th><th>사냥터</th><th>지역</th><th>마리수</th><th>밀집도</th><th>권장 Lv</th><th>권장 전투력</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>동쪽 지하 통로</td><td>로랜시아</td><td>54마리</td><td>49.1</td><td>Lv.16~23</td><td>1,150</td></tr>
+            <tr><td>2</td><td>로랜시아 하수도 3층</td><td>로랜시아</td><td>54마리</td><td>40.4</td><td>Lv.28~35</td><td>2,250</td></tr>
+            <tr><td>3</td><td>로랜시아 숲 3</td><td>로랜시아</td><td>120마리</td><td>32.9</td><td>Lv.34~43</td><td>2,750</td></tr>
+            <tr><td>4</td><td>로랜시아 숲 1</td><td>로랜시아</td><td>142마리</td><td>32</td><td>Lv.13~17</td><td>850</td></tr>
+            <tr><td>5</td><td>로랜시아 숲 2</td><td>로랜시아</td><td>126마리</td><td>31</td><td>Lv.23~27</td><td>1,800</td></tr>
+            <tr><td>6</td><td>서쪽 지하 통로</td><td>로랜시아</td><td>92마리</td><td>28.3</td><td>Lv.16~23</td><td>1,150</td></tr>
+            <tr><td>7</td><td>세르니카 신전 지하실 3</td><td>세르니카</td><td>54마리</td><td>26.4</td><td>Lv.134~142</td><td>16,500</td></tr>
+            <tr><td>8</td><td>세르니카 지하 동굴 2</td><td>세르니카</td><td>54마리</td><td>25.3</td><td>Lv.122~126</td><td>13,950</td></tr>
+            <tr><td>9</td><td>하수도 2층</td><td>로랜시아</td><td>122마리</td><td>22.3</td><td>Lv.22~24</td><td>1,700</td></tr>
+            <tr><td>10</td><td>베르나 깊은숲</td><td>로랜시아</td><td>364마리</td><td>22.2</td><td>Lv.8</td><td>450</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p">좁은 통로 · 숲에 몬스터가 몰린 곳이 밀집도 상위입니다. 동쪽 지하 통로(49.1)와 하수도 3층(40.4) · 로랜시아 숲 3/1/2(32.9 · 32 · 31)가 로랜시아의 대표 밀집 사냥터이고, 세르니카는 신전 지하실 3(26.4) · 지하 동굴 2(25.3)가 가장 촘촘합니다.</p>
+        <h4 class="tp-h">로랜시아 &amp; 세르니카 마리수 TOP 10</h4>
+        <div class="table-scroll"><table class="tp-table" data-tp-table="rs-count">
+          <thead><tr><th>순위</th><th>사냥터</th><th>지역</th><th>마리수</th><th>밀집도</th><th>권장 Lv</th><th>권장 전투력</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>로랜시아 해저 동굴</td><td>로랜시아</td><td>586마리</td><td>14.5</td><td>Lv.18~27</td><td>1,350</td></tr>
+            <tr><td>2</td><td>북서쪽 들판</td><td>세르니카</td><td>444마리</td><td>8.5</td><td>Lv.118</td><td>13,100</td></tr>
+            <tr><td>3</td><td>동쪽 고목 지대</td><td>세르니카</td><td>414마리</td><td>12.1</td><td>Lv.126</td><td>14,800</td></tr>
+            <tr><td>4</td><td>북동쪽 오우거 언덕</td><td>세르니카</td><td>393마리</td><td>8.1</td><td>Lv.134</td><td>16,500</td></tr>
+            <tr><td>5</td><td>긴바위 벌판</td><td>로랜시아</td><td>372마리</td><td>20.1</td><td>Lv.4</td><td>250</td></tr>
+            <tr><td>6</td><td>남동쪽 동굴길</td><td>세르니카</td><td>368마리</td><td>8.7</td><td>Lv.138</td><td>17,350</td></tr>
+            <tr><td>7</td><td>베르나 깊은숲</td><td>로랜시아</td><td>364마리</td><td>22.2</td><td>Lv.8</td><td>450</td></tr>
+            <tr><td>8</td><td>서쪽 다리길</td><td>세르니카</td><td>364마리</td><td>10.5</td><td>Lv.110</td><td>11,400</td></tr>
+            <tr><td>9</td><td>서부 붉은 들판</td><td>세르니카</td><td>308마리</td><td>10.9</td><td>Lv.114</td><td>12,250</td></tr>
+            <tr><td>10</td><td>남쪽 풀밭</td><td>세르니카</td><td>300마리</td><td>11.3</td><td>Lv.98</td><td>8,850</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tp-p">마리수 절대량은 <b>동쪽 고목 지대 414</b> · <b>북서쪽 들판 444</b>(세르니카)와 <b>로랜시아 해저 동굴 586</b>(전체 1위)이 압도합니다. 넓은 필드는 밀집도가 낮아 이동 시간이 길어지니, 밀집도(마리수 ÷ 면적)와 마리수를 함께 보고 고르세요.</p>
+        <p class="tp-note">공개 기준 — 드롭 재료는 몬스터 데이터의 첫 드롭 기준 · 세르니카 몬스터 드롭은 아직 데이터에 없음 · 개별 몬스터 낱개 젠 좌표는 공개 데이터 미제공 — 사냥터 구역 핀 기준 · v1.2.6(2026-12-29) · 확인 2027-01-02</p>`
     }
   ];
+
+  // ══════════ el-v21: 재료별 파밍 미니 지도 (도트 압정 핀) ══════════
+  // 사냥터 구역 핀 37곳 — 좌표는 js/mapdata.js 의 k==='h' 핀 그대로, 수치는 data/hunting.json · monsters.json 검증값.
+  // [대륙, 핀 id, 사냥터, 마리수, 밀집도, 권장 Lv, 권장 전투력, 드롭 재료(목재/천/가죽/주괴), 주요 몬스터]
+  const FARM = [
+    ["R", "Rh남문 들판", "남문 들판", 192, 21.4, "확인 전", 100, null, ""],
+    ["R", "Rh붉은흙 고갯길", "붉은흙 고갯길", 210, 18.5, "Lv.2", 150, "가죽", "푸푸 ×60 · 돼지 ×54 · 성난 닭 ×51 · 싸움닭 ×45"],
+    ["R", "Rh긴바위 벌판", "긴바위 벌판", 372, 20.1, "Lv.4", 250, "주괴", "사슴 ×93 · 미믹 ×93 · 스톤고렘 ×93 · 벌판 돼지 ×93"],
+    ["R", "Rh동문 들판", "동문 들판", 148, 12.2, "Lv.6", 350, "목재", "오크 ×38 · 동문 미믹 ×38 · 동문 푸푸 ×36 · 동문 사슴 ×36"],
+    ["R", "Rh베르나 깊은숲", "베르나 깊은숲", 364, 22.2, "Lv.8", 450, "천", "오크 원주민 ×92 · 오크 주술사 ×92 · 오크 척후병 ×90 · 오크 경비병 ×90"],
+    ["R", "Rh바위절벽 길목", "바위절벽 길목", 128, 9.4, "Lv.10", 650, "가죽", "절벽 길목 푸푸 ×34 · 실버고렘 ×32 · 절벽 길목 사슴 ×32 · 절벽 길목 스톤고렘 ×30"],
+    ["R", "Rh키큰숲 목초지", "키큰숲 목초지", 84, 6.4, "Lv.13", 850, "주괴", "오크 왕 ×22 · 오크 기사 ×22 · 오크 전사 ×20 · 목초지 오크 ×20"],
+    ["R", "Rh쇠락한 공터", "쇠락한 공터", 196, 15.7, "Lv.16", 1150, "목재", "숲의 정령 ×50 · 공터 실버고렘 ×50 · 숲의 인도자 ×48 · 타락한 숲의 정령 ×48"],
+    ["R", "Rh모래 구덩이 언덕", "모래 구덩이 언덕", 204, 17, "Lv.19", 1450, "천", "구덩이 언덕 사슴 ×52 · 구덩이 언덕 스톤고렘 ×52 · 구덩이 언덕 미믹 ×50 · 구덩이 언덕 실버고렘 ×50"],
+    ["R", "Rh잊혀진 초지", "잊혀진 초지", 144, 15.1, "Lv.22", 1700, "가죽", "초지의 정령 ×36 · 초지의 인도자 ×36 · 타락한 초지의 정령 ×36 · 초지 돼지 ×36"],
+    ["R", "Rh신성한 나무숲", "신성한 나무숲", 212, 14.7, "Lv.25", 2050, "주괴", "나무숲 유익인 ×72 · 불닭 ×70 · 나무숲 유익인 이글 ×70"],
+    ["R", "Rh광부의 능선", "광부의 능선", 244, 14.9, "Lv.28", 2250, "목재", "능선 미믹 ×62 · 능선 사슴 ×62 · 능선 스톤고렘 ×60 · 능선 실버고렘 ×60"],
+    ["R", "Rh물안개 외딴섬", "물안개 외딴섬", 72, 20.9, "Lv.31", 2500, "주괴", "외딴섬 숲의 인도자 ×18 · 외딴섬의 타락한 정령 ×18 · 외딴섬 유익인 ×18 · 외딴섬 유익인 이글 ×18"],
+    ["E", "Eh마을 동쪽 들판", "마을 동쪽 들판", 184, 12.6, "Lv.36", 2950, "천", "마을 동쪽 페페 ×92 · 마을 동쪽 아이스푸푸 ×48 · 마을 동쪽 고블린 ×44"],
+    ["E", "Eh서북 구릉지", "서북 구릉지", 131, 12.3, "Lv.40", 3250, "천", "서북 구릉지 순록 ×33 · 서북 구릉지 싸비 ×33 · 서북 구릉지 싸비안 ×33 · 서북 구릉지 설인 ×32"],
+    ["E", "Eh협곡 남쪽 들판", "협곡 남쪽 들판", 119, 12.5, "Lv.44", 3600, "주괴", "협곡 고블린 ×30 · 협곡 고블린(잭) ×30 · 협곡 고블린 경비병 ×30 · 협곡 고블린 정찰병 ×29"],
+    ["E", "Eh남부 평원", "남부 평원", 148, 13, "Lv.48", 3950, "가죽", "남부 평원 순록 ×74 · 남부 평원 아이스푸푸 ×38 · 남부 평원 페페 ×36"],
+    ["E", "Eh북서 대고원", "북서 대고원", 176, 13, "Lv.52", 4300, "목재", "북서 대고원 설인 ×88 · 북서 대고원 순록 ×44 · 북서 대고원 아이스고렘 ×44"],
+    ["E", "Eh중동부 초원", "중동부 초원", 148, 12.6, "Lv.56", 4600, "목재", "중동부 고블린 ×38 · 중동부 고블린 정찰병 ×38 · 중동부 순록 ×36 · 중동부 고블린(잭) ×36"],
+    ["E", "Eh중앙 웅덩이 지대", "중앙 웅덩이 지대", 100, 12.8, "Lv.60", 4950, "가죽", "웅덩이 싸비 ×26 · 웅덩이 싸비안 ×26 · 웅덩이 아이스푸푸 ×24 · 웅덩이 아이스고렘 ×24"],
+    ["E", "Eh북쪽 호수 기슭", "북쪽 호수 기슭", 227, 12.9, "Lv.64", 5300, "가죽", "호수 기슭 싸비 ×57 · 호수 기슭 싸비안 ×57 · 호수 기슭 아이스고렘 ×57 · 호수 기슭 아이스푸푸 ×56"],
+    ["E", "Eh남동 끝자락", "남동 끝자락", 135, 11.7, "Lv.68", 5650, "천", "끝자락 아이스푸푸 ×36 · 끝자락 싸비안 ×36 · 끝자락 싸비 ×32 · 끝자락 페페 ×31"],
+    ["E", "Eh동부 평원", "동부 평원", 64, 11.5, "Lv.72", 6000, "주괴", "동부 평원 고블린 ×16 · 동부 평원 고블린(잭) ×16 · 동부 평원 고블린 정찰병 ×16 · 동부 평원 고블린 경비병 ×16"],
+    ["E", "Eh동부 벼랑 지대", "동부 벼랑 지대", 116, 11.5, "Lv.76", 6350, "목재", "벼랑 고블린 경비병 ×58 · 벼랑 고블린 정찰병 ×30 · 벼랑 아이스고렘 ×28"],
+    ["E", "Eh북동 고원", "북동 고원", 200, 11.2, "Lv.80", 6700, "주괴", "북동 고원 설인 ×100 · 북동 고원 아이스고렘 ×51 · 북동 고원 순록 ×49"],
+    ["S", "Sh남문 호숫가", "남문 호숫가", 107, 11.8, "Lv.94", 8000, null, "호숫가 오리 ×68 · 갈대오리 ×34 · 호숫가 고양이 ×4 · 호숫가 분홍오리 ×1"],
+    ["S", "Sh남쪽 풀밭", "남쪽 풀밭", 300, 11.3, "Lv.98", 8850, null, "풀밭 허더비 ×137 · 풀밭 고양이 ×97 · 풀밭 오리 ×37 · 풀밭 검은고양이 ×29"],
+    ["S", "Sh세르니카 공동묘지", "세르니카 공동묘지", 136, 12.3, "Lv.102", 9700, null, "묘지 저주인형 ×65 · 해진 저주인형 ×34 · 곡하는 저주인형 ×33 · 묘지 사신 ×4"],
+    ["S", "Sh남서쪽 숲길", "남서쪽 숲길", 216, 7.2, "Lv.106", 10550, null, "숲길 허더비 ×72 · 숲길 고양이 ×60 · 숲길 저주인형 ×48 · 솔숲 허더비 ×36"],
+    ["S", "Sh서쪽 다리길", "서쪽 다리길", 364, 10.5, "Lv.110", 11400, null, "다리길 펌프킨 ×187 · 덩굴 펌프킨 ×95 · 다리길 마의정령 ×41 · 다리길 언데드 ×41"],
+    ["S", "Sh서부 붉은 들판", "서부 붉은 들판", 308, 10.9, "Lv.114", 12250, null, "붉은 들판 펌프킨 ×253 · 붉은 들판 언데드 ×24 · 붉은 들판 마의정령 ×20 · 떠도는 마의정령 ×11"],
+    ["S", "Sh북서쪽 들판", "북서쪽 들판", 444, 8.5, "Lv.118", 13100, null, "북서 들판 고양이 ×168 · 북서 들판 허더비 ×168 · 북서 들판 오리 ×54 · 북서 들판 나무귀신 ×54"],
+    ["S", "Sh북쪽 광산길", "북쪽 광산길", 368, 11.7, "Lv.122", 13950, null, "광산길 허더비 ×258 · 광산길 저주인형 ×79 · 광산길 나무귀신 ×21 · 그을린 나무귀신 ×10"],
+    ["S", "Sh동쪽 고목 지대", "동쪽 고목 지대", 414, 12.1, "Lv.126", 14800, null, "고목 나무귀신 ×235 · 옹이 나무귀신 ×118 · 고목 다크오우거(영) ×35 · 고목 다크오우거 ×26"],
+    ["S", "Sh드라큐라 저택 앞길", "드라큐라 저택 앞길", 229, 8.6, "Lv.130", 15650, null, "저택 다크오우거(영) ×93 · 저택 나무귀신 ×92 · 저택 다크오우거 ×29 · 다크오우거 문지기 ×15"],
+    ["S", "Sh북동쪽 오우거 언덕", "북동쪽 오우거 언덕", 393, 8.1, "Lv.134", 16500, null, "언덕 다크오우거 ×162 · 언덕 다크오우거(영) ×144 · 다크오우거(영) 정찰병 ×72 · 언덕 다크오우거 경비병 ×15"],
+    ["S", "Sh남동쪽 동굴길", "남동쪽 동굴길", 368, 8.7, "Lv.138", 17350, null, "동굴길 다크오우거(영) ×197 · 동굴길 다크오우거 ×105 · 다크오우거 순찰병 ×53 · 동굴길 다크오우거 경비병 ×13"]
+  ];
+  const FARM_MATS = [
+    { key: '목재', cls: 'mat-wood', color: '#9c622e' },
+    { key: '천', cls: 'mat-cloth', color: '#348ee8' },
+    { key: '가죽', cls: 'mat-leather', color: '#e87e24' },
+    { key: '주괴', cls: 'mat-ore', color: '#748498' }
+  ];
+  const FARM_BASE_COLOR = '#9c8f3e';
+  const FARM_CONT = [
+    { c: 'R', key: 'lorancia', name: '로랜시아', alt: '로랜시아 지도' },
+    { c: 'E', key: 'epiloria', name: '에필로리아', alt: '에필로리아 지도' },
+    { c: 'S', key: 'sernica', name: '세르니카', alt: '세르니카 지도' }
+  ];
+  const FARM_BY_ID = {};
+  FARM.forEach((r) => { FARM_BY_ID[r[1]] = r; });
+  const TP_MAP = { cont: 'R', mat: 'all', pin: null };
+  // 5 × 10 픽셀 도트 압정 핀 (칸 2px · 바늘 끝이 viewBox 바닥 중앙 = 좌표 지점)
+  const FARM_PIN_ROWS = ['01110', '11111', '11111', '01110', '00100', '00100', '00100', '00100', '00100', '00100'];
+  function farmPinSvg() {
+    const ol = [], hd = [], nd = [];
+    FARM_PIN_ROWS.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++) {
+        if (row.charAt(x) !== '1') continue;
+        const X = 1 + x * 2, Y = 1 + y * 2;
+        ol.push('<rect x="' + (X - 1) + '" y="' + (Y - 1) + '" width="4" height="4"/>');
+        (y < 4 ? hd : nd).push('<rect x="' + X + '" y="' + Y + '" width="2" height="2"/>');
+      }
+    });
+    return '<svg class="tp-pin-svg" viewBox="0 0 12 22" width="12" height="22" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><g class="pp-ol">' + ol.join('') + '</g><g class="pp-head">' + hd.join('') + '</g><g class="pp-needle">' + nd.join('') + '</g></svg>';
+  }
+  const FARM_PIN_SVG = farmPinSvg();
+  function farmMatColor(mat) { const m = FARM_MATS.find((x) => x.key === mat); return m ? m.color : FARM_BASE_COLOR; }
+  function farmMatCls(mat) { const m = FARM_MATS.find((x) => x.key === mat); return m ? m.cls : 'mat-none'; }
+  function farmNum(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+  function farmCrop(cont) {
+    const MD = window.EL_MAPDATA || {};
+    const img = (MD.images || {})[cont];
+    const pins = (MD.pins || []).filter((p) => p.k === 'h' && p.c === cont);
+    if (!img || !pins.length) return null;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    pins.forEach((p) => { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); });
+    const rw = (x1 - x0) || img.w, rh = (y1 - y0) || img.h;
+    const padX = rw * 0.08, padY = rh * 0.08, padTop = rh * 0.05;
+    const cx0 = Math.max(0, x0 - padX), cy0 = Math.max(0, y0 - padY - padTop);
+    const cx1 = Math.min(img.w, x1 + padX), cy1 = Math.min(img.h, y1 + padY);
+    return { img, pins, x: cx0, y: cy0, w: cx1 - cx0, h: cy1 - cy0 };
+  }
+
+  function farmCardHTML() {
+    const r = TP_MAP.pin ? FARM_BY_ID[TP_MAP.pin] : null;
+    if (!r) return '<div class="tp-map-card is-empty"><p>핀을 누르면 사냥터 정보와 「지도에서 크게 보기 →」가 여기에 표시됩니다.</p></div>';
+    const cont = FARM_CONT.find((x) => x.c === r[0]) || FARM_CONT[0];
+    const matChip = r[7]
+      ? '<span class="tp-mat ' + farmMatCls(r[7]) + '">' + esc(r[7]) + '</span>'
+      : '<span class="tp-mat mat-none">드롭 재료 미기록</span>';
+    const lv = /^Lv\./.test(r[5]) ? r[5] : '확인 전';
+    return '<div class="tp-map-card" data-tp-card="' + esc(r[1]) + '">'
+      + '<div class="tp-card-head"><b class="tp-card-name">' + esc(r[2]) + '</b><span class="tp-card-cont">' + esc(cont.name) + '</span></div>'
+      + '<div class="tp-card-mats"><span class="tp-card-k">드롭 재료</span>' + matChip + '</div>'
+      + '<div class="tp-card-stats">'
+      + '<span class="tp-card-stat"><small>마리수</small><b>' + farmNum(r[3]) + '마리</b></span>'
+      + '<span class="tp-card-stat"><small>밀집도</small><b>' + r[4] + '</b></span>'
+      + '<span class="tp-card-stat"><small>권장 Lv</small><b>' + esc(lv) + '</b></span>'
+      + '<span class="tp-card-stat"><small>권장 전투력</small><b>' + farmNum(r[6]) + '</b></span>'
+      + '</div>'
+      + (r[8] ? '<p class="tp-card-mons">주요 몬스터 — ' + esc(r[8]) + '</p>' : '')
+      + '<div class="tp-card-act"><button type="button" class="btn small primary tp-card-jump" data-tips-map="' + esc(cont.key) + '|' + esc(r[1]) + '">지도에서 크게 보기 →</button></div>'
+      + '</div>';
+  }
+
+  function farmWidgetHTML() {
+    const cont = FARM_CONT.find((x) => x.c === TP_MAP.cont) || FARM_CONT[0];
+    const crop = farmCrop(cont.c);
+    if (!crop) return '';
+    const activeMat = TP_MAP.mat;
+    const isS = cont.c === 'S';
+    const pins = crop.pins.filter((p) => {
+      if (isS || activeMat === 'all') return true;
+      const r = FARM_BY_ID[p.id];
+      return r && r[7] === activeMat;
+    });
+    const imgStyle = 'left:' + (-crop.x / crop.w * 100).toFixed(3) + '%;top:' + (-crop.y / crop.h * 100).toFixed(3) + '%;width:' + (crop.img.w / crop.w * 100).toFixed(3) + '%;height:' + (crop.img.h / crop.h * 100).toFixed(3) + '%';
+    const pinHtml = pins.map((p) => {
+      const r = FARM_BY_ID[p.id] || ['', p.id, p.n, 0, 0, '', 0, null, ''];
+      const col = isS ? FARM_BASE_COLOR : farmMatColor(r[7]);
+      const on = TP_MAP.pin === p.id;
+      const left = ((p.x - crop.x) / crop.w * 100).toFixed(3);
+      const top = ((p.y - crop.y) / crop.h * 100).toFixed(3);
+      const lbl = p.n + ' · ' + (r[7] || '드롭 재료 미기록') + ' · ' + farmNum(r[3]) + '마리 · 밀집도 ' + r[4] + ' · 권장 전투력 ' + farmNum(r[6]);
+      return '<button type="button" class="tp-pin' + (on ? ' is-on' : '') + '" data-tp-pin="' + esc(p.id) + '" style="left:' + left + '%;top:' + top + '%;--pc:' + col + '" aria-label="' + esc(lbl) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + FARM_PIN_SVG + '</button>';
+    }).join('');
+    const tabHtml = FARM_CONT.map((c) => '<button type="button" class="chip tp-cont-btn' + (c.c === cont.c ? ' is-active' : '') + '" data-tp-cont="' + c.c + '" aria-pressed="' + (c.c === cont.c ? 'true' : 'false') + '">' + esc(c.name) + '</button>').join('');
+    const chipHtml = '<button type="button" class="chip tp-filter-chip' + (activeMat === 'all' ? ' is-active' : '') + '" data-tp-mat="all" aria-pressed="' + (activeMat === 'all' ? 'true' : 'false') + '">전체</button>'
+      + FARM_MATS.map((m) => '<button type="button" class="chip tp-filter-chip' + (activeMat === m.key ? ' is-active' : '') + '" data-tp-mat="' + m.key + '" aria-pressed="' + (activeMat === m.key ? 'true' : 'false') + '"><i class="tp-mat-dot" style="background:' + m.color + '"></i>' + m.key + '</button>').join('');
+    const legendHtml = FARM_MATS.map((m) => '<span class="tp-lg"><span class="tp-lg-pin" style="--pc:' + m.color + '">' + FARM_PIN_SVG + '</span>' + m.key + '</span>').join('')
+      + '<span class="tp-lg"><span class="tp-lg-pin" style="--pc:' + FARM_BASE_COLOR + '">' + FARM_PIN_SVG + '</span>세르니카 · 기타</span>';
+    const noteHtml = isS
+      ? '<p class="tp-map-note" data-tp-matnote>세르니카는 드롭 재료가 아직 기록되지 않아 전체 사냥터 핀으로 표시합니다.</p>'
+      : (activeMat !== 'all' ? '<p class="tp-map-note" data-tp-matnote>드롭 재료가 「' + esc(activeMat) + '」인 사냥터 ' + pins.length + '곳만 표시합니다.</p>' : '');
+    return '<div class="tp-map" data-tp-farmmap data-cont="' + cont.c + '" data-mat="' + esc(activeMat) + '">'
+      + '<div class="tp-map-tabs" role="group" aria-label="대륙 선택">' + tabHtml + '</div>'
+      + '<div class="tp-map-chips" role="group" aria-label="재료 필터">' + chipHtml + '</div>'
+      + '<div class="tp-map-stage" data-tp-stage style="aspect-ratio:' + crop.w.toFixed(2) + ' / ' + crop.h.toFixed(2) + '">'
+      + '<img class="tp-map-img" src="' + esc(crop.img.src) + '" alt="' + esc(cont.alt) + ' — 사냥터 구역 핀" style="' + imgStyle + '" draggable="false">'
+      + pinHtml
+      + '</div>'
+      + '<div data-tp-cardbox>' + farmCardHTML() + '</div>'
+      + '<div class="tp-map-legend" aria-hidden="true">' + legendHtml + '</div>'
+      + '<p class="tp-map-note">개별 몬스터 낱개 젠 좌표는 공개 데이터 미제공 — 사냥터 구역 핀 기준 (사냥터 37곳 · 핀 바늘 끝 = 사냥터 대표 좌표)</p>'
+      + noteHtml
+      + '</div>';
+  }
+
+  function renderFarmWidget() {
+    const box = document.querySelector('#tipsArticleView [data-tp-farmmap]');
+    if (!box) return;
+    box.outerHTML = farmWidgetHTML();
+  }
 
   let built = false;
   let curCat = 'all';
@@ -1121,6 +1392,7 @@
         <p class="tips-art-sum">${esc(a.summary)}</p>
         <div class="tips-art-body">${a.body}</div>
       </article>`;
+    if (a.id === 'farming-spots-map') { TP_MAP.cont = 'R'; TP_MAP.mat = 'all'; TP_MAP.pin = null; renderFarmWidget(); }
   }
 
   function setView() {
@@ -1168,6 +1440,32 @@
     if (back) { e.preventDefault(); closeArticle(); return; }
     const row = e.target.closest('[data-tips-id]');
     if (row) { e.preventDefault(); openArticle(row.dataset.tipsId); return; }
+    const tpCont = e.target.closest('[data-tp-cont]');
+    if (tpCont) {
+      e.preventDefault();
+      const c = tpCont.dataset.tpCont;
+      if (FARM_CONT.some((x) => x.c === c)) { TP_MAP.cont = c; TP_MAP.pin = null; renderFarmWidget(); }
+      return;
+    }
+    const tpMat = e.target.closest('[data-tp-mat]');
+    if (tpMat) {
+      e.preventDefault();
+      const m = tpMat.dataset.tpMat;
+      if (m === 'all' || FARM_MATS.some((x) => x.key === m)) { TP_MAP.mat = m; TP_MAP.pin = null; renderFarmWidget(); }
+      return;
+    }
+    const tpPin = e.target.closest('[data-tp-pin]');
+    if (tpPin) {
+      e.preventDefault();
+      TP_MAP.pin = tpPin.dataset.tpPin;
+      renderFarmWidget();
+      const card = document.querySelector('#tipsArticleView [data-tp-card]');
+      if (card && card.scrollIntoView) {
+        const cr = card.getBoundingClientRect();
+        if (cr.top < 70 || cr.bottom > window.innerHeight - 90) card.scrollIntoView({ block: 'center', behavior: 'auto' });
+      }
+      return;
+    }
     const mapBtn = e.target.closest('[data-tips-map]');
     if (mapBtn) {
       e.preventDefault();
@@ -1201,6 +1499,7 @@
     back: closeArticle,
     filter: filterCat,
     state: () => ({ cat: curCat, id: curId }),
-    count: () => ARTICLES.length
+    count: () => ARTICLES.length,
+    farm: { rows: FARM, mats: FARM_MATS, cont: FARM_CONT, state: () => ({ cont: TP_MAP.cont, mat: TP_MAP.mat, pin: TP_MAP.pin }) }
   };
 })();
