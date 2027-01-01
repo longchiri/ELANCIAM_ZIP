@@ -29,6 +29,7 @@
           <button type="button" class="tab-btn" data-tab="map">3대륙 지도</button>
           <button type="button" class="tab-btn" data-tab="codex">도감</button>
           <button type="button" class="tab-btn" data-tab="quests">퀘스트</button>
+          <button type="button" class="tab-btn" data-tab="tips">꿀팁</button>
           <button type="button" class="tab-btn" data-tab="sim">시뮬레이터</button>
           <button type="button" class="tab-btn" data-tab="daily">하루 숙제</button>
           <button type="button" class="tab-btn" data-tab="tools">도구·계산기</button>
@@ -313,6 +314,22 @@
         </div>
       </section>
 
+      <!-- 💡 꿀팁 게시판 (el-v19) -->
+      <section id="tab-tips" class="tab-panel" aria-labelledby="tipsTitle" hidden>
+        <div class="panel-head">
+          <h2 id="tipsTitle" class="panel-title">꿀팁 게시판</h2>
+          <p class="panel-desc">한국 서버 v1.2.6 확인 데이터로 정리한 육성 로드맵 · 직업 세팅 · 사냥 설정 · 이벤트 정리. 분류를 고르고 글을 누르면 본문을 읽을 수 있어요.</p>
+        </div>
+        <div class="tips-board" id="tipsBoard">
+          <div class="tips-board-head"><span class="tips-board-title">게시판</span><span class="tips-board-count" id="tipsCount"></span></div>
+          <div class="filter-chips tips-cats" id="tipsCats" role="group" aria-label="꿀팁 분류"></div>
+          <div id="tipsListView">
+            <div class="tips-list" id="tipsList" aria-live="polite"></div>
+          </div>
+          <div id="tipsArticleView" hidden aria-live="polite"></div>
+        </div>
+      </section>
+
       <!-- 📚 도감 -->
       <section id="tab-codex" class="tab-panel" aria-labelledby="codexTitle" hidden>
         <div class="panel-head">
@@ -439,7 +456,7 @@
       <!-- ⚔️ 시뮬레이터 (직업 숙련 · 석판 축복↗ · 강화 · 마법 부여) -->
       <section id="tab-sim" class="tab-panel" aria-labelledby="simTitle" hidden>
         <div class="panel-head">
-          <h2 id="simTitle" class="panel-title">시뮬레이터 — 직업 숙련 · 석판 축복 · 길드 연구 · 강화 · 마법 부여 · 공명</h2>
+          <h2 id="simTitle" class="panel-title">시뮬레이터 — 직업 숙련 · 석판 축복 · 길드 연구 · 강화 · 마법 부여 · 공명 · 의상실 · 마나회복</h2>
           <p class="panel-desc">수치는 공식 확률표와 비공식 참고 자료 기반이며 패치로 달라질 수 있어요 — 게임 화면이 우선입니다.</p>
         </div>
         <div class="sim-subtabs" id="simSubtabs" role="tablist" aria-label="시뮬레이터 종류">
@@ -449,6 +466,8 @@
           <button type="button" class="sim-subtab" data-sim-pane="enhance" role="tab" aria-selected="false">강화</button>
           <button type="button" class="sim-subtab" data-sim-pane="enchant" role="tab" aria-selected="false">마법 부여</button>
           <button type="button" class="sim-subtab" data-sim-pane="res" role="tab" aria-selected="false">공명</button>
+          <button type="button" class="sim-subtab" data-sim-pane="wardrobe" role="tab" aria-selected="false">의상실</button>
+          <button type="button" class="sim-subtab" data-sim-pane="mana" role="tab" aria-selected="false">마나회복</button>
         </div>
         <div id="simPaneJob" class="sim-pane" role="tabpanel" aria-label="직업 숙련 시뮬레이터">
           <div id="simRoot"></div>
@@ -462,6 +481,8 @@
         <div id="simPaneEnhance" class="sim-pane" role="tabpanel" aria-label="강화 시뮬레이터" hidden></div>
         <div id="simPaneEnchant" class="sim-pane" role="tabpanel" aria-label="마법 부여 시뮬레이터" hidden></div>
         <div id="simPaneRes" class="sim-pane" role="tabpanel" aria-label="공명 시뮬레이터" hidden></div>
+        <div id="simPaneWardrobe" class="sim-pane" role="tabpanel" aria-label="의상실 마일스톤 계산기" hidden></div>
+        <div id="simPaneMana" class="sim-pane" role="tabpanel" aria-label="마나회복 수급 체크·합계 계산기" hidden></div>
       </section>
 
       <!-- 🧮 도구 -->
@@ -625,8 +646,10 @@
 <script src="./js/sim.js"></script>
 <script src="./js/sim-enh.js"></script>
 <script src="./js/sim-res.js"></script>
+<script src="./js/sim-calc.js"></script>
 <script src="./js/collxlsx.js"></script>
 <script src="./js/notices.js"></script>
+<script src="./js/tips.js"></script>
 <script src="./js/app.js"></script>
 </body>
 </html>

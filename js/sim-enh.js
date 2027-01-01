@@ -21,6 +21,8 @@
   const paneEnhance = document.getElementById('simPaneEnhance');
   const paneEnchant = document.getElementById('simPaneEnchant');
   const paneRes = document.getElementById('simPaneRes'); // el-v16: 공명 시뮬레이터 (js/sim-res.js)
+  const paneWardrobe = document.getElementById('simPaneWardrobe'); // el-v19: 의상실 마일스톤 계산기 (js/sim-calc.js)
+  const paneMana = document.getElementById('simPaneMana'); // el-v19: 마나회복 수급 체크·합계 계산기 (js/sim-calc.js)
   const subtabs = document.getElementById('simSubtabs');
   if (!subtabs || !paneEnhance || !paneEnchant) return;
 
@@ -168,15 +170,19 @@
     // el-v16: 공명 시뮬레이터 — 처음 열 때 rates.json 의 공명 확률표를 지연 로드한다
     if (window.EL_RES && window.EL_RES.ensure) window.EL_RES.ensure();
   }
+  function ensureCalc(name) {
+    // el-v19: 의상실 마일스톤 계산기 · 마나회복 수급 계산기 — 처음 열 때 rates.json 의 의상실 표를 지연 로드한다
+    if (window.EL_CALC && window.EL_CALC.ensure) window.EL_CALC.ensure(name);
+  }
 
   function showPane(name) {
-    if (name !== 'job' && name !== 'tablet' && name !== 'research' && name !== 'enhance' && name !== 'enchant' && name !== 'res') return;
+    if (name !== 'job' && name !== 'tablet' && name !== 'research' && name !== 'enhance' && name !== 'enchant' && name !== 'res' && name !== 'wardrobe' && name !== 'mana') return;
     $$('.sim-subtab[data-sim-pane]', subtabs).forEach((b) => {
       const on = b.dataset.simPane === name;
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
-    const panes = { job: paneJob, tablet: paneTablet, research: paneResearch, enhance: paneEnhance, enchant: paneEnchant, res: paneRes };
+    const panes = { job: paneJob, tablet: paneTablet, research: paneResearch, enhance: paneEnhance, enchant: paneEnchant, res: paneRes, wardrobe: paneWardrobe, mana: paneMana };
     Object.keys(panes).forEach((k) => { if (panes[k]) panes[k].hidden = k !== name; });
     if (name !== 'enhance') { closeForge(); closeMultiModal(); }
     if (name !== 'enchant') closeEnchantModal();
@@ -185,6 +191,7 @@
     if (name === 'enhance') ensureEnhance();
     if (name === 'enchant') ensureEnchant();
     if (name === 'res') ensureRes();
+    if (name === 'wardrobe' || name === 'mana') ensureCalc(name);
   }
 
   subtabs.addEventListener('click', (e) => {
@@ -1329,6 +1336,7 @@
         </div>
         <div class="ench-presets" id="enchPresets" role="group" aria-label="장비 종류 · 등급 조합"></div>
         <p class="esim-hint">장비 종류와 등급 카드를 누르면 <b>마법 부여 창</b>이 열려요 — 그 창에서 <b>1회 부여</b>·<b>10회 부여</b>·<b>목표 옵션 자동 돌리기</b>와 연출을 모두 실행하고, 슬롯별 결과·누적 갈리드·확률표를 확인할 수 있어요.</p>
+        <p class="esim-hint" id="enchArmorStoneNote"><b>갑옷 마법 부여석</b>은 공식 확률표상 <b>장신구 마법 부여석</b> 표와 동일합니다 — 부여 1회 22,000 G.</p>
       </section>
 
       <section class="esim-card" id="enchPaneSummaryCard">
@@ -1361,6 +1369,7 @@
               <button type="button" class="esim-segbtn" data-ench-stone="blessed" aria-pressed="false">축복받은 마법 부여석</button>
             </div>
           </div>
+          <p class="esim-hint" id="enchArmorStoneNoteModal"><b>갑옷 마법 부여석</b>은 공식 확률표상 <b>장신구 마법 부여석</b> 표와 동일합니다 — 부여 1회 22,000 G.</p>
           <p class="ench-meta" id="enchMeta"></p>
           <div class="esim-statgrid" id="enchStats"></div>
           <div class="ench-target">

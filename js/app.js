@@ -97,7 +97,7 @@
 
   // ── 탭 라우팅 ──
   function switchTab(tab, opts = {}) {
-    const valid = ['home', 'map', 'codex', 'quests', 'daily', 'sim', 'tools'];
+    const valid = ['home', 'map', 'codex', 'quests', 'tips', 'daily', 'sim', 'tools'];
     if (!valid.includes(tab)) tab = 'home';
     state.tab = tab;
     $$('.tab-panel').forEach((p) => { const on = p.id === 'tab-' + tab; p.hidden = !on; p.classList.toggle('is-active', on); });
@@ -105,6 +105,7 @@
     if (tab === 'map') mapShown();
     if (tab === 'codex') codexShown();
     if (tab === 'daily') dailyShown();
+    if (tab === 'tips' && window.EL_TIPS && window.EL_TIPS.show) window.EL_TIPS.show();
     if (!opts.noScroll) window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
@@ -183,6 +184,7 @@
       + `<a class="bb-row bb-more" href="${esc(D.META.hubUrl)}" target="_blank" rel="noopener"><span class="bb-dot"></span><span class="bb-text">공식 게임 허브 코드 교환처<small>hub.el.gameduo.net/ko → 코드 교환 → 받을 서버·캐릭터 선택</small></span><span class="bb-meta">↗</span></a>`;
 
     const guides = [
+      { t: '꿀팁 게시판 — 과금 로드맵 · 7직업 세팅 · 루카 시험 돌파', s: '꿀팁', tab: 'tips' },
       { t: '소야 5% 수수료 계산 — 실수령액 · 등록가 역산', s: '도구·계산기', tab: 'tools', anchor: 'toolSoya' },
       { t: '묶음 상품 개당 단가 A vs B 비교', s: '도구·계산기', tab: 'tools', anchor: 'toolBundle' },
       { t: '채광 광맥 6곳 · 낚시터 22곳 정리', s: '도구·계산기', tab: 'tools', anchor: 'toolGather' },
@@ -252,6 +254,7 @@
       { label: '도감 — 아이템·몬스터', sub: '아이템 1,303 · 몬스터 580', tab: 'codex', codex: 'items' },
       { label: '도감 — 수집품도감', sub: '2,081개 완료 체크 · 사진', tab: 'codex', codex: 'collection' },
       { label: '퀘스트 검색기', sub: '쪽지 39 · 전체 619', tab: 'quests' },
+      { label: '꿀팁 게시판', sub: '로드맵 · 직업 세팅 · 루카 시험', tab: 'tips' },
       { label: '하루 숙제 체크', sub: '초기화 카운트다운', tab: 'daily' },
       { label: '숙련 시뮬레이터', sub: '7직업 × 12숙련', tab: 'sim' },
       { label: '소야 수수료 계산', sub: '5% · 묶음 단가', tab: 'tools', anchor: 'toolSoya' },
@@ -477,6 +480,7 @@
       }
     } else if (p.k === 'n') {
       if (p.h) parts.push(`<p>${esc(p.h)}</p>`);
+      if (p.g) parts.push(`<p class="muted">좌표 ${esc(p.g)}</p>`);
     } else if (p.k === 'i') {
       if (p.h) parts.push(`<p>${esc(p.h)}</p>`);
       if (p.note) parts.push(`<p class="muted">${esc(p.note)}</p>`);
@@ -2499,7 +2503,21 @@
   }
 
   // ── el-v9: 확률·마일스톤 (확률표 · 성장·생활 표 — 섹션별 표) ─────────────
+  // el-v19: rates.growth 별자리 내실 3섹션은 제목이 모두 '신화와 창조'로 같아서 첫 행 내용으로 구분해 표시한다
+  function ratesDisplayTitle(s) {
+    const t = String(s && s.t != null ? s.t : '');
+    if (t.indexOf('[별자리 내실]') >= 0 && t.indexOf('신화와 창조') >= 0 && Array.isArray(s.r)) {
+      const first = String((s.r[0] && s.r[0][1]) || '');
+      let label = null;
+      if (first.indexOf('명중') >= 0 || first.indexOf('회피') >= 0) label = '명중 (35단계)';
+      else if (first.indexOf('공격') >= 0 || first.indexOf('방어관통') >= 0 || first.indexOf('치명타') >= 0) label = '공격 (33단계)';
+      else if (first.indexOf('방어') >= 0 || first.indexOf('최대체력') >= 0 || first.indexOf('치명저항') >= 0) label = '방어·생존 (34단계)';
+      if (label) return '[별자리 내실] 신화와 창조 단계표 — ' + label;
+    }
+    return t;
+  }
   function ratesShortTitle(t) { return String(t == null ? '' : t).replace(/^\[[^\]]+\]\s*/, ''); }
+  function ratesSectionTitle(s) { return ratesShortTitle(ratesDisplayTitle(s)); }
   function ratesSheetData() {
     const r = cxData.rates; if (!r) return null;
     return cx.ratesSheet === 'growth' ? r.growth : r.prob;
@@ -2519,7 +2537,7 @@
     secs.forEach((s) => { const c = s.cat || '기타'; if (!cats.includes(c)) cats.push(c); });
     cats.forEach((c) => {
       html += `<optgroup label="${esc(c)}">`;
-      secs.forEach((s, i) => { if ((s.cat || '기타') === c) html += `<option value="${i}">${esc(ratesShortTitle(s.t))}</option>`; });
+      secs.forEach((s, i) => { if ((s.cat || '기타') === c) html += `<option value="${i}">${esc(ratesSectionTitle(s))}</option>`; });
       html += '</optgroup>';
     });
     sel.innerHTML = html;
@@ -2575,7 +2593,7 @@
             return `<tr>${tds.join('')}</tr>`;
           }).join('');
           return `<div class="rt-group" data-rt-sec="${g.si}">
-            <div class="rt-title">${esc(s.t)}</div>
+            <div class="rt-title">${esc(ratesDisplayTitle(s))}</div>
             <div class="table-scroll"><table class="rt-table"><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>
           </div>`;
         }).join('');
@@ -4404,8 +4422,17 @@
       const list = items.filter((it) => it.period === g.period);
       if (!list.length) return '';
       const doneCount = list.filter((it) => st[g.period].done[it.id]).length;
+      let subtotalHTML = '';
+      if (g.period === 'w') {
+        const fullW = D.CHECKLIST.filter((it) => it.period === 'w');
+        const allGali = fullW.reduce((a, it) => a + (Number(it.gali) || 0), 0);
+        const doneGali = fullW.filter((it) => st[g.period].done[it.id] && it.gali).reduce((a, it) => a + Number(it.gali), 0);
+        const doneN = fullW.filter((it) => st[g.period].done[it.id] && it.gali).length;
+        const allN = fullW.filter((it) => it.gali).length;
+        subtotalHTML = `<div class="group-subtotal" id="weeklyShopSubtotal"><span>주간 상점 예상 갈리드 — 체크한 항목 <b>${fmtNum(doneGali)} G</b> <small>(${doneN} / ${allN}개)</small></span><span class="group-subtotal-all">전체 ${fmtNum(allGali)} G</span></div>`;
+      }
       return `<section class="group-card" data-period="${g.period}">
-        <div class="group-head"><span>${g.title}</span><small>${doneCount} / ${list.length} 완료 · ${g.sub}</small></div>
+        <div class="group-head"><span>${g.title}</span><small>${doneCount} / ${list.length} 완료 · ${g.sub}</small></div>${subtotalHTML}
         ${list.map((it) => {
           const done = !!st[g.period].done[it.id];
           return `<label class="check-item${done ? ' done' : ''}"><input type="checkbox" data-check="${esc(it.id)}" data-period-key="${g.period}" ${done ? 'checked' : ''}><span><span class="check-label">${esc(it.label)}${it.core ? '<span class="core-star">핵심</span>' : ''}</span><br><span class="check-tip">${esc(it.tip)}</span></span><span class="check-tag">${esc(it.tag)}</span></label>`;
