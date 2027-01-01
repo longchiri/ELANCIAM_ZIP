@@ -2479,3 +2479,58 @@ html[data-theme="dark"] .res-autolock.is-on { background: #24381c; border-color:
   .res-auto .res-autolock { flex: 1 1 100%; }
   .res-calc-details > summary { font-size: 10.5px; }
 }
+
+/* ══════════ el-v18: 마법 부여 전용 팝업(#ecsimModal) · 장신구 멀티강화 전용 팝업(#esimMultiModal) ══════════ */
+.esim-modal-foot {
+  flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  padding: 8px 11px; border-top: 2px solid var(--line);
+  background: linear-gradient(180deg, var(--panel), var(--panel-2));
+}
+html[data-theme="dark"] .esim-modal-foot { background: linear-gradient(180deg, var(--panel-2), var(--panel)); }
+.esim-modal-foot .btn { flex: 1 1 auto; min-height: 42px; padding: 6px 12px; font-size: 13.5px; border-radius: 3px; }
+.esim-modal-foot .btn.primary { flex: 1.35 1 auto;  }
+
+/* 마법 부여 목록 카드 — 누르면 팝업이 열린다는 표시 (카드 텍스트 내용은 그대로) */
+.ench-preset { position: relative; padding-right: 46px; }
+.ench-preset::after { content: "열기 ▸"; position: absolute; right: 7px; top: 50%; transform: translateY(-50%); font-family: var(--font-px); font-size: 10px; font-weight: 700; color: var(--gold-deep); opacity: .85; pointer-events: none; white-space: nowrap; }
+.ench-preset.is-active::after { color: var(--gold-bright); }
+html[data-theme="dark"] .ench-preset::after { color: var(--gold-bright); }
+.ench-pane-info { margin: 0; font-size: 12.5px; color: var(--ink-soft); line-height: 1.5; overflow-wrap: anywhere; }
+.ecsim-presetrow { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; }
+.ecsim-presetrow select { min-height: 38px; max-width: 100%; }
+
+/* 멀티강화 목록 카드 · 단계 분포 */
+.esim-mpane { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.esim-mpane-info { flex: 1 1 180px; margin: 0; font-size: 12.5px; color: var(--ink-soft); line-height: 1.5; overflow-wrap: anywhere; }
+.esim-mopen { min-height: 40px; padding: 5px 14px; border-radius: 3px; font-size: 13px; }
+.esim-mdist { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.esim-mdist-label { font-size: 11px; font-weight: 700; color: var(--ink-soft); margin-right: 2px; }
+.esim-mdist-chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border: 1px solid var(--line); border-radius: 2px; background: var(--chip); font-family: var(--font-px); font-size: 11px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.esim-mdist-chip b { color: var(--accent-2); }
+.esim-mdist-chip.is-goal { border-color: var(--gold); background: linear-gradient(180deg, var(--olive-hi), var(--olive-2)); color: #fffbe8; }
+.esim-mdist-chip.is-goal b { color: var(--gold-bright); }
+.esim-mdist-chip.is-dead { border-style: dashed; color: var(--ink-soft); }
+.esim-mdist-chip.is-dead b { color: var(--hot); }
+
+@media (max-width: 600px) {
+  .esim-modal-foot { padding: 7px 7px; gap: 5px; }
+  .esim-modal-foot .btn { min-height: 42px; padding: 5px 8px; font-size: 13px; }
+  .esim-modal-foot .btn.primary { flex: 1.3 1 auto; }
+  .ench-preset { padding-right: 40px; }
+  .ench-preset::after { right: 5px; font-size: 9.5px; }
+  .ecsim-presetrow .esim-inline { flex: 1 1 100%; }
+  .ecsim-presetrow select { flex: 1 1 auto; min-width: 0; width: 100%; }
+  .ecsim-presetrow .esim-note { flex: 1 1 100%; }
+  .ench-target .esim-inline { flex: 1 1 100%; }
+  .ench-target .esim-inline select { flex: 1 1 auto; min-width: 0; width: 100%; }
+  .esim-mpane-info { flex: 1 1 100%; }
+  .esim-mopen { flex: 1 1 100%; }
+  .esim-mdist-chip { font-size: 10.5px; padding: 2px 5px; }
+}
+
+/* el-v18 모바일: 팝업 안 통계 칸 3열 고정 — "50 / 50" 처럼 긴 숫자도 잘리지 않게 */
+@media (max-width: 600px) {
+  #ecsimModal .esim-statgrid, #esimMultiModal .esim-statgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #ecsimModal .esim-stat b, #esimMultiModal .esim-stat b { font-size: 14px; }
+  #ecsimModal .esim-stat-lv b, #esimMultiModal .esim-stat-lv b { font-size: 17px; }
+}

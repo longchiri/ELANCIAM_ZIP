@@ -1,5 +1,5 @@
-/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v17: 공명 등급별 잠금 손익 마르코프 체인 · 목표 조건 자동 잠금) */
-const CACHE = 'el-v17';
+/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v18: 마법 부여·멀티강화 전용 팝업) */
+const CACHE = 'el-v18';
 const ASSETS = [
   './', './index.html', './css/style.css',
   './js/data.js', './js/mapdata.js', './js/sim.js', './js/sim-enh.js', './js/sim-res.js', './js/collxlsx.js', './js/notices.js', './js/app.js',
