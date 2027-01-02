@@ -1,4 +1,8 @@
-/* ELANCIA_M el-v19 → el-v25 — 시뮬레이터 탭의 계산기
+/* ELANCIA_M el-v19 → el-v26 — 시뮬레이터 탭의 계산기
+ *  · el-v26 (#mbHpCard): 최대 HP · 힐링 포션 AI 물약 % 실전 보정 — 체력회복(초당)(#mbHpRegen · el_m_mana_build.hpRegen) ·
+ *      리메듐 회복(15 + 최대 MP × 15% ÷ 8/7/6초, II/III는 I과 같은 값으로 보수 적용) → 보조 회복 보정(최대 +15%p) ·
+ *      0~100% HP 게이지 바(평소·빡센 마커) · 1~7ml 한눈에 비교 표(행 클릭 즉시 ml 변경 · 8~15% 구간 추천 ml 배지) ·
+ *      화면에 렌더링되는 문구에서 내부 파일명 제거(주석·fetch 경로만 유지).
  *  · el-v25 (#simPaneMana · #manaBuild · el_m_mana_build): 「내 마나회복 세팅기 — 인게임 값 직접 입력」
  *      기본 화면: 내 직업(7직업) · 최대마나 · 마나회복(초당) · 전투력 · 최대 HP · 힐링 포션 ml(1~7ml) ·
  *      리메듐(미사용/I/II/III) · 더블어택 + data/growth.json 액티브 스킬 MP ÷ 쿨타임.
@@ -86,6 +90,13 @@
     { ml: 5, heal: 215 }, { ml: 6, heal: 290 }, { ml: 7, heal: 375 }
   ];
   const MB_POTION_CD = 1;
+  // el-v26: 리메듐 1회 즉시 회복량 — growth.json 원문 「체력 즉시 회복 (15 + 최대 MP의 15%)」
+  //  II/III 회복량은 공개 수치가 없어 I 과 같은 값으로 보수 적용(쿨타임만 7초 · 6초로 짧아짐)
+  const MB_REMEDU_HEAL_BASE = 15;
+  const MB_REMEDU_HEAL_MP_PCT = 0.15;
+  // el-v26: 보조 회복(체력회복/초 + 리메듐/초)이 클수록 물약 컷을 안전하게 낮춰 주는 보정 — 최대 15%p
+  const MB_AUX_OFFSET_MAX = 15;
+  const MB_POT_REC_BAND = [8, 15]; // 1병 회복률 추천 구간 8~15%
   const MB_GRADE_RANK = { '일반': 1, '희귀': 2, '영웅': 3, '전설': 4 };
   const MB_GRADE_ORDER = ['일반', '희귀', '영웅', '전설'];
   const MB_MSG_COMBAT = '설정 → 전투 → 회복·버프 스킬 마나 무시 = 사용 · 스킬 사용 마나(이상) = 10~40%';
@@ -406,7 +417,7 @@
             <div class="mcalc-selects">
               ${armorOpts}
             </div>
-            <p class="esim-hint" id="manaArmorNote">영웅 방어구(1회 30,000G) — +0.1 12.48% · +0.2 3.2% · +0.3 0.32% · 전설 방어구(1회 60,000G) — +0.2 9.6% · +0.3 4.48% · +0.4 1.6% · +0.5 0.32% (data/rates.json) · 희귀 방어구에는 마나회복 없음 · 주간 방어구 부여석 13개는 장신구 한도와 별도</p>
+            <p class="esim-hint" id="manaArmorNote">영웅 방어구(1회 30,000G) — +0.1 12.48% · +0.2 3.2% · +0.3 0.32% · 전설 방어구(1회 60,000G) — +0.2 9.6% · +0.3 4.48% · +0.4 1.6% · +0.5 0.32% (공식 확률표 기준) · 희귀 방어구에는 마나회복 없음 · 주간 방어구 부여석 13개는 장신구 한도와 별도</p>
           </section>
 
           <section class="esim-card" data-mana-src="wardrobe">
@@ -539,7 +550,7 @@
   }
 
   function defaultBuild() {
-    return { job: '투사', maxMana: null, mana: null, power: null, maxHp: null, potionMl: 5, remedu: 'none', dbl: false, sel: [], stages: {} };
+    return { job: '투사', maxMana: null, mana: null, power: null, maxHp: null, hpRegen: null, potionMl: 5, remedu: 'none', dbl: false, sel: [], stages: {} };
   }
   function normManaValue(v) {
     if (v === null || v === undefined || v === '') return null;
@@ -565,6 +576,13 @@
     if (!Number.isFinite(n) || n <= 0) return null;
     return Math.min(999999, Math.round(n));
   }
+  // el-v26: 체력회복(초당) — 0 이상 30 이하, 소수 둘째 자리까지
+  function normHpRegen(v) {
+    if (v === null || v === undefined || v === '') return null;
+    const n = Number(v);
+    if (!Number.isFinite(n) || n < 0) return null;
+    return Math.min(30, Math.round(n * 100) / 100);
+  }
   function readBuild() {
     const raw = store.json(K_BUILD, null);
     const out = defaultBuild();
@@ -577,6 +595,7 @@
       out.sel = Array.isArray(raw.sel) ? raw.sel.map(String) : [];
       out.power = normPowerValue(raw.power);
       out.maxHp = normMaxHp(raw.maxHp);
+      out.hpRegen = normHpRegen(raw.hpRegen);
       out.potionMl = MB_POTIONS.some((p) => p.ml === Number(raw.potionMl)) ? Number(raw.potionMl) : 5;
       out.stages = {};
       if (raw.stages && typeof raw.stages === 'object') {
@@ -738,6 +757,7 @@
           <label class="esim-inline"><span class="mb-lbl">마나회복 <small>초당</small></span><input type="number" id="mbMana" min="0" max="30" step="0.1" inputmode="decimal" placeholder="예: 1.2" aria-label="마나회복 초당"></label>
           <label class="esim-inline"><span class="mb-lbl">전투력</span><input type="number" id="mbPower" min="0" max="999999" step="100" inputmode="numeric" placeholder="예: 5400" aria-label="내 전투력"></label>
           <label class="esim-inline"><span class="mb-lbl">최대 HP</span><input type="number" id="mbMaxHp" min="0" max="999999" step="50" inputmode="numeric" placeholder="예: 2400" aria-label="최대 HP"></label>
+          <label class="esim-inline"><span class="mb-lbl">체력회복 <small>초당</small></span><input type="number" id="mbHpRegen" min="0" max="30" step="0.1" inputmode="decimal" placeholder="예: 2.3" aria-label="체력회복 초당"></label>
           <label class="esim-inline"><span class="mb-lbl">힐링 포션</span><select id="mbPotion" aria-label="힐링 포션 ml">${potOpts}</select></label>
           <label class="esim-inline"><span class="mb-lbl">리메듐</span><select id="mbRemedu" aria-label="리메듐 단계">
             <option value="none">미사용</option>
@@ -748,7 +768,7 @@
           <label class="switch-row mb-dbl"><input type="checkbox" id="mbDbl"> 더블어택 (10/180s = 0.06/초)</label>
         </div>
         <p class="esim-hint" id="mbRemeduNote">리메듐 II 7초 · III 6초는 공개 확인 기준(인게임 확인 권장) — I 8초는 1단계 확정(MP 6 · 재사용 8초)</p>
-        <p class="esim-hint" id="mbPotionNote">힐링 포션 회복량은 data/items.json 확인값 — 1~7ml 모두 확인됨 · 쿨타임 1초 · 선택한 포션을 위 「최대 HP」와 함께 AI 물약 % 추천에 사용</p>
+        <p class="esim-hint" id="mbPotionNote">힐링 포션 회복량은 아이템 정보 확인값 — 1~7ml 모두 확인됨 · 쿨타임 1초 · 선택한 포션을 위 「최대 HP」와 함께 AI 물약 % 추천에 사용</p>
       </section>
       <section class="esim-card" id="mbSkillCard">
         <div class="esim-cardhead">
@@ -790,9 +810,9 @@
       </section>
       <section class="esim-card" id="mbHpCard">
         <div class="esim-cardhead">
-          <h4 class="esim-sub">최대 HP · 힐링 포션 → AI 물약 사용 % 추천 <small>data/items.json 힐링 포션 회복량 기준 · 포션 쿨타임 1초</small></h4>
+          <h4 class="esim-sub">최대 HP · 힐링 포션 → AI 물약 사용 % 추천 <small>힐링 포션 회복량 기준 · 포션 쿨타임 1초</small></h4>
         </div>
-        <p class="esim-hint" id="mbHpEmpty">최대 HP를 입력하면 포션 1병 회복률과 AI 물약 사용 % 기준을 알려드려요.</p>
+        <p class="esim-hint" id="mbHpEmpty">최대 HP를 입력하면 포션 1병 회복률과 AI 물약 사용 % 기준을 알려드려요. 체력회복(초당)·리메듐을 넣으면 보조 회복까지 반영해요.</p>
         <div id="mbHpOut" hidden>
           <div class="esim-statgrid">
             <div class="esim-stat esim-stat-lv"><span>포션 1병 회복률</span><b id="mbPotPct">—</b></div>
@@ -800,13 +820,33 @@
             <div class="esim-stat esim-stat-gal"><span>빡센 사냥 · 몰림</span><b id="mbPotHard">—</b></div>
             <div class="esim-stat"><span>포션 1병 회복</span><b id="mbPotHeal">—</b></div>
           </div>
+          <div class="mb-hp-gauge" id="mbHpGauge" aria-label="AI 물약 사용 % 권장 위치">
+            <div class="mb-hp-track">
+              <span class="mb-hp-fill" id="mbHpFill"></span>
+              <span class="mb-hp-tick" style="left:0%"></span>
+              <span class="mb-hp-tick" style="left:25%"></span>
+              <span class="mb-hp-tick" style="left:50%"></span>
+              <span class="mb-hp-tick" style="left:75%"></span>
+              <span class="mb-hp-tick" style="left:100%"></span>
+              <span class="mb-hp-pin is-comfy" id="mbGaugeComfy"><b>평소 —%</b></span>
+              <span class="mb-hp-pin is-hard" id="mbGaugeHard"><b>빡센 —%</b></span>
+            </div>
+            <div class="mb-hp-scale" aria-hidden="true"><span style="left:0%">0%</span><span style="left:25%">25%</span><span style="left:50%">50%</span><span style="left:75%">75%</span><span style="left:100%">100%</span></div>
+          </div>
+          <div class="mb-pot-table-wrap">
+            <table class="mb-pot-table" id="mbPotTable">
+              <thead><tr><th>포션</th><th>1병 회복</th><th>회복률</th><th>평소 %</th><th>빡센 %</th><th>구분</th></tr></thead>
+              <tbody id="mbPotTableBody"></tbody>
+            </table>
+          </div>
           <p class="esim-hint" id="mbPotLine"></p>
           <p class="esim-hint" id="mbPotTip"></p>
+          <p class="esim-hint mb-pot-formula" id="mbPotFormula">산식 — 1병 회복률 p = 포션 회복 ÷ 최대 HP × 100 · 보조 회복/초 = 체력회복(초당) + 리메듐 회복량 ÷ 쿨타임(리메듐 회복 15 + 최대 MP × 15%, I 8초 · II 7초 · III 6초) · 보조 보정 aux = clamp(round((보조 회복/초 ÷ 최대 HP) × 100 × 15), 0, 15) · 평소 = clamp(round(100 − 2p − aux), 35, 80) · 빡센 = clamp(round(100 − p − round(aux × 0.5)), 45, 85) · p < 5%면 평소 65~75% 선 · 리메듐 II·III 회복량은 I 과 같은 값으로 보수 적용</p>
         </div>
       </section>
       <section class="esim-card" id="mbHuntCard">
         <div class="esim-cardhead">
-          <h4 class="esim-sub">솔플 쾌적 사냥터 자동 추천 <small>data/hunting.json 권장 전투력 구간으로 뽑아요</small></h4>
+          <h4 class="esim-sub">솔플 쾌적 사냥터 자동 추천 <small>권장 전투력 구간 기준으로 뽑아요</small></h4>
         </div>
         <p class="esim-hint" id="mbHuntPowerNote">위 「전투력」 입력칸 값을 그대로 씁니다.</p>
         <p class="esim-hint" id="mbHuntEmpty">내 전투력을 입력하면 솔플 쾌적 사냥터(70~93%)와 동급·도전 사냥터(93~108%)를 추천해요.</p>
@@ -851,7 +891,7 @@
           </span>
         </div>`;
       }).join('')
-      : '<p class="esim-empty">이 직업의 액티브 스킬을 growth.json에서 찾지 못했어요.</p>';
+      : '<p class="esim-empty">이 직업의 액티브 스킬 정보를 찾지 못했어요.</p>';
     B.renderedJob = B.st.job;
   }
 
@@ -963,10 +1003,44 @@
     }
   }
 
+  // el-v26: 최대 HP · 힐링 포션 · 체력회복(초당) · 리메듐 → AI 물약 사용 % 실전 보정
+  function mbPotionCalc(st) {
+    const pot = mbPotion(st);
+    const maxHp = st.maxHp;
+    const hpRegen = st.hpRegen != null ? st.hpRegen : 0;
+    const rm = MB_REMEDU[st.remedu] || MB_REMEDU.none;
+    const hasRem = st.remedu !== 'none' && rm.cd > 0;
+    // 리메듐 1회 회복량 = 15 + 최대 MP × 15% (growth.json 원문) · II/III 는 같은 회복량으로 보수 적용
+    const remedyHeal = hasRem ? (MB_REMEDU_HEAL_BASE + (st.maxMana != null ? st.maxMana : 0) * MB_REMEDU_HEAL_MP_PCT) : 0;
+    const remedyPerSec = hasRem ? remedyHeal / rm.cd : 0;
+    const auxPerSec = hpRegen + remedyPerSec;
+    const pct = pot.heal / maxHp * 100; // 1병 회복률 p(%)
+    const auxOffset = Math.max(0, Math.min(MB_AUX_OFFSET_MAX, Math.round((auxPerSec / maxHp) * 100 * MB_AUX_OFFSET_MAX)));
+    const lowP = pct < 5;
+    const comfyRaw = Math.round(100 - 2 * pct - auxOffset);
+    const comfy = lowP ? Math.max(65, Math.min(75, comfyRaw)) : Math.max(35, Math.min(80, comfyRaw));
+    const hard = Math.max(45, Math.min(85, Math.round(100 - pct - Math.round(auxOffset * 0.5))));
+    return { pot, maxHp, hpRegen, rm, hasRem, remedyHeal, remedyPerSec, auxPerSec, pct, auxOffset, lowP, comfy, hard };
+  }
+
+  // el-v26: 1~7ml 한눈에 비교 표 + 추천 ml (1병 회복률 8~15% 구간의 가장 작은 ml · 없으면 가장 가까운 ml)
+  function mbPotionTableRows(st) {
+    const lo = MB_POT_REC_BAND[0]; const hi = MB_POT_REC_BAND[1];
+    const rows = MB_POTIONS.map((p) => {
+      const c = mbPotionCalc(Object.assign({}, st, { potionMl: p.ml }));
+      const dist = c.pct < lo ? lo - c.pct : (c.pct > hi ? c.pct - hi : 0);
+      return { ml: p.ml, heal: p.heal, pct: c.pct, comfy: c.comfy, hard: c.hard, dist, inBand: dist === 0 };
+    });
+    const inBand = rows.filter((r) => r.inBand);
+    const rec = inBand.length
+      ? inBand[0].ml
+      : rows.reduce((best, r) => (r.dist < best.dist - 1e-9 ? r : best), rows[0]).ml;
+    return { rows, rec };
+  }
+
   function renderHp(c) {
     const st = B.st;
     const empty = $('#mbHpEmpty'); const out = $('#mbHpOut');
-    const pot = mbPotion(st);
     if (st.maxHp == null) {
       if (empty) empty.hidden = false;
       if (out) out.hidden = true;
@@ -974,17 +1048,75 @@
     }
     if (empty) empty.hidden = true;
     if (out) out.hidden = false;
-    const pct = pot.heal / st.maxHp * 100;
-    const comfy = Math.max(40, Math.min(85, Math.round(100 - 2 * pct)));
-    const hard = Math.max(50, Math.min(90, Math.round(100 - pct)));
+    const pc = mbPotionCalc(st);
+    const pot = pc.pot;
+    const pct = pc.pct;
     const setTxt = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
     setTxt('mbPotPct', `${pct.toFixed(1)}%`);
-    setTxt('mbPotComfy', `${comfy}%`);
-    setTxt('mbPotHard', `${hard}%`);
+    setTxt('mbPotComfy', `${pc.comfy}%`);
+    setTxt('mbPotHard', `${pc.hard}%`);
     setTxt('mbPotHeal', `+${fmt(pot.heal)}`);
-    const lowCap = pct < 5 ? ` · 회복률이 낮아 상한(평소 85% · 빡센 90%)이 적용됩니다 — 더 큰 ml 포션을 권장` : '';
-    setTxt('mbPotLine', `힐링 포션 ${pot.ml}ml = HP +${fmt(pot.heal)} (쿨타임 1초 · data/items.json) → 최대 HP ${fmt(st.maxHp)}의 ${pct.toFixed(1)}%${lowCap} · 평소 기준 ≈ 100 − 2×회복률, 빡센 기준 ≈ 100 − 회복률 (평소 40~85% · 빡센 50~90%)`);
-    const tipTxt = `재생 패시브(투사 체력회복 +0.3/초)나 리메듐(체력 즉시 회복)을 함께 쓰는 중이면 평소 기준을 5~10%p 낮춰도 버팁니다.`;
+    // 0~100% HP 게이지 바 — 평소(녹색/금색) · 빡센(주황/빨강) 마커
+    const fill = $('#mbHpFill'); if (fill) fill.style.width = `${pc.comfy}%`;
+    const pinC = $('#mbGaugeComfy');
+    if (pinC) { pinC.style.left = `${pc.comfy}%`; const b = pinC.querySelector('b'); if (b) b.textContent = `평소 ${pc.comfy}%`; }
+    const pinH = $('#mbGaugeHard');
+    if (pinH) { pinH.style.left = `${pc.hard}%`; const b = pinH.querySelector('b'); if (b) b.textContent = `빡센 ${pc.hard}%`; }
+    const gauge = $('#mbHpGauge');
+    if (gauge) gauge.setAttribute('aria-label', `AI 물약 사용 % 권장 위치 — 평소 ${pc.comfy}% · 빡센 ${pc.hard}%`);
+    // 1~7ml 한눈에 비교 표 — 행을 클릭하면 위 힐링 포션 ml 가 즉시 바뀜
+    // (입력칸 blur 로 change → renderBuild 가 먼저 돌아도 클릭이 먹히도록 행은 새로 만들지 않고 제자리에서 갱신)
+    const tbody = $('#mbPotTableBody');
+    if (tbody) {
+      const tb = mbPotionTableRows(st);
+      const existing = tbody.querySelectorAll('tr.mb-pot-row');
+      const labelOf = (ml) => `힐링 포션 ${ml}ml 선택`;
+      if (existing.length === tb.rows.length) {
+        tb.rows.forEach((r, i) => {
+          const tr = existing[i];
+          const cur = r.ml === pot.ml;
+          const rec = r.ml === tb.rec;
+          tr.className = 'mb-pot-row' + (cur ? ' is-cur' : '') + (rec ? ' is-rec' : '');
+          tr.dataset.mbPotMl = String(r.ml);
+          tr.dataset.mbPotRec = rec ? '1' : '0';
+          tr.setAttribute('aria-pressed', cur ? 'true' : 'false');
+          tr.setAttribute('aria-label', labelOf(r.ml));
+          const tds = tr.children;
+          if (tds[0]) tds[0].innerHTML = `<b>${r.ml}ml</b>`;
+          if (tds[1]) tds[1].textContent = `+${fmt(r.heal)}`;
+          if (tds[2]) tds[2].textContent = `${r.pct.toFixed(1)}%`;
+          if (tds[3]) tds[3].textContent = `${r.comfy}%`;
+          if (tds[4]) tds[4].textContent = `${r.hard}%`;
+          if (tds[5]) {
+            const badges = (cur ? '<span class="mb-pot-badge is-cur">현재 선택</span>' : '') + (rec ? '<span class="mb-pot-badge is-rec">추천</span>' : '');
+            tds[5].innerHTML = badges || '<span class="mb-pot-none">—</span>';
+          }
+        });
+      } else {
+        tbody.innerHTML = tb.rows.map((r) => {
+          const cur = r.ml === pot.ml;
+          const rec = r.ml === tb.rec;
+          const badges = (cur ? '<span class="mb-pot-badge is-cur">현재 선택</span>' : '') + (rec ? '<span class="mb-pot-badge is-rec">추천</span>' : '');
+          const cls = 'mb-pot-row' + (cur ? ' is-cur' : '') + (rec ? ' is-rec' : '');
+          return `<tr class="${cls}" data-mb-pot-ml="${r.ml}" data-mb-pot-rec="${rec ? '1' : '0'}" tabindex="0" role="button" aria-pressed="${cur ? 'true' : 'false'}" aria-label="${labelOf(r.ml)}">
+            <td class="mb-pot-ml"><b>${r.ml}ml</b></td>
+            <td class="mb-pot-num">+${fmt(r.heal)}</td>
+            <td class="mb-pot-num">${r.pct.toFixed(1)}%</td>
+            <td class="mb-pot-num">${r.comfy}%</td>
+            <td class="mb-pot-num">${r.hard}%</td>
+            <td class="mb-pot-flag">${badges || '<span class="mb-pot-none">—</span>'}</td>
+          </tr>`;
+        }).join('');
+      }
+    }
+    const lowCap = pc.lowP ? ' · 회복률 5% 미만이라 평소 65~75% 선에서 안내 — 더 큰 ml 포션을 권장' : '';
+    const auxTxt = pc.auxPerSec > 0
+      ? ` · 보조 회복 ${mbFmt2(pc.auxPerSec)}/초 (체력회복 ${mbNumStr(pc.hpRegen)}${pc.hasRem ? ` + 리메듐 ${pc.rm.label} ${mbFmt2(pc.remedyPerSec)}` : ''}) → 보정 +${pc.auxOffset}%p`
+      : ' · 보조 회복 0/초 → 보정 +0%p';
+    setTxt('mbPotLine', `힐링 포션 ${pot.ml}ml = HP +${fmt(pot.heal)} (쿨타임 1초) → 최대 HP ${fmt(st.maxHp)}의 ${pct.toFixed(1)}%${auxTxt} · 평소 ${pc.comfy}% · 빡센 ${pc.hard}%${lowCap}`);
+    const tipTxt = pc.hasRem && st.maxMana == null
+      ? '리메듐 회복량은 최대 MP의 15%를 포함해 계산해요 — 위 「최대마나」를 넣으면 더 정확해집니다. 재생 패시브(투사 체력회복 +0.3/초)처럼 1초마다 차는 체력회복을 「체력회복(초당)」 칸에 넣어 주세요.'
+      : '재생 패시브(투사 체력회복 +0.3/초)·장비 능력치처럼 1초마다 차는 체력회복을 합쳐 「체력회복(초당)」 칸에 넣어 주세요. 리메듐 II·III 회복량은 공개 수치가 없어 I 과 같은 값(15 + 최대 MP × 15%)으로 보수 적용합니다.';
     setTxt('mbPotTip', tipTxt);
   }
 
@@ -1001,7 +1133,7 @@
     if (st.power == null || dataMissing) {
       if (empty) {
         empty.hidden = false;
-        empty.textContent = dataMissing ? '사냥터 데이터(data/hunting.json)를 불러오지 못했어요. 잠시 후 다시 열어 주세요.' : '내 전투력을 입력하면 솔플 쾌적 사냥터(70~93%)와 동급·도전 사냥터(93~108%)를 추천해요.';
+        empty.textContent = dataMissing ? '사냥터 정보를 불러오지 못했어요. 잠시 후 다시 열어 주세요.' : '내 전투력을 입력하면 솔플 쾌적 사냥터(70~93%)와 동급·도전 사냥터(93~108%)를 추천해요.';
       }
       if (comfy) comfy.hidden = true; if (chal) chal.hidden = true; if (msg) msg.hidden = true;
       if (cList) cList.innerHTML = ''; if (hList) hList.innerHTML = '';
@@ -1038,7 +1170,7 @@
     const dblIn = $('#mbDbl'); if (dblIn) dblIn.checked = !!st.dbl;
     const potSel = $('#mbPotion'); if (potSel) potSel.value = String(st.potionMl);
     const setNum = (id, v) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = v == null ? '' : String(v); };
-    setNum('mbMana', st.mana); setNum('mbPower', st.power); setNum('mbMaxMana', st.maxMana); setNum('mbMaxHp', st.maxHp);
+    setNum('mbMana', st.mana); setNum('mbPower', st.power); setNum('mbMaxMana', st.maxMana); setNum('mbMaxHp', st.maxHp); setNum('mbHpRegen', st.hpRegen);
     if (B.renderedJob !== st.job) renderBuildSkills();
     const list = mbSkillsFor(st.job);
     const byName = {};
@@ -1087,6 +1219,7 @@
       else if (t.id === 'mbPower') { B.st.power = normPowerValue(t.value); saveBuild(); renderBuild(); }
       else if (t.id === 'mbMaxMana') { B.st.maxMana = normMaxMana(t.value); saveBuild(); renderBuild(); }
       else if (t.id === 'mbMaxHp') { B.st.maxHp = normMaxHp(t.value); saveBuild(); renderBuild(); }
+      else if (t.id === 'mbHpRegen') { B.st.hpRegen = normHpRegen(t.value); saveBuild(); renderBuild(); }
     });
     box.addEventListener('change', (e) => {
       const t = e.target; if (!t || !B.st) return;
@@ -1113,10 +1246,18 @@
         B.st.maxMana = normMaxMana(t.value); saveBuild(); renderBuild();
       } else if (t.id === 'mbMaxHp') {
         B.st.maxHp = normMaxHp(t.value); saveBuild(); renderBuild();
+      } else if (t.id === 'mbHpRegen') {
+        B.st.hpRegen = normHpRegen(t.value); saveBuild(); renderBuild();
       }
     });
     box.addEventListener('click', (e) => {
       const t = e.target; if (!t || !t.closest || !B.st) return;
+      const potRow = t.closest('[data-mb-pot-ml]');
+      if (potRow) {
+        const ml = Number(potRow.dataset.mbPotMl);
+        if (MB_POTIONS.some((p) => p.ml === ml)) { B.st.potionMl = ml; saveBuild(); renderBuild(); }
+        return;
+      }
       const stb = t.closest('[data-mb-stage-set]');
       if (stb) {
         const name = stb.dataset.mbStageFor; const k = Number(stb.dataset.mbStageSet);
@@ -1132,6 +1273,15 @@
         return;
       }
       if (t.closest('#mbClear')) { B.st.sel = []; saveBuild(); renderBuild(); }
+    });
+    box.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const t = e.target; if (!t || !t.closest || !B.st) return;
+      const potRow = t.closest('[data-mb-pot-ml]');
+      if (!potRow) return;
+      e.preventDefault();
+      const ml = Number(potRow.dataset.mbPotMl);
+      if (MB_POTIONS.some((p) => p.ml === ml)) { B.st.potionMl = ml; saveBuild(); renderBuild(); const again = document.querySelector('#mbPotTableBody [data-mb-pot-ml="' + ml + '"]'); if (again) again.focus(); }
     });
   }
 
@@ -1259,7 +1409,7 @@
       if (name === 'wardrobe') renderWardrobe();
       else { renderMana(); openBuild(); }
     }).catch(() => {
-      const msg = '<div class="esim-card"><p class="esim-empty">확률표(data/rates.json)를 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p></div>';
+      const msg = '<div class="esim-card"><p class="esim-empty">확률표를 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p></div>';
       if (pane) pane.innerHTML = msg;
     });
   }
@@ -1273,7 +1423,7 @@
     collManaKeys: COLL_MANA_KEYS,
     slots: SLOTS, armorSlots: ARMOR_SLOTS,
     // el-v25 세팅기
-    getBuild: () => { if (!B.st) B.st = readBuild(); return { st: Object.assign({}, B.st), calc: mbCompute(), skills: MB_SKILLS.length, grounds: MB_GROUNDS.length, rec24: B.rec24 ? B.rec24.slice() : null }; },
+    getBuild: () => { if (!B.st) B.st = readBuild(); return { st: Object.assign({}, B.st), calc: mbCompute(), potionCalc: B.st.maxHp != null ? mbPotionCalc(B.st) : null, potionTable: B.st.maxHp != null ? mbPotionTableRows(B.st) : null, skills: MB_SKILLS.length, grounds: MB_GROUNDS.length, rec24: B.rec24 ? B.rec24.slice() : null }; },
     readBuild, buildKey: K_BUILD, potions: MB_POTIONS
   };
 })();

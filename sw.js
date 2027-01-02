@@ -1,5 +1,5 @@
-/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v25: 마나회복 세팅기 — 인게임 값 직접 입력 · 스킬 I/II/III 단계 · 1분 타임라인 · 버티는 시간 · AI 물약 % · 방어구(갑옷) 마법부여 수급처 · 길드 연구 수동 선택 보존 · 전수 점검 수정) */
-const CACHE = 'el-v25';
+/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v26: 내부 파일 경로 숨김 + 최대 HP · 힐링 포션 AI 물약 % 실전 개선 — 체력회복(초당)·리메듐 보정 · HP 게이지 바 · 1~7ml 비교 표 · 마나회복 세팅기 기능 유지) */
+const CACHE = 'el-v26';
 const ASSETS = [
   './', './index.html', './css/style.css',
   './js/data.js', './js/mapdata.js', './js/sim.js', './js/sim-enh.js', './js/sim-res.js', './js/sim-calc.js', './js/collxlsx.js', './js/notices.js', './js/tips.js', './js/app.js',

@@ -2845,3 +2845,65 @@ html[data-theme="dark"] .mb-diff.is-bad { color: #ff9b8a; }
   .mb-rectext { font-size: 13.5px; }
   .mcalc-details .mcalc { padding: 0 6px 8px; }
 }
+
+/* ══════════ el-v26: 최대 HP · 힐링 포션 AI 물약 % 실전 개선 — 체력회복(초당)·리메듐 보정 · 0~100% HP 게이지 바 · 1~7ml 비교 표 ══════════ */
+.mb-hp-gauge { padding: 6px 4px 4px; border: 2px solid var(--line); border-radius: 3px; background: linear-gradient(180deg, var(--panel-2), var(--panel)); min-width: 0; overflow: hidden; }
+.mb-hp-track { position: relative; height: 18px; margin: 26px 8px 0; border: 2px solid var(--line); border-radius: 3px; background: linear-gradient(180deg, #e9ddba, #d9caa0); box-shadow: inset 0 1px 3px rgba(60, 42, 12, .25); }
+html[data-theme="dark"] .mb-hp-track { background: linear-gradient(180deg, #34422b, #26301d); }
+.mb-hp-fill { position: absolute; top: 0; bottom: 0; left: 0; border-right: 1px solid rgba(45, 90, 19, .55); border-radius: 1px 0 0 1px; background: linear-gradient(90deg, rgba(74, 133, 34, .42), rgba(210, 162, 60, .55)); pointer-events: none; }
+.mb-hp-tick { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(143, 104, 34, .45); pointer-events: none; }
+html[data-theme="dark"] .mb-hp-tick { background: rgba(217, 176, 85, .35); }
+.mb-hp-pin { position: absolute; top: 0; bottom: 0; width: 0; border-left: 3px solid; pointer-events: none; }
+.mb-hp-pin b { position: absolute; left: 0; transform: translateX(-50%); font-family: var(--font-px); font-size: 10.5px; font-weight: 700; line-height: 1.25; padding: 1px 5px; border: 1px solid; border-radius: 2px; white-space: nowrap; box-shadow: 0 1px 2px rgba(0, 0, 0, .18); }
+.mb-hp-pin.is-comfy { border-color: #2d7a1f; z-index: 2; }
+.mb-hp-pin.is-comfy b { bottom: 100%; margin-bottom: 4px; border-color: #2d7a1f; background: linear-gradient(180deg, #e6f2d2, #cfe6b0); color: #1f4a14; }
+.mb-hp-pin.is-hard { border-color: #c2410c; z-index: 1; }
+.mb-hp-pin.is-hard b { top: 100%; margin-top: 4px; border-color: #c2410c; background: linear-gradient(180deg, #fde3cf, #f7c9a6); color: #7c2d0c; }
+html[data-theme="dark"] .mb-hp-pin.is-comfy b { background: #24381c; color: #c8f0a8; }
+html[data-theme="dark"] .mb-hp-pin.is-hard b { background: #3d1a13; color: #ffc2b0; }
+.mb-hp-scale { position: relative; height: 14px; margin: 25px 8px 0; }
+.mb-hp-scale span { position: absolute; top: 0; transform: translateX(-50%); font-family: var(--font-px); font-size: 9.5px; line-height: 1; color: var(--ink-soft); white-space: nowrap; }
+.mb-hp-scale span:first-child { transform: none; margin-left: -3px; }
+.mb-hp-scale span:last-child { transform: translateX(-100%); margin-right: -3px; }
+
+.mb-pot-table-wrap { border: 2px solid var(--line); border-radius: 3px; background: var(--panel); overflow: hidden; min-width: 0; }
+.mb-pot-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; }
+.mb-pot-table th, .mb-pot-table td { padding: 5px 3px; text-align: center; border-bottom: 1px solid var(--line-soft); border-right: 1px solid var(--line-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mb-pot-table th:last-child, .mb-pot-table td:last-child { border-right: 0; }
+.mb-pot-table tbody tr:last-child td { border-bottom: 0; }
+.mb-pot-table thead th { background: linear-gradient(180deg, var(--olive), var(--olive-2)); color: #fffbe8; font-weight: 700; font-size: 10.5px; line-height: 1.25; white-space: normal; word-break: keep-all; }
+.mb-pot-table th:nth-child(1) { width: 11%; }
+.mb-pot-table th:nth-child(2) { width: 16%; }
+.mb-pot-table th:nth-child(3) { width: 14%; }
+.mb-pot-table th:nth-child(4) { width: 12%; }
+.mb-pot-table th:nth-child(5) { width: 12%; }
+.mb-pot-table th:nth-child(6) { width: 35%; }
+.mb-pot-row { cursor: pointer; }
+.mb-pot-row:hover { background: var(--panel-2); }
+.mb-pot-row:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.mb-pot-row.is-cur { background: linear-gradient(180deg, rgba(160, 152, 58, .42), rgba(122, 115, 38, .3)); }
+.mb-pot-row.is-cur td { font-weight: 700; color: var(--ink); }
+.mb-pot-row.is-cur .mb-pot-ml b { color: var(--accent-2); }
+html[data-theme="dark"] .mb-pot-row.is-cur { background: linear-gradient(180deg, rgba(138, 160, 72, .32), rgba(90, 106, 44, .26)); }
+html[data-theme="dark"] .mb-pot-row.is-cur .mb-pot-ml b { color: var(--accent); }
+.mb-pot-ml b { font-family: var(--font-disp); font-size: 12.5px; }
+.mb-pot-num { font-family: var(--font-px); font-size: 11px; color: var(--ink); }
+.mb-pot-flag { overflow: visible; }
+.mb-pot-badge { display: inline-block; padding: 0 4px; border: 1px solid; border-radius: 2px; font-size: 9.5px; font-weight: 700; line-height: 1.55; vertical-align: middle; white-space: nowrap; }
+.mb-pot-badge + .mb-pot-badge { margin-left: 2px; }
+.mb-pot-badge.is-cur { border-color: var(--olive-deep); background: var(--chip); color: var(--ink); }
+.mb-pot-badge.is-rec { border-color: var(--gold-deep); background: linear-gradient(180deg, var(--gold-bright), var(--gold)); color: #4a3208; }
+.mb-pot-none { color: var(--ink-soft); opacity: .6; }
+.mb-pot-formula { padding: 6px 8px; border: 1px dashed var(--line); border-radius: 3px; background: var(--panel); line-height: 1.55; }
+
+@media (max-width: 600px) {
+  .mb-hp-track { margin: 25px 6px 0; height: 16px; }
+  .mb-hp-scale { margin: 24px 6px 0; }
+  .mb-hp-pin b { font-size: 9.5px; padding: 0 4px; }
+  .mb-pot-table { font-size: 11px; }
+  .mb-pot-table th, .mb-pot-table td { padding: 4px 2px; }
+  .mb-pot-table thead th { font-size: 9.5px; }
+  .mb-pot-num { font-size: 10px; }
+  .mb-pot-ml b { font-size: 11.5px; }
+  .mb-pot-badge { font-size: 8.5px; padding: 0 3px; }
+}

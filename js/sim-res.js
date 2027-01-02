@@ -621,7 +621,7 @@
       <section class="res-card res-guide" id="resGuide">
         <div class="res-tophead">
           <h3 class="res-h">추천 가이드 — 빌드 프리셋 · 자리별 종결 옵션 · 잠금 손익 계산</h3>
-          <span class="res-note">확률은 rates.json 공식 확률표 그대로</span>
+          <span class="res-note">확률은 공식 확률표 그대로</span>
         </div>
         <div class="res-presets" id="resPresets">${presetsHTML}</div>
         ${appliedHTML}
