@@ -1,4 +1,8 @@
-/* ELANCIA_M el-v19 — 시뮬레이터 탭의 두 계산기
+/* ELANCIA_M el-v19 → el-v24 — 시뮬레이터 탭의 두 계산기
+ *  · el-v24 (#simPaneMana 바로 아래 #manaBuild · el_m_mana_build): 내 직업 · 마나회복 맞춤 스킬 세팅기 —
+ *      내 직업(7직업) · 내 마나회복 · 리메듐 단계 · 더블어택 + data/growth.json 액티브 스킬의 MP ÷ 쿨타임.
+ *      「내 마나에 딱 맞추기」 추천(버프·회복 → 저소모 기본 공격기 → 희귀 → 영웅 → 전설) · 전투 설정 팁.
+ *      「솔플 쾌적 사냥터 자동 추천」: data/hunting.json 24시간 필드(권장 전투력 70~93% TOP 3 · 93~108% TOP 2).
  *  · 의상실 마일스톤 계산기 (#simPaneWardrobe · el_m_wardrobe_sim)
  *      data/rates.json growth 의상실 마일스톤 표 2개(120단계 부위별 30단계 · 완성 합계 25종)를 그대로 사용.
  *      부위(상의·하의·투구·신발)별 보유 의상 0~30종 → 현재 받는 능력치 합계 · 다음 마일스톤 · 남은 개수 ·
@@ -43,6 +47,30 @@
     { key: 'ring2', label: '반지 2' }
   ];
   const ENCH_MAX = 0.5;
+
+  // ── el-v24: 내 직업 · 마나회복 맞춤 스킬 세팅기 · 솔플 쾌적 사냥터 자동 추천 ──
+  const K_BUILD = 'el_m_mana_build';
+  const MB_JOBS = ['무도가', '투사', '검사', '검객', '자객', '궁사', '악사'];
+  const MB_REMEDU_ORDER = ['none', 'I', 'II', 'III'];
+  // 리메듐: MP 6 · 재사용 8초(I) — II 7초 · III 6초는 공개 검산 기준(인게임 확인 권장)
+  const MB_REMEDU = {
+    none: { key: 'none', label: '미사용', mp: 0, cd: 0, perSec: 0 },
+    I: { key: 'I', label: 'I', mp: 6, cd: 8, perSec: 6 / 8 },
+    II: { key: 'II', label: 'II', mp: 6, cd: 7, perSec: 6 / 7 },
+    III: { key: 'III', label: 'III', mp: 6, cd: 6, perSec: 6 / 6 }
+  };
+  const MB_DBL_MP = 10;
+  const MB_DBL_CD = 180;
+  const MB_DBL_PER = MB_DBL_MP / MB_DBL_CD; // 10/180 = 0.0556/초 (화면 표시 0.06)
+  const MB_GRADE_RANK = { '일반': 1, '희귀': 2, '영웅': 3, '전설': 4 };
+  const MB_GRADE_ORDER = ['일반', '희귀', '영웅', '전설'];
+  const MB_MSG_COMBAT = '설정 → 전투 → 회복·버프 스킬 마나 무시 = 사용 · 스킬 사용 마나(이상) = 10~40%';
+  const B = { built: false, st: null, renderedJob: null };
+  let MB_SKILLS = [];
+  let MB_GROUNDS = [];
+  let MB_DATA_LOADED = false;
+  let growthPromise = null;
+  let huntPromise = null;
 
   // 수집품도감에서 마나회복 +0.1을 주는 36건 (data/collection.json 의 '분류|이름' 키 · 최대 +3.6)
   const COLL_MANA_KEYS = ['장비|명장의 투혼 II', '장비|강철의 한계점 I', '장비|강철의 한계점 II', '장비|강철의 한계점 V', '장비|강철의 한계점 VII', '장비|심연에서 건져낸 유산 VIII', '장비|심연에서 건져낸 유산 IX', '장비|심연에서 건져낸 유산 X', '장비|밤을 지배하는 자 V', '장비|밤을 지배하는 자 VI', '장비|영웅의 낡은 군상 XV', '아이템|로랜시아의 문제 해결사 V', '아이템|에필로리아 명예 시민 XIX', '아이템|남문 햇보리 IV', '아이템|돌틈 바위솔 II', '낚시|황금잉어 수집 III', '낚시|돌돔 수집 II', '낚시|철갑상어 수집 III', '낚시|잔잔한 호숫가 탐방 I', '낚시|잔잔한 호숫가 탐방 II', '낚시|숨겨진 바다 탐방 I', '낚시|숨겨진 바다 탐방 II', '수집품|코인 수집: 울보요정', '수집품|코인 수집: 유익인', '수집품|코인 수집: 오크 주술사', '수집품|코인 수집: 오크 경비병', '수집품|세계의 진실 I', '펫 수집|해를 삼킨 날개', '탈것 수집|다라이 한 쌍', '탈것 수집|파란 눈길', '탈것 수집|한겨울의 추격', '몬스터 코인|코인 수집: 울보요정', '몬스터 코인|코인 수집: 유익인', '몬스터 코인|코인 수집: 오크 주술사', '몬스터 코인|코인 수집: 오크 경비병', '몬스터 코인|세계의 진실 I'];
@@ -356,7 +384,8 @@
         <div class="esim-cardhead"><h4 class="esim-sub">6. 악사 패시브 영감 <small>하프 패시브(일반) — MP 회복 +0.3</small></h4><b class="mcalc-val" id="manaBardVal">+0.0</b></div>
         <div class="mcalc-checks"><label class="switch-row"><input type="checkbox" id="manaBard"> 악사 · 영감 습득 (+0.3)</label></div>
       </section>
-    </div>`;
+    </div>
+    <div class="mbuild" id="manaBuild"></div>`;
   }
 
   function renderMana(opts) {
@@ -419,6 +448,403 @@
     else if (id === 'manaRes12') { M.st.res12 = t.checked; saveMana(); renderMana({ syncGuild: false }); }
     else if (id === 'manaBard') { M.st.bard = t.checked; saveMana(); renderMana({ syncGuild: false }); }
     else if (id === 'manaGuild') { M.st.guild = clampInt(t.value, 0, 3, 0); M.guildOverride = true; saveMana(); renderMana({ syncGuild: false }); }
+  }
+
+  // ═══════════ el-v24: 내 직업 · 마나회복 맞춤 스킬 세팅기 (+ 솔플 쾌적 사냥터 추천) ═══════════
+  function loadGrowth() {
+    if (!growthPromise) {
+      growthPromise = fetch('./data/growth.json').then((r) => { if (!r.ok) throw new Error('growth ' + r.status); return r.json(); })
+        .catch((err) => { growthPromise = null; throw err; });
+    }
+    return growthPromise;
+  }
+  function loadHunting() {
+    if (!huntPromise) {
+      huntPromise = fetch('./data/hunting.json').then((r) => { if (!r.ok) throw new Error('hunting ' + r.status); return r.json(); })
+        .catch((err) => { huntPromise = null; throw err; });
+    }
+    return huntPromise;
+  }
+
+  function defaultBuild() { return { job: '투사', mana: null, remedu: 'none', dbl: false, sel: [], power: null }; }
+  function normManaValue(v) {
+    if (v === null || v === undefined || v === '') return null;
+    const n = Number(v);
+    if (!Number.isFinite(n) || n < 0) return null;
+    return Math.min(30, Math.round(n * 100) / 100);
+  }
+  function normPowerValue(v) {
+    if (v === null || v === undefined || v === '') return null;
+    const n = Number(v);
+    if (!Number.isFinite(n) || n <= 0) return null;
+    return Math.min(999999, Math.round(n));
+  }
+  function readBuild() {
+    const raw = store.json(K_BUILD, null);
+    const out = defaultBuild();
+    if (raw && typeof raw === 'object') {
+      if (MB_JOBS.indexOf(raw.job) >= 0) out.job = raw.job;
+      out.mana = normManaValue(raw.mana);
+      if (MB_REMEDU_ORDER.indexOf(raw.remedu) >= 0) out.remedu = raw.remedu;
+      out.dbl = !!raw.dbl;
+      out.sel = Array.isArray(raw.sel) ? raw.sel.map(String) : [];
+      out.power = normPowerValue(raw.power);
+    }
+    return out;
+  }
+  function saveBuild() { if (B.st) store.set(K_BUILD, JSON.stringify(B.st)); }
+
+  // data/growth.json skills — 해당 직업 kind === '액티브' 스킬만 MP ÷ 쿨타임으로 계산
+  function parseActiveSkills(json) {
+    const sk = json && json.skills;
+    if (!sk || !Array.isArray(sk.cols) || !Array.isArray(sk.rows)) return null;
+    const I = {};
+    sk.cols.forEach((c, i) => { I[c] = i; });
+    const out = [];
+    sk.rows.forEach((r, idx) => {
+      if (!Array.isArray(r) || r[I.kind] !== '액티브') return;
+      const job = String(r[I.job] || '');
+      if (MB_JOBS.indexOf(job) < 0) return;
+      const m = /재사용\s*([\d.]+)\s*초\s*·\s*MP\s*([\d.]+)/.exec(String(r[I.reuse] || ''));
+      if (!m) return;
+      const cd = parseFloat(m[1]); const mp = parseFloat(m[2]);
+      if (!(cd > 0) || !(mp >= 0)) return;
+      out.push({ job, name: String(r[I.name] || ''), grade: String(r[I.grade] || ''), mp, cd, perSec: mp / cd, effect: String(r[I.effect] || ''), order: idx });
+    });
+    return out;
+  }
+  function mbIsAttack(effect) { return /공격력\s*[\d.]+%/.test(effect); }
+  function mbIsSupport(s) {
+    return !mbIsAttack(s.effect) && (/초(?:간| 동안)/.test(s.effect) || /회복|치유|소환/.test(s.effect));
+  }
+  function mbTier(s) {
+    if (mbIsSupport(s)) return 0;
+    return MB_GRADE_RANK[s.grade] || 5;
+  }
+  function mbSortCmp(a, b) { return (mbTier(a) - mbTier(b)) || (a.perSec - b.perSec) || (a.order - b.order); }
+  function mbSkillsFor(job) { return MB_SKILLS.filter((s) => s.job === job); }
+  function mbSortedSkills(job) { return mbSkillsFor(job).slice().sort(mbSortCmp); }
+  function mbRoleLabel(s) {
+    if (mbIsSupport(s)) return '버프·회복';
+    return s.grade === '일반' ? '기본 공격' : '공격';
+  }
+  function mbFmt2(n) { return (Math.round(n * 100) / 100).toFixed(2); }
+
+  function mbCompute() {
+    const st = B.st; if (!st) return null;
+    const rm = MB_REMEDU[st.remedu] || MB_REMEDU.none;
+    const dbl = st.dbl ? MB_DBL_PER : 0;
+    const base = rm.perSec + dbl;
+    const list = mbSkillsFor(st.job);
+    const picked = list.filter((s) => st.sel.indexOf(s.name) >= 0);
+    const skillSum = picked.reduce((a, s) => a + s.perSec, 0);
+    const need = base + skillSum;
+    const hasMana = st.mana != null;
+    const mine = hasMana ? st.mana : 0;
+    const diff = mine - need;
+    const dR = Math.round(diff * 100) / 100;
+    let status = 'empty';
+    if (hasMana) status = dR === 0 ? 'exact' : (dR > 0 ? 'ok' : (dR >= -0.3 ? 'warn' : 'bad'));
+    return { rm, base, dbl, skillSum, need, mine, hasMana, dR, status, list, picked };
+  }
+
+  // data/hunting.json grounds — 24시간 사냥 가능한 필드만(던전·광산·수련장·길드던전 제외)
+  function parseHunting(json) {
+    if (!json || !Array.isArray(json.groundCols) || !Array.isArray(json.grounds)) return null;
+    const I = {};
+    json.groundCols.forEach((c, i) => { I[c] = i; });
+    const out = [];
+    json.grounds.forEach((r, idx) => {
+      if (!Array.isArray(r)) return;
+      const region = String(r[I.region] || '');
+      if (region !== '로랜시아' && !/필드$/.test(region)) return;
+      const cp = Number(r[I.cp]); const count = Number(r[I.count]); const density = Number(r[I.density]);
+      if (!Number.isFinite(cp) || cp <= 0) return;
+      out.push({
+        name: String(r[I.name] || ''), region, lv: String(r[I.lv] || ''), cp,
+        count: Number.isFinite(count) ? count : 0, density: Number.isFinite(density) ? density : 0,
+        rank: Number(r[I.rank]) || idx
+      });
+    });
+    return out;
+  }
+  function mbFmtDensity(d) { return Number(d).toLocaleString('ko-KR', { maximumFractionDigits: 2 }); }
+  function huntReco(power) {
+    const sorted = MB_GROUNDS.slice().sort((a, b) => (b.density - a.density) || (b.count - a.count) || (a.rank - b.rank));
+    const comfy = []; const chal = [];
+    sorted.forEach((g) => {
+      const p100 = g.cp * 100;
+      if (p100 >= power * 70 && p100 <= power * 93) comfy.push(g);
+      else if (p100 > power * 93 && p100 <= power * 108) chal.push(g);
+    });
+    return { comfy: comfy.slice(0, 3), chal: chal.slice(0, 2) };
+  }
+
+  function buildBuildUI() {
+    const box = $('#manaBuild'); if (!box) return;
+    const jobOpts = MB_JOBS.map((j) => `<option value="${j}">${j}</option>`).join('');
+    box.innerHTML = `<section class="esim-card" id="mbCard">
+        <div class="esim-cardhead">
+          <h3 class="esim-h">내 직업 · 마나회복 맞춤 스킬 세팅기</h3>
+          <span class="esim-note">data/growth.json 액티브 스킬을 그대로 불러와 MP ÷ 쿨타임으로 계산</span>
+        </div>
+        <div class="mb-inputs">
+          <label class="esim-inline">내 직업 <select id="mbJob" aria-label="내 직업">${jobOpts}</select></label>
+          <label class="esim-inline">내 마나회복 <input type="number" id="mbMana" min="0" max="30" step="0.1" inputmode="decimal" placeholder="예: 1.2" aria-label="내 마나회복 수치"></label>
+          <button type="button" class="btn small" id="mbImport">수급 계산기 값 가져오기</button>
+        </div>
+        <p class="esim-hint" id="mbImportNote"></p>
+        <div class="mb-inputs">
+          <label class="esim-inline">리메듐 <select id="mbRemedu" aria-label="리메듐 단계">
+            <option value="none">미사용</option>
+            <option value="I">I (6/8s = 0.75/초)</option>
+            <option value="II">II (6/7s ≈ 0.86/초)</option>
+            <option value="III">III (6/6s = 1.00/초)</option>
+          </select></label>
+          <label class="switch-row"><input type="checkbox" id="mbDbl"> 더블어택 (10/180s = 0.06/초)</label>
+        </div>
+        <p class="esim-hint" id="mbRemeduNote">리메듐 II 7초 · III 6초는 공개 검산 기준(인게임 확인 권장)</p>
+        <div class="esim-statgrid">
+          <div class="esim-stat esim-stat-lv"><span>선택 스킬 총 필요</span><b id="mbNeed">0.00/초</b></div>
+          <div class="esim-stat"><span>내 마나회복</span><b id="mbMineOut">—</b></div>
+          <div class="esim-stat"><span>리메듐</span><b id="mbRemOut">0.00</b></div>
+          <div class="esim-stat"><span>더블어택</span><b id="mbDblOut">0.00</b></div>
+          <div class="esim-stat"><span>직업 스킬</span><b id="mbSkillOut">0.00</b></div>
+        </div>
+        <p class="mb-verdict" id="mbVerdict">내 마나회복을 입력하면 여유·부족을 바로 알려드려요</p>
+        <p class="mb-verdict-sub" id="mbVerdictSub"></p>
+        <div class="mb-acts">
+          <button type="button" class="btn small primary" id="mbRecommend">내 마나에 딱 맞추기</button>
+          <button type="button" class="btn small ghost" id="mbClear">체크 해제</button>
+        </div>
+        <p class="mb-recmsg" id="mbRecMsg" hidden></p>
+        <p class="mb-combat-tip" id="mbCombatTip">전투 설정 팁 — <b>설정 → 전투</b> → 회복·버프 스킬 마나 무시 = 사용 · 스킬 사용 마나(이상) = 10~40%</p>
+        <p class="esim-hint" id="mbNote">스킬 1단계·쿨마다 사용 기준 (스킬 단계 상승 시 쿨 감소로 필요 수치 상승 가능, MP 포션·인게임 틱 차이 참고)</p>
+      </section>
+      <section class="esim-card" id="mbSkillCard">
+        <div class="esim-cardhead">
+          <h4 class="esim-sub">내 직업 액티브 스킬 <small id="mbJobNote">추천 우선순 버프·회복 → 저소모 기본 공격기 → 희귀 → 영웅 → 전설</small></h4>
+          <b class="mcalc-val" id="mbSkillCount">0 / 0</b>
+        </div>
+        <div class="mb-skills" id="mbSkills"></div>
+      </section>
+      <section class="esim-card" id="mbHuntCard">
+        <div class="esim-cardhead">
+          <h4 class="esim-sub">솔플 쾌적 사냥터 자동 추천 <small>data/hunting.json 권장 전투력 구간으로 뽑아요</small></h4>
+        </div>
+        <div class="mb-inputs">
+          <label class="esim-inline">내 전투력 <input type="number" id="mbPower" min="0" max="999999" step="100" inputmode="numeric" placeholder="예: 5400" aria-label="내 전투력"></label>
+        </div>
+        <p class="esim-hint" id="mbHuntEmpty">내 전투력을 입력하면 솔플 쾌적 사냥터(70~93%)와 동급·도전 사냥터(93~108%)를 추천해요.</p>
+        <div class="mb-hunt-group" id="mbHuntComfy" hidden>
+          <div class="mb-hunt-head"><b>솔플 쾌적 사냥터 TOP 3</b><small>권장 전투력 70~93% — 빠르고 덜 아픈 24시간 AI 최적화 구간</small></div>
+          <ul class="mb-hunt-list" id="mbHuntComfyList"></ul>
+        </div>
+        <div class="mb-hunt-group" id="mbHuntChal" hidden>
+          <div class="mb-hunt-head"><b>동급 · 도전 사냥터 TOP 2</b><small>권장 전투력 93~108% — 조금 더 빡센 도전 구간</small></div>
+          <ul class="mb-hunt-list" id="mbHuntChalList"></ul>
+        </div>
+        <p class="mb-hunt-msg" id="mbHuntMsg" hidden></p>
+        <p class="mb-hunt-mana" id="mbHuntManaTip" hidden>현재 마나 부족 — 솔플 시 1~2단계 낮은 쾌적 사냥터 권장 + 리메듐 마나 무시 설정</p>
+        <p class="esim-hint" id="mbHuntNote">정렬: 밀집도 내림차순 → 마리수 내림차순 · 200마리 이상은 「몰림 주의」 · 던전·광산·수련장·길드던전 제외한 24시간 필드 기준</p>
+      </section>`;
+  }
+
+  function renderBuildSkills() {
+    const box = $('#mbSkills'); if (!box || !B.st) return;
+    const list = mbSortedSkills(B.st.job);
+    box.innerHTML = list.length
+      ? list.map((s) => {
+        const gi = MB_GRADE_ORDER.indexOf(s.grade);
+        return `<label class="mb-skill" data-mb-row="${s.name}">
+          <input type="checkbox" data-mb-skill="${s.name}">
+          <span class="esim-tag mb-grade mb-g-${gi >= 0 ? gi : 'x'}">${s.grade}</span>
+          <span class="mb-skill-main">
+            <span class="mb-skill-name">${s.name} <small class="mb-role">${mbRoleLabel(s)}</small></span>
+            <span class="mb-skill-calc">MP ${s.mp} / ${s.cd}초 → <b>${mbFmt2(s.perSec)}/초</b></span>
+            <span class="mb-skill-eff">${s.effect}</span>
+          </span>
+        </label>`;
+      }).join('')
+      : '<p class="esim-empty">이 직업의 액티브 스킬을 growth.json에서 찾지 못했어요.</p>';
+    B.renderedJob = B.st.job;
+  }
+
+  function renderHunt(c) {
+    const st = B.st;
+    const empty = $('#mbHuntEmpty'); const comfy = $('#mbHuntComfy'); const chal = $('#mbHuntChal');
+    const msg = $('#mbHuntMsg'); const tip = $('#mbHuntManaTip');
+    const cList = $('#mbHuntComfyList'); const hList = $('#mbHuntChalList'); const note = $('#mbHuntNote');
+    if (note) note.textContent = '정렬: 밀집도 내림차순 → 마리수 내림차순 · 200마리 이상은 「몰림 주의」 · ' + (MB_GROUNDS.length ? `24시간 필드 ${MB_GROUNDS.length}곳` : '24시간 필드') + '(던전·광산·수련장·길드던전 제외) 기준';
+    const deficit = !!(c && c.hasMana && (c.status === 'warn' || c.status === 'bad'));
+    if (tip) tip.hidden = !(deficit && st.power != null);
+    const dataMissing = MB_GROUNDS.length === 0;
+    if (st.power == null || dataMissing) {
+      if (empty) {
+        empty.hidden = false;
+        empty.textContent = dataMissing ? '사냥터 데이터(data/hunting.json)를 불러오지 못했어요. 잠시 후 다시 열어 주세요.' : '내 전투력을 입력하면 솔플 쾌적 사냥터(70~93%)와 동급·도전 사냥터(93~108%)를 추천해요.';
+      }
+      if (comfy) comfy.hidden = true; if (chal) chal.hidden = true; if (msg) msg.hidden = true;
+      if (cList) cList.innerHTML = ''; if (hList) hList.innerHTML = '';
+      return;
+    }
+    if (empty) empty.hidden = true;
+    const rec = huntReco(st.power);
+    const draw = (listEl, groupEl, arr, noneText) => {
+      if (!listEl || !groupEl) return;
+      groupEl.hidden = false;
+      if (!arr.length) { listEl.innerHTML = `<li class="mb-hunt-none">${noneText}</li>`; return; }
+      listEl.innerHTML = arr.map((g) => {
+        const ratio = Math.round(g.cp / st.power * 100);
+        const warn = g.count >= 200 ? '<span class="mb-hunt-warn">몰림 주의</span>' : '';
+        return `<li class="mb-hunt-row" data-hunt-name="${g.name}">
+          <div class="mb-hunt-top"><b class="mb-hunt-name">${g.name}</b>${warn}<span class="mb-hunt-ratio">권장 ${ratio}%</span></div>
+          <div class="mb-hunt-meta"><span class="esim-tag">${g.region}</span><span class="esim-tag">${g.lv}</span><span class="mb-hunt-stat">권장 전투력 <b>${fmt(g.cp)}</b></span><span class="mb-hunt-stat">${fmt(g.count)}마리</span><span class="mb-hunt-stat">밀집도 ${mbFmtDensity(g.density)}</span></div>
+        </li>`;
+      }).join('');
+    };
+    draw(cList, comfy, rec.comfy, '이 구간(70~93%)에 맞는 필드 사냥터가 없어요.');
+    draw(hList, chal, rec.chal, '이 구간(93~108%)에 맞는 필드 사냥터가 없어요.');
+    if (msg) {
+      msg.hidden = (rec.comfy.length + rec.chal.length) > 0;
+      msg.textContent = '이 전투력에 맞는 구간(70~108%)의 필드 사냥터가 없어요 — 내 전투력을 다시 확인해 주세요.';
+    }
+  }
+
+  function renderBuild() {
+    if (!B.built || !B.st) return;
+    const st = B.st;
+    const jobSel = $('#mbJob'); if (jobSel) jobSel.value = st.job;
+    const remSel = $('#mbRemedu'); if (remSel) remSel.value = st.remedu;
+    const dblIn = $('#mbDbl'); if (dblIn) dblIn.checked = !!st.dbl;
+    const manaIn = $('#mbMana'); if (manaIn && document.activeElement !== manaIn) manaIn.value = st.mana == null ? '' : String(st.mana);
+    const powIn = $('#mbPower'); if (powIn && document.activeElement !== powIn) powIn.value = st.power == null ? '' : String(st.power);
+    if (B.renderedJob !== st.job) renderBuildSkills();
+    $$('#mbSkills input[data-mb-skill]').forEach((el) => { el.checked = st.sel.indexOf(el.dataset.mbSkill) >= 0; });
+    const c = mbCompute();
+    if (!c) return;
+    const setTxt = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+    setTxt('mbNeed', mbFmt2(c.need) + '/초');
+    setTxt('mbMineOut', c.hasMana ? mbFmt2(c.mine) + '/초' : '—');
+    setTxt('mbRemOut', mbFmt2(c.rm.perSec));
+    setTxt('mbDblOut', mbFmt2(c.dbl));
+    setTxt('mbSkillOut', mbFmt2(c.skillSum));
+    setTxt('mbSkillCount', `${c.picked.length} / ${c.list.length}`);
+    const v = $('#mbVerdict');
+    if (v) {
+      v.className = 'mb-verdict';
+      if (!c.hasMana) { v.classList.add('is-empty'); v.textContent = '내 마나회복을 입력하면 여유·부족을 바로 알려드려요'; }
+      else if (c.status === 'exact') { v.classList.add('is-exact'); v.textContent = '딱 맞음'; }
+      else if (c.status === 'ok') { v.classList.add('is-ok'); v.textContent = `여유 +${c.dR.toFixed(2)}`; }
+      else { v.classList.add(c.status === 'bad' ? 'is-bad' : 'is-warn'); v.textContent = `부족 -${Math.abs(c.dR).toFixed(2)}`; }
+    }
+    const sub = $('#mbVerdictSub');
+    if (sub) sub.textContent = c.hasMana
+      ? `필요 ${mbFmt2(c.need)}/초 · 내 마나회복 ${mbFmt2(c.mine)}/초 (리메듐 ${mbFmt2(c.rm.perSec)} + 더블어택 ${mbFmt2(c.dbl)} + 선택 스킬 ${c.picked.length}개 ${mbFmt2(c.skillSum)})`
+      : '';
+    const tip = $('#mbCombatTip');
+    if (tip) tip.classList.toggle('is-alert', !!(c.hasMana && (c.status === 'warn' || c.status === 'bad')));
+    renderHunt(c);
+  }
+
+  function clearBuildMsg() {
+    const m = $('#mbRecMsg'); if (m) { m.hidden = true; m.textContent = ''; }
+    const n = $('#mbImportNote'); if (n) n.textContent = '';
+  }
+
+  function recommendBuild() {
+    const st = B.st; if (!st) return;
+    const msg = $('#mbRecMsg');
+    const show = (t) => { if (msg) { msg.hidden = false; msg.textContent = t; } };
+    if (st.mana == null) { show('내 마나회복을 먼저 입력해 주세요 — 숫자를 넣으면 그 수치에 딱 맞게 스킬을 자동으로 체크해요.'); return; }
+    const rm = MB_REMEDU[st.remedu] || MB_REMEDU.none;
+    const dbl = st.dbl ? MB_DBL_PER : 0;
+    const mine = st.mana;
+    const base = rm.perSec + dbl;
+    if (base > mine + 1e-9) {
+      st.sel = [];
+      saveBuild();
+      if (rm.perSec > mine + 1e-9) show('리메듐 단계만으로도 내 수치를 넘습니다 — 리메듐을 낮추거나 ' + MB_MSG_COMBAT + ' 로 조절해 보세요.');
+      else show('리메듐 + 더블어택만으로도 내 수치를 넘습니다 — 더블어택을 끄거나 리메듐을 낮추고 ' + MB_MSG_COMBAT + ' 로 조절해 보세요.');
+      renderBuild();
+      return;
+    }
+    const sel = []; let cur = base;
+    mbSortedSkills(st.job).forEach((s) => { if (cur + s.perSec <= mine + 1e-9) { sel.push(s.name); cur += s.perSec; } });
+    st.sel = sel;
+    saveBuild();
+    const dR = Math.round((mine - cur) * 100) / 100;
+    const verdict = dR === 0 ? '딱 맞음' : dR > 0 ? `여유 +${dR.toFixed(2)}` : `부족 -${Math.abs(dR).toFixed(2)}`;
+    if (!sel.length) show(`추천 완료 — 더 켤 수 있는 직업 스킬 없음 (총 필요 ${mbFmt2(cur)}/초 · ${verdict})`);
+    else show(`추천 완료 — ${sel.join(' · ')} (총 필요 ${mbFmt2(cur)}/초 · ${verdict})`);
+    renderBuild();
+  }
+
+  function bindBuild() {
+    const box = $('#manaBuild'); if (!box || box.dataset.bound === '1') return;
+    box.dataset.bound = '1';
+    box.addEventListener('input', (e) => {
+      const t = e.target; if (!t || !B.st) return;
+      if (t.id === 'mbMana') { B.st.mana = normManaValue(t.value); clearBuildMsg(); saveBuild(); renderBuild(); }
+      else if (t.id === 'mbPower') { B.st.power = normPowerValue(t.value); saveBuild(); renderBuild(); }
+    });
+    box.addEventListener('change', (e) => {
+      const t = e.target; if (!t || !B.st) return;
+      if (t.dataset && t.dataset.mbSkill) {
+        const name = t.dataset.mbSkill;
+        const cur = Array.isArray(B.st.sel) ? B.st.sel.slice() : [];
+        const i = cur.indexOf(name);
+        if (t.checked) { if (i < 0) cur.push(name); } else if (i >= 0) cur.splice(i, 1);
+        B.st.sel = cur; clearBuildMsg(); saveBuild(); renderBuild();
+      } else if (t.id === 'mbJob') {
+        if (MB_JOBS.indexOf(t.value) >= 0) { B.st.job = t.value; B.st.sel = []; clearBuildMsg(); saveBuild(); renderBuild(); }
+      } else if (t.id === 'mbRemedu') {
+        if (MB_REMEDU_ORDER.indexOf(t.value) >= 0) { B.st.remedu = t.value; clearBuildMsg(); saveBuild(); renderBuild(); }
+      } else if (t.id === 'mbDbl') {
+        B.st.dbl = !!t.checked; clearBuildMsg(); saveBuild(); renderBuild();
+      } else if (t.id === 'mbMana') {
+        B.st.mana = normManaValue(t.value); clearBuildMsg(); saveBuild(); renderBuild();
+      } else if (t.id === 'mbPower') {
+        B.st.power = normPowerValue(t.value); saveBuild(); renderBuild();
+      }
+    });
+    box.addEventListener('click', (e) => {
+      const t = e.target; if (!t || !t.closest || !B.st) return;
+      if (t.closest('#mbImport')) {
+        if (!M.st) M.st = readMana();
+        const s = manaState();
+        const v = Math.round(s.totalT) / 10;
+        B.st.mana = normManaValue(v);
+        saveBuild(); renderBuild();
+        const n = $('#mbImportNote');
+        if (n) n.textContent = `수급 계산기 현재 합계 ${fmtManaTenths(s.totalT)} → 내 마나회복 ${v.toFixed(1)} 칸에 넣었어요`;
+        return;
+      }
+      if (t.closest('#mbRecommend')) { recommendBuild(); return; }
+      if (t.closest('#mbClear')) { B.st.sel = []; clearBuildMsg(); saveBuild(); renderBuild(); }
+    });
+  }
+
+  function openBuild() {
+    if (!B.st) B.st = readBuild();
+    if (!$('#manaBuild')) return;
+    if (!B.built) {
+      if (!$('#mbCard')) buildBuildUI();
+      B.built = true;
+      B.renderedJob = null;
+      bindBuild();
+    }
+    if (!MB_DATA_LOADED) {
+      Promise.all([loadGrowth().catch(() => null), loadHunting().catch(() => null)]).then((res) => {
+        const g = res[0]; const h = res[1];
+        if (g) { const ps = parseActiveSkills(g); if (ps) MB_SKILLS = ps; }
+        if (h) { const pg = parseHunting(h); if (pg) MB_GROUNDS = pg; }
+        if (g && h) MB_DATA_LOADED = true;
+        B.renderedJob = null;
+        if (B.built && B.st) renderBuild();
+      });
+    }
+    renderBuild();
   }
 
   // ── 이벤트 ──
@@ -488,7 +914,7 @@
     if (!pane) return;
     if (W.built && M.built) {
       if (name === 'wardrobe') { W.lv = readWardrobe(); renderWardrobe(); }
-      else renderMana({ syncGuild: true });
+      else { renderMana({ syncGuild: true }); openBuild(); }
       return;
     }
     loadRates().then((json) => {
@@ -501,7 +927,8 @@
       if (!M.built) buildManaUI();
       M.built = true;
       bindOnce();
-      if (name === 'wardrobe') renderWardrobe(); else renderMana({ syncGuild: true });
+      if (name === 'wardrobe') renderWardrobe();
+      else { renderMana({ syncGuild: true }); openBuild(); }
     }).catch(() => {
       const msg = '<div class="esim-card"><p class="esim-empty">확률표(data/rates.json)를 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p></div>';
       if (pane) pane.innerHTML = msg;
@@ -515,6 +942,9 @@
     getMana: () => { if (!M.st) M.st = readMana(); return manaState(); },
     readWardrobe, readCollManaCount, readGuildLevel,
     collManaKeys: COLL_MANA_KEYS,
-    slots: SLOTS
+    slots: SLOTS,
+    // el-v24 세팅기
+    getBuild: () => { if (!B.st) B.st = readBuild(); return { st: Object.assign({}, B.st), calc: mbCompute(), skills: MB_SKILLS.length, grounds: MB_GROUNDS.length }; },
+    readBuild, buildKey: K_BUILD
   };
 })();

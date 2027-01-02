@@ -1,5 +1,5 @@
-/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v23: 꿀팁 게시판 24편 — 전 직업 스킬북 총정리 · 공용 기본→중·후반 · 제작 성공률/재료 · 길드 코인 상점 11종 · 보스 드롭 · 7직업 전체 스킬) */
-const CACHE = 'el-v23';
+/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v24: 시뮬레이터 → 마나회복 내 직업 · 마나회복 맞춤 스킬 세팅기 · 솔플 쾌적 사냥터 자동 추천 · 꿀팁 #6 방어구·장신구(갑옷) 마법부여 보정) */
+const CACHE = 'el-v24';
 const ASSETS = [
   './', './index.html', './css/style.css',
   './js/data.js', './js/mapdata.js', './js/sim.js', './js/sim-enh.js', './js/sim-res.js', './js/sim-calc.js', './js/collxlsx.js', './js/notices.js', './js/tips.js', './js/app.js',
