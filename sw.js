@@ -1,5 +1,5 @@
-/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v24: 시뮬레이터 → 마나회복 내 직업 · 마나회복 맞춤 스킬 세팅기 · 솔플 쾌적 사냥터 자동 추천 · 꿀팁 #6 방어구·장신구(갑옷) 마법부여 보정) */
-const CACHE = 'el-v24';
+/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v25: 마나회복 세팅기 — 인게임 값 직접 입력 · 스킬 I/II/III 단계 · 1분 타임라인 · 버티는 시간 · AI 물약 % · 방어구(갑옷) 마법부여 수급처 · 길드 연구 수동 선택 보존 · 전수 점검 수정) */
+const CACHE = 'el-v25';
 const ASSETS = [
   './', './index.html', './css/style.css',
   './js/data.js', './js/mapdata.js', './js/sim.js', './js/sim-enh.js', './js/sim-res.js', './js/sim-calc.js', './js/collxlsx.js', './js/notices.js', './js/tips.js', './js/app.js',

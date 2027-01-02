@@ -7,6 +7,15 @@
  */
 window.EL_NOTICES = [
   {
+    id: 'notice-songwendang',
+    tag: '공지',
+    title: '새해맞이 축제 소원등 재화 사용 기한 안내 (2027-01-07 09:00)',
+    date: '26/12/30',
+    version: '1.2.6',
+    summary: '새해맞이 축제 소원등 교환소에서 받은 소원등 재화는 2027-01-07 09:00까지 사용할 수 있어요. 기한이 지나면 자동 소멸되니 교환소에서 한복 4부위 · 새해 풍등 6종을 미리 교환해 두세요.',
+    url: 'https://hub.el.gameduo.net/ko'
+  },
+  {
     id: 'patch-1-2-6',
     tag: '업데이트',
     title: '세르니카 대륙 오픈 · 보스 3종 · 공명 8단계 · 새해맞이 축제',
@@ -19,7 +28,7 @@ window.EL_NOTICES = [
     id: 'patch-1-2-5',
     tag: '업데이트',
     title: '개인방 · 뒤틀린 맹약의 미궁 자동 이동 · 월드맵 [내 위치]',
-    date: '26/12/21',
+    date: '26/12/22',
     version: '1.2.5',
     summary: '개인방, 뒤틀린 맹약의 미궁 자동 이동, 월드맵 [내 위치] 표시가 추가된 업데이트입니다.',
     url: 'https://hub.el.gameduo.net/ko'
@@ -51,13 +60,4 @@ window.EL_NOTICES = [
     summary: '보트와 고요한 내해, 우호 길드가 추가된 업데이트입니다.',
     url: 'https://hub.el.gameduo.net/ko'
   },
-  {
-    id: 'notice-songwendang',
-    tag: '공지',
-    title: '새해맞이 축제 소원등 재화 사용 기한 안내 (2027-01-07 09:00)',
-    date: '26/12/30',
-    version: '1.2.6',
-    summary: '새해맞이 축제 소원등 교환소에서 받은 소원등 재화는 2027-01-07 09:00까지 사용할 수 있어요. 기한이 지나면 자동 소멸되니 교환소에서 한복 4부위 · 새해 풍등 6종을 미리 교환해 두세요.',
-    url: 'https://hub.el.gameduo.net/ko'
-  }
 ];

@@ -226,7 +226,7 @@
     el.innerHTML = `
     <div class="paper-head">
       <h3>유효 쿠폰</h3>
-      <span class="paper-badge">확인 2026-12-30</span>
+      <span class="paper-badge">확인 ${esc(D.META.checkedAt)}</span>
     </div>
     <div class="coupon-stack">${D.COUPONS.map((c) => couponHTML(c, false)).join('')}</div>
     <p class="coupon-warn">출처 불명 블로그 코드와 기한이 지난 출시 쿠폰은 모두 제외했어요. 공식 게임 허브(<a href="${esc(D.META.hubUrl)}" target="_blank" rel="noopener">hub.el.gameduo.net/ko</a>)의 <b>코드 교환</b>에 입력하고, 받을 서버·캐릭터를 정확히 고르세요.</p>`;
@@ -1688,7 +1688,7 @@
       return `<div class="cx-row" data-cx-row="${i}" data-cx-modal="1" role="button" tabindex="0">
         <span class="cx-rank">${r[0] != null ? '#' + r[0] : '-'}</span>
         <span class="cx-main"><b class="cx-name">${esc(r[1])}</b><small>${esc([r[2], r[5], r[3] != null ? '마릿수 ' + fmtNum(r[3]) : '', r[4] != null ? '빽빽함 ' + r[4] : ''].filter(Boolean).join(' · '))}</small></span>
-        <span class="cx-side">${r[6] != null ? '권장 CP ' + fmtNum(r[6]) : ''}</span>
+        <span class="cx-side">${r[6] != null ? '권장 전투력 ' + fmtNum(r[6]) : ''}</span>
       </div>`;
     }
     if (tab === 'echo') {
@@ -4381,7 +4381,7 @@
       </div>`;
     }).join('');
     box.innerHTML = `<div class="todo-picker-sec">
-        <div class="todo-picker-head"><b>일일 의뢰 <small>${fmtNum(reqs.length)}종</small></b><button type="button" class="btn small primary" id="todoAddAllReq" ${allOn ? 'disabled' : ''}>일일 의뢰 8종 전부 담기</button></div>
+        <div class="todo-picker-head"><b>일일 의뢰 <small>${fmtNum(reqs.length)}종</small></b><button type="button" class="btn small primary" id="todoAddAllReq" ${allOn ? 'disabled' : ''}>일일 의뢰 8종 전부 담기 (매일 할 일 5 + 의뢰판 목표 3)</button></div>
         ${reqRows}
       </div>
       <div class="todo-picker-sec">
