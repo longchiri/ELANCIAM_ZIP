@@ -1,4 +1,7 @@
-/* ELANCIA_M el-v19 → el-v26 — 시뮬레이터 탭의 계산기
+/* ELANCIA_M el-v19 → el-v27 — 시뮬레이터 탭의 계산기
+ *  · el-v27 (#mbRecSummary · #mbPlanApply): 7직업 스킬 자동 추천 — 마나회복(초당) · 최대마나 · 단계(I/II/III) · 리메듐 · 더블어택 기준 24시간 예산으로
+ *      ✅ 유지 / ⚠️ 고민 / ❌ OFF 분류 배지 + 스킬별 초당 MP · 순수지 · 추천 이유 한 줄 · 원클릭 「추천 조합 적용」 · 24시간 예산 그리디를 mbPlan24 와 공유.
+ *      마나 · 전투력 화면에서 도구 → 계산기 「실측 사냥터 A vs B & 24시간 물약값」으로 가는 계산기 바로가기 버튼.
  *  · el-v26 (#mbHpCard): 최대 HP · 힐링 포션 AI 물약 % 실전 보정 — 체력회복(초당)(#mbHpRegen · el_m_mana_build.hpRegen) ·
  *      리메듐 회복(15 + 최대 MP × 15% ÷ 8/7/6초, II/III는 I과 같은 값으로 보수 적용) → 보조 회복 보정(최대 +15%p) ·
  *      0~100% HP 게이지 바(평소·빡센 마커) · 1~7ml 한눈에 비교 표(행 클릭 즉시 ml 변경 · 8~15% 구간 추천 ml 배지) ·
@@ -100,6 +103,10 @@
   const MB_GRADE_RANK = { '일반': 1, '희귀': 2, '영웅': 3, '전설': 4 };
   const MB_GRADE_ORDER = ['일반', '희귀', '영웅', '전설'];
   const MB_MSG_COMBAT = '설정 → 전투 → 회복·버프 스킬 마나 무시 = 사용 · 스킬 사용 마나(이상) = 10~40%';
+  // el-v27: 7직업 스킬 자동 추천 — ✅ 유지 / ⚠️ 고민 / ❌ OFF
+  const MB_REC_LABEL = { keep: '✅ 유지', think: '⚠️ 고민', off: '❌ OFF', none: '마나회복 입력 전' };
+  const MB_REC_THINK_MIN = 0.10;   // ⚠️ 고민 경계 — 24시간 예산 부족분이 이 값 이하이면 경계 스킬
+  const MB_REC_THINK_RATIO = 0.12; // 마나회복의 12% 까지 ⚠️ 고민으로 분류
   const B = { built: false, st: null, renderedJob: null, rec24: null };
   const MB_FALLBACK_GRADE = '고급';
   let MB_SKILLS = [];
@@ -689,21 +696,54 @@
     };
   }
 
-  // 24시간 밀리지 않는 선(예산 = 마나회복 + 최대마나/86400 − 리메듐·더블어택)에서
-  // 지금 켠 스킬을 먼저 살리고 남는 예산으로 우선순위대로 채우는 최선 조합
-  function mbPlan24(c) {
-    const st = B.st; if (!c || !c.hasRegen) return null;
+  // el-v27: 7직업 스킬 자동 추천 — 24시간 예산(마나회복 + 최대마나/86400 − 리메듐·더블어택) 안에서
+  // 우선순(버프·회복 → 저소모 기본 공격기 → 희귀 → 영웅 → 전설, 같으면 초당 소모가 작은 순)으로 켜는 스킬 = ✅ 유지
+  // 남은 예산으로는 못 켜지만 부족분이 작은(최대 0.10/초 또는 마나회복의 12%) 경계 스킬 = ⚠️ 고민 · 나머지 = ❌ OFF
+  function mbRecommend(c) {
+    const st = B.st; if (!st || !c || !c.hasRegen) return null;
     const budget = c.regen + c.maxMana / 86400 - c.fixed;
-    if (budget < -1e-9) return { impossible: true, sel: [], budget };
     const list = mbSortedSkills(st.job);
-    const order = list.filter((s) => st.sel.indexOf(s.name) >= 0).concat(list.filter((s) => st.sel.indexOf(s.name) < 0));
-    const chosen = []; let cur = 0;
-    order.forEach((s) => {
+    const slack = Math.max(MB_REC_THINK_MIN, c.regen * MB_REC_THINK_RATIO);
+    const map = {};
+    const counts = { keep: 0, think: 0, off: 0 };
+    if (budget < -1e-9) {
+      list.forEach((s) => {
+        const info = mbStageInfo(s, mbStageOf(st, s.name));
+        const net = budget - info.perSec;
+        map[s.name] = { cls: 'off', perSec: info.perSec, net, deficit: -net, stage: info.stage, cd: info.cd, est: info.est, role: mbRoleLabel(s) };
+        counts.off++;
+      });
+      return { impossible: true, budget, slack, sel: [], map, counts };
+    }
+    let remain = budget;
+    const sel = [];
+    list.forEach((s) => {
       const info = mbStageInfo(s, mbStageOf(st, s.name));
-      if (cur + info.perSec <= budget + 1e-9) { chosen.push(s.name); cur += info.perSec; }
+      const net = remain - info.perSec;
+      let cls;
+      if (net >= -1e-9) { cls = 'keep'; sel.push(s.name); remain = net; }
+      else cls = (-net <= slack + 1e-9) ? 'think' : 'off';
+      counts[cls]++;
+      map[s.name] = { cls, perSec: info.perSec, net, deficit: net < 0 ? -net : 0, stage: info.stage, cd: info.cd, est: info.est, role: mbRoleLabel(s) };
     });
-    const sel = list.filter((s) => chosen.indexOf(s.name) >= 0).map((s) => s.name);
-    return { impossible: false, sel, budget, used: cur };
+    return { impossible: false, budget, slack, sel, map, counts };
+  }
+  function mbRecWhy(s, r) {
+    if (r.cls === 'keep') {
+      if (r.role === '버프·회복') return '핵심 버프·회복 우선 — 24시간 예산에 들어와요';
+      if (r.role === '기본 공격') return '저소모 기본 공격기 — 켜도 24시간 예산에 들어와요';
+      return '주력기지만 24시간 예산에 들어와요';
+    }
+    if (r.cls === 'think') return `켜면 24시간 기준 ${mbFmt2(r.deficit)}/초 부족 — 마나 바닥·스킬 밀림, 딜·효율 보고 ON/OFF 결정`;
+    return `24시간 기준 ${mbFmt2(r.deficit)}/초 초과 — 지금 마나회복이면 빼는 걸 권장`;
+  }
+
+  // 24시간 밀리지 않는 선(예산 = 마나회복 + 최대마나/86400 − 리메듐·더블어택)에서
+  // 우선순위대로 채우는 최선 조합 — el-v27 부터 스킬 추천 배지(✅ 유지)와 같은 규칙을 쓴다
+  function mbPlan24(c) {
+    const rec = mbRecommend(c);
+    if (!rec) return null;
+    return { impossible: rec.impossible, sel: rec.sel.slice(), budget: rec.budget };
   }
 
   // data/hunting.json grounds — 24시간 사냥 가능한 필드만(던전·광산·수련장·길드던전 제외)
@@ -776,11 +816,14 @@
           <b class="mcalc-val" id="mbSkillCount">0 / 0</b>
         </div>
         <p class="esim-hint" id="mbStageNote">${MB_STAGE_NOTE}</p>
+        <p class="mb-rec-sum is-empty" id="mbRecSummary">마나회복(초당)을 입력하면 이 직업 스킬을 ✅ 유지 / ⚠️ 고민 / ❌ OFF 로 자동 분류해요.</p>
         <div class="mb-skills" id="mbSkills"></div>
         <div class="mb-acts">
+          <button type="button" class="btn small primary" id="mbPlanApply" disabled>추천 조합 적용</button>
           <button type="button" class="btn small ghost" id="mbClear">체크 해제</button>
           <span class="esim-hint" id="mbStageTip">단계를 올리면 쿨타임이 짧아져 초당 마나 소모가 커집니다 — 리메듐 II 7초 · III 6초 외에는 추정치예요.</span>
         </div>
+        <p class="esim-hint" id="mbRecLegend">자동 추천 규칙 (7직업 공통) — 24시간 예산 = 마나회복 + 최대마나 ÷ 86,400 − 리메듐 · 더블어택 · ✅ 유지 = 예산 안에서 우선 켜는 스킬 (버프·회복 → 저소모 기본 공격기 → 희귀 → 영웅 → 전설 순) · ⚠️ 고민 = 켜면 24시간은 밀리지만 부족분이 작아 딜·효율을 보고 정할 경계 스킬 · ❌ OFF = 소모가 커서 24시간 사냥에서는 빼는 스킬 · 스킬 I/II/III 단계를 바꾸면 소모가 달라져 추천도 다시 바뀝니다.</p>
       </section>
       <section class="esim-card" id="mbTimelineCard">
         <div class="esim-cardhead">
@@ -807,6 +850,7 @@
         </div>
         <p class="mb-combat-tip" id="mbCombatTip">전투 설정 팁 — <b>설정 → 전투</b> → 회복·버프 스킬 마나 무시 = 사용 · 스킬 사용 마나(이상) = 10~40%</p>
         <p class="esim-hint" id="mbSustainNote">마나회복은 1초마다 차는 양 기준 · 마나 물약·전투 회복 제외 · 스킬 1단계 확정 / II·III 쿨 감소는 추정치</p>
+        <p class="mb-calc-link"><button type="button" class="btn small ghost" id="mbSustainAbOpen" data-open-tools="huntAb">계산기 바로가기 — 실측 사냥터 A vs B &amp; 24시간 물약값</button></p>
       </section>
       <section class="esim-card" id="mbHpCard">
         <div class="esim-cardhead">
@@ -861,6 +905,7 @@
         <p class="mb-hunt-msg" id="mbHuntMsg" hidden></p>
         <p class="mb-hunt-mana" id="mbHuntManaTip" hidden>현재 마나 부족 — 솔플 시 1~2단계 낮은 쾌적 사냥터 권장 + 리메듐 마나 무시 설정</p>
         <p class="esim-hint" id="mbHuntNote">정렬: 밀집도 내림차순 → 마리수 내림차순 · 200마리 이상은 「몰림 주의」 · 던전·광산·수련장·길드던전 제외한 24시간 필드 기준</p>
+        <p class="mb-calc-link"><button type="button" class="btn small ghost" id="mbHuntAbOpen" data-open-tools="huntAb">계산기 바로가기 — 실측 사냥터 A vs B &amp; 24시간 물약값</button></p>
       </section>`;
   }
 
@@ -876,14 +921,21 @@
       ? list.map((s, idx) => {
         const gi = MB_GRADE_ORDER.indexOf(s.grade);
         const cbId = 'mbSk' + idx;
-        return `<div class="mb-skill" data-mb-row="${s.name}" data-mb-stage="1">
+        return `<div class="mb-skill" data-mb-row="${s.name}" data-mb-stage="1" data-mb-rec="none">
           <input type="checkbox" id="${cbId}" data-mb-skill="${s.name}">
-          <label class="mb-skill-main" for="${cbId}">
-            <span class="mb-skill-top"><span class="esim-tag mb-grade mb-g-${gi >= 0 ? gi : 'x'}">${s.grade}</span>
-            <span class="mb-skill-name">${s.name} <small class="mb-role">${mbRoleLabel(s)}</small></span></span>
-            <span class="mb-skill-calc"></span>
-            <span class="mb-skill-eff">${s.effect}</span>
-          </label>
+          <div class="mb-skill-main">
+            <label class="mb-skill-label" for="${cbId}">
+              <span class="mb-skill-top"><span class="esim-tag mb-grade mb-g-${gi >= 0 ? gi : 'x'}">${s.grade}</span>
+              <span class="mb-skill-name">${s.name} <small class="mb-role">${mbRoleLabel(s)}</small></span></span>
+              <span class="mb-skill-calc"></span>
+              <span class="mb-skill-eff">${s.effect}</span>
+            </label>
+            <span class="mb-rec" data-mb-rec-row>
+              <span class="mb-rec-badge is-none" data-mb-rec-badge>${MB_REC_LABEL.none}</span>
+              <span class="mb-rec-net" data-mb-rec-net></span>
+              <span class="mb-rec-why" data-mb-rec-why>마나회복(초당)을 입력하면 추천을 계산해요</span>
+            </span>
+          </div>
           <span class="mb-stage" role="group" aria-label="${s.name} 스킬 단계">
             <button type="button" class="mb-stage-btn" data-mb-stage-set="1" data-mb-stage-for="${s.name}" aria-pressed="false">I</button>
             <button type="button" class="mb-stage-btn" data-mb-stage-set="2" data-mb-stage-for="${s.name}" aria-pressed="false">II</button>
@@ -1162,6 +1214,25 @@
     }
   }
 
+  function renderRecSummary(rec, c, st) {
+    const sum = $('#mbRecSummary'); const btn = $('#mbPlanApply');
+    if (btn) btn.disabled = !rec;
+    if (!sum) return;
+    if (!rec) {
+      sum.className = 'mb-rec-sum is-empty';
+      sum.textContent = `마나회복(초당)을 입력하면 ${st.job} 스킬을 ✅ 유지 / ⚠️ 고민 / ❌ OFF 로 자동 분류해요.`;
+      return;
+    }
+    sum.className = 'mb-rec-sum';
+    if (rec.impossible) {
+      sum.textContent = `24시간 예산 ${mbFmt2(rec.budget)}/초 — 리메듐·더블어택만으로도 24시간이 부족해요. ${st.job} 스킬 ${rec.counts.off}개 모두 ❌ OFF 권장 (리메듐 단계를 낮추거나 전투 설정에서 회복·버프 스킬 마나 무시를 켜 보세요).`;
+      return;
+    }
+    const parts = [`자동 추천 (${st.job}) — ✅ 유지 ${rec.counts.keep}${rec.sel.length ? ` (${rec.sel.join(', ')})` : ''}`, `⚠️ 고민 ${rec.counts.think}`, `❌ OFF ${rec.counts.off}`, `24시간 예산 ${mbFmt2(rec.budget)}/초`];
+    if (rec.counts.think) parts.push('⚠️ 고민 스킬은 따로 켜면 24시간이 밀려요 — 하나만 선택 권장');
+    sum.textContent = parts.join(' · ');
+  }
+
   function renderBuild() {
     if (!B.built || !B.st) return;
     const st = B.st;
@@ -1172,6 +1243,9 @@
     const setNum = (id, v) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = v == null ? '' : String(v); };
     setNum('mbMana', st.mana); setNum('mbPower', st.power); setNum('mbMaxMana', st.maxMana); setNum('mbMaxHp', st.maxHp); setNum('mbHpRegen', st.hpRegen);
     if (B.renderedJob !== st.job) renderBuildSkills();
+    const c = mbCompute();
+    if (!c) return;
+    const rec = mbRecommend(c);
     const list = mbSkillsFor(st.job);
     const byName = {};
     list.forEach((s) => { byName[s.name] = s; });
@@ -1195,9 +1269,28 @@
         b.classList.toggle('is-active', on);
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
+      // el-v27: ✅ 유지 / ⚠️ 고민 / ❌ OFF 추천 배지 · 순수지 · 추천 이유
+      const r = rec ? rec.map[name] : null;
+      const badge = row.querySelector('[data-mb-rec-badge]');
+      const netEl = row.querySelector('[data-mb-rec-net]');
+      const whyEl = row.querySelector('[data-mb-rec-why]');
+      if (r) {
+        row.dataset.mbRec = r.cls;
+        if (badge) { badge.textContent = MB_REC_LABEL[r.cls]; badge.className = `mb-rec-badge is-${r.cls}`; }
+        if (netEl) {
+          const plus = r.net >= -1e-9;
+          netEl.textContent = plus ? `순수지 +${mbFmt2(Math.max(0, r.net))}/초` : `순수지 −${mbFmt2(r.deficit)}/초`;
+          netEl.className = `mb-rec-net ${plus ? 'is-plus' : 'is-minus'}`;
+        }
+        if (whyEl) whyEl.textContent = mbRecWhy(s, r);
+      } else {
+        row.dataset.mbRec = 'none';
+        if (badge) { badge.textContent = MB_REC_LABEL.none; badge.className = 'mb-rec-badge is-none'; }
+        if (netEl) { netEl.textContent = ''; netEl.className = 'mb-rec-net'; }
+        if (whyEl) whyEl.textContent = '마나회복(초당)을 입력하면 추천을 계산해요';
+      }
     });
-    const c = mbCompute();
-    if (!c) return;
+    renderRecSummary(rec, c, st);
     const setTxt = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
     setTxt('mbSkillCount', `${c.picked.length} / ${c.list.length}`);
     renderTimeline(c);
@@ -1252,6 +1345,16 @@
     });
     box.addEventListener('click', (e) => {
       const t = e.target; if (!t || !t.closest || !B.st) return;
+      const ot = t.closest('[data-open-tools]');
+      if (ot) {
+        if (window.EL_APP && window.EL_APP.openTools) window.EL_APP.openTools(ot.dataset.openTools);
+        return;
+      }
+      if (t.closest('#mbPlanApply')) {
+        const rec = mbRecommend(mbCompute());
+        if (rec) { B.st.sel = rec.sel.slice(); saveBuild(); renderBuild(); }
+        return;
+      }
       const potRow = t.closest('[data-mb-pot-ml]');
       if (potRow) {
         const ml = Number(potRow.dataset.mbPotMl);
@@ -1423,7 +1526,8 @@
     collManaKeys: COLL_MANA_KEYS,
     slots: SLOTS, armorSlots: ARMOR_SLOTS,
     // el-v25 세팅기
-    getBuild: () => { if (!B.st) B.st = readBuild(); return { st: Object.assign({}, B.st), calc: mbCompute(), potionCalc: B.st.maxHp != null ? mbPotionCalc(B.st) : null, potionTable: B.st.maxHp != null ? mbPotionTableRows(B.st) : null, skills: MB_SKILLS.length, grounds: MB_GROUNDS.length, rec24: B.rec24 ? B.rec24.slice() : null }; },
+    getBuild: () => { if (!B.st) B.st = readBuild(); return { st: Object.assign({}, B.st), calc: mbCompute(), potionCalc: B.st.maxHp != null ? mbPotionCalc(B.st) : null, potionTable: B.st.maxHp != null ? mbPotionTableRows(B.st) : null, skills: MB_SKILLS.length, grounds: MB_GROUNDS.length, rec24: B.rec24 ? B.rec24.slice() : null, recommend: mbRecommend(mbCompute()) }; },
+    recommend: () => mbRecommend(mbCompute()),
     readBuild, buildKey: K_BUILD, potions: MB_POTIONS
   };
 })();

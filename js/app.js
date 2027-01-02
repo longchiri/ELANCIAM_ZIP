@@ -53,7 +53,9 @@
     bosses: store.json(K.bosses, {}) || {},
     server: store.get(K.server, '') || '',
     notify: store.get(K.notify, '0') === '1',
-    quiz: { picks: [null, null, null] }
+    quiz: { picks: [null, null, null] },
+    toolsPane: 'calc',
+    huntAb: null
   };
 
   // ── 토스트 ──
@@ -106,7 +108,33 @@
     if (tab === 'codex') codexShown();
     if (tab === 'daily') dailyShown();
     if (tab === 'tips' && window.EL_TIPS && window.EL_TIPS.show) window.EL_TIPS.show();
+    if (tab === 'tools') showToolsPane(state.toolsPane, true);
     if (!opts.noScroll) window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  // ── el-v27: 도구 하위 탭 (계산기 · 직업 도감 · 가이드·FAQ · 백업) ──
+  const TOOLS_PANES = ['calc', 'jobs', 'guide', 'backup'];
+  function showToolsPane(name, silent) {
+    if (TOOLS_PANES.indexOf(name) < 0) name = 'calc';
+    state.toolsPane = name;
+    $$('#toolsSubtabs .tools-subtab').forEach((b) => {
+      const on = b.dataset.toolsPane === name;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    $$('#tab-tools [data-tools-pane-body]').forEach((pn) => { pn.hidden = pn.dataset.toolsPaneBody !== name; });
+    if (!silent) { try { history.replaceState(null, '', location.pathname + location.search + (name === 'calc' ? '' : '#tools=' + name)); } catch (e) {} }
+  }
+  function toolsPaneOf(el) {
+    const pn = el && el.closest ? el.closest('[data-tools-pane-body]') : null;
+    return pn ? pn.dataset.toolsPaneBody : null;
+  }
+  function openTools(anchorId) {
+    switchTab('tools');
+    const el = anchorId ? document.getElementById(anchorId) : null;
+    const pn = el ? toolsPaneOf(el) : null;
+    showToolsPane(pn || 'calc', true);
+    if (el && el.scrollIntoView) setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 40);
   }
 
   // ════════════════════ 홈 (클래식 3단 웹 포털) ════════════════════
@@ -185,13 +213,14 @@
 
     const guides = [
       { t: '꿀팁 게시판 — 전 직업 스킬북 총정리 · 재료별 파밍 미니 지도 · 강화 확률표 · 별자리 (24편)', s: '꿀팁', tab: 'tips' },
-      { t: '소야 5% 수수료 계산 — 실수령액 · 등록가 역산', s: '도구·계산기', tab: 'tools', anchor: 'toolSoya' },
-      { t: '묶음 상품 개당 단가 A vs B 비교', s: '도구·계산기', tab: 'tools', anchor: 'toolBundle' },
-      { t: '채광 광맥 6곳 · 낚시터 22곳 정리', s: '도구·계산기', tab: 'tools', anchor: 'toolGather' },
-      { t: '전투 7직업 · 생활 8직업 도감 + 성향별 직업 찾기', s: '도구·계산기', tab: 'tools', anchor: 'toolJobs' },
-      { t: '초보 FAQ — 막타 · 생제 · 루카 · AI 모드 · 인연 · 그레이드', s: '공식 가이드', tab: 'tools', anchor: 'toolFaq' }
+      { t: '실측 사냥터 A vs B & 24시간 물약값 계산', s: '도구 → 계산기', tab: 'tools', anchor: 'toolHuntAb' },
+      { t: '소야 5% 수수료 계산 — 실수령액 · 등록가 역산', s: '도구 → 계산기', tab: 'tools', anchor: 'toolSoya' },
+      { t: '묶음 상품 개당 단가 A vs B 비교', s: '도구 → 계산기', tab: 'tools', anchor: 'toolBundle' },
+      { t: '채광 광맥 6곳 · 낚시터 22곳 정리', s: '꿀팁 게시판', tab: 'tips', tips: 'gathering-fishing' },
+      { t: '전투 7직업 · 생활 8직업 도감 + 성향별 직업 찾기', s: '도구 → 직업 도감', tab: 'tools', anchor: 'toolJobs' },
+      { t: '초보 FAQ — 막타 · 생제 · 루카 · AI 모드 · 인연 · 그레이드', s: '도구 → 가이드·FAQ', tab: 'tools', anchor: 'toolFaq' }
     ];
-    gBox.innerHTML = guides.map((g) => `<button type="button" class="bb-row" data-quick-tab="${g.tab}" data-quick-anchor="${g.anchor}"><span class="bb-dot"></span><span class="bb-text">${esc(g.t)}<small>${esc(g.s)}</small></span><span class="bb-meta">열기 ›</span></button>`).join('');
+    gBox.innerHTML = guides.map((g) => `<button type="button" class="bb-row" ${g.tips && !g.anchor ? `data-tips-jump="${g.tips}"` : `data-quick-tab="${g.tab}"${g.anchor ? ` data-quick-anchor="${g.anchor}"` : ''}`}><span class="bb-dot"></span><span class="bb-text">${esc(g.t)}<small>${esc(g.s)}</small></span><span class="bb-meta">열기 ›</span></button>`).join('');
   }
 
   // ── 왼쪽 레일: 보스 · 오크 습격 미니 시간표 ──
@@ -257,12 +286,13 @@
       { label: '꿀팁 게시판', sub: '24편 · 스킬북 총정리 · 재료별 파밍 지도 · 확률표', tab: 'tips' },
       { label: '하루 숙제 체크', sub: '초기화 카운트다운', tab: 'daily' },
       { label: '숙련 시뮬레이터', sub: '7직업 × 12숙련', tab: 'sim' },
-      { label: '소야 수수료 계산', sub: '5% · 묶음 단가', tab: 'tools', anchor: 'toolSoya' },
-      { label: '채광 · 낚시 가이드', sub: '광맥 6 · 낚시터 22', tab: 'tools', anchor: 'toolGather' },
-      { label: '직업 도감 · 성향 퀴즈', sub: '전투 7 · 생활 8', tab: 'tools', anchor: 'toolJobs' },
-      { label: '내정보 백업 · 불러오기', sub: '엑셀 체크리스트', tab: 'tools', anchor: 'toolBackup' }
+      { label: '소야 수수료 계산', sub: '도구 → 계산기 · 5%', tab: 'tools', anchor: 'toolSoya' },
+      { label: '채광 · 낚시 가이드', sub: '꿀팁 · 광맥 6 · 낚시터 22', tab: 'tips', tips: 'gathering-fishing' },
+      { label: '직업 도감 · 성향 퀴즈', sub: '도구 → 직업 도감 · 전투 7 · 생활 8', tab: 'tools', anchor: 'toolJobs' },
+      { label: '내정보 백업 · 불러오기', sub: '도구 → 백업 · 엑셀 체크리스트', tab: 'tools', anchor: 'toolBackup' },
+      { label: '실측 사냥터 A vs B 계산', sub: '도구 → 계산기 · 24시간 물약값', tab: 'tools', anchor: 'toolHuntAb' }
     ];
-    el.innerHTML = `<div class="card quick-card"><h3 class="card-title">바로가기</h3><div class="quick-grid">${tiles.map((t) => `<button type="button" class="quick-tile" data-quick-tab="${t.tab}"${t.codex ? ` data-quick-codex="${t.codex}"` : ''}${t.anchor ? ` data-quick-anchor="${t.anchor}"` : ''}><span class="qi" aria-hidden="true"></span><span>${t.label}<small>${t.sub}</small></span></button>`).join('')}</div></div>`;
+    el.innerHTML = `<div class="card quick-card"><h3 class="card-title">바로가기</h3><div class="quick-grid">${tiles.map((t) => `<button type="button" class="quick-tile" ${t.tips && !t.anchor ? `data-tips-jump="${t.tips}"` : `data-quick-tab="${t.tab}"${t.codex ? ` data-quick-codex="${t.codex}"` : ''}${t.anchor ? ` data-quick-anchor="${t.anchor}"` : ''}`}><span class="qi" aria-hidden="true"></span><span>${t.label}<small>${t.sub}</small></span></button>`).join('')}</div></div>`;
   }
 
   function renderRailOfficial() {
@@ -4848,27 +4878,6 @@
     toast('📥 A/B 데이터를 불러왔어요');
   }
 
-  // 채광 · 낚시 렌더
-  function renderGather() {
-    const M = D.MINING;
-    $('#miningBox').innerHTML = `
-      <h4 class="tool-subhead">광산 · 광맥 6종 (주간 7시간 공유 · 매주 월 05:00)</h4>
-      <p class="card-desc">로랜시아 광산과 에필로리아 광산은 주간 7시간을 공유해요. 픽액스를 무기 칸에 장착해야 발굴이 열려요.</p>
-      <div class="table-scroll"><table class="data-table"><thead><tr><th>광산</th><th>광맥</th><th>HP</th><th>발굴 EXP</th><th>드롭</th></tr></thead><tbody>
-        ${M.veins.map((v) => `<tr><td>${esc(v.mine)}</td><td><b>${esc(v.name)}</b></td><td>${v.hp}</td><td>+${v.exp}</td><td>${esc(v.drop)}</td></tr>`).join('')}
-      </tbody></table></div>
-      <h4 class="tool-subhead">곡괭이(픽액스) 4종</h4>
-      <div class="table-scroll"><table class="data-table"><thead><tr><th>곡괭이</th><th>등급</th><th>광물 추가대미지</th><th>획득처 · 제작</th></tr></thead><tbody>
-        ${M.picks.map((p) => `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.grade)}</td><td>+${p.dmg}</td><td>${esc(p.how)}</td></tr>`).join('')}
-      </tbody></table></div>
-      <ul class="fine" style="padding-left:18px;margin-top:8px">${M.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
-      <h4 class="tool-subhead">낚시터 22곳 (로랜시아 · 에필로리아 13곳 + 세르니카 9곳)</h4>
-      <p class="card-desc">요구 낚시 레벨과 대표 어종이에요. 자연인 전직은 낚시 Lv.5. 어종 도감 293건(+v1.2.6 174건 확장)으로 영구 스탯을 올리고, 고급 이상 어종은 어부의 증표로 교환해 구름돌 상인에게 쓰세요.</p>
-      <div class="table-scroll"><table class="data-table"><thead><tr><th>낚시터</th><th>대륙</th><th>요구 Lv</th><th>구분</th><th>대표 어종 · 메모</th></tr></thead><tbody>
-        ${D.FISHING.map((f) => `<tr><td><b>${esc(f.name)}</b></td><td>${esc(f.world)}</td><td>Lv.${f.lv}</td><td>${esc(f.type)}</td><td>${esc(f.note)}</td></tr>`).join('')}
-      </tbody></table></div>`;
-  }
-
   // 직업 도감 + 퀴즈
   function renderJobs() {
     $('#jobCodex').innerHTML = `
@@ -4963,6 +4972,191 @@
     updateTickers();
   }
 
+  // ════════════════════ el-v27: 실측 사냥터 A vs B & 24시간 물약값 계산기 (도구 → 계산기) ════════════════════
+  const HUNT_AB_KEY = 'el_m_hunt_ab';
+  // 기본 물약 단가 — 힐링 포션 3ml 실측 구매 385,764 G ÷ 4,538병 ≈ 85.01 G/병 (2027-01-02 인게임 실측)
+  const HUNT_AB_EXAMPLE = {
+    a: { name: '북서 대고원', min: 30, exp: 3536747, gald: 3022, pot: 61, price: 85 },
+    b: { name: '중앙 웅덩이 지대', min: 15.83, exp: 2230668, gald: 1377, pot: 159, price: 85 },
+    own: 6665
+  };
+  const HUNT_AB_IDS = {
+    a: { name: 'habAName', min: 'habAMin', exp: 'habAExp', gald: 'habAGald', pot: 'habAPot', price: 'habAPrice' },
+    b: { name: 'habBName', min: 'habBMin', exp: 'habBExp', gald: 'habBGald', pot: 'habBPot', price: 'habBPrice' }
+  };
+  const HUNT_AB_MAX = { min: 100000, int: 9999999999 };
+  function huntAbMin(v) {
+    if (v === null || v === undefined || v === '') return null;
+    const n = Number(v);
+    if (!Number.isFinite(n) || n < 0) return null;
+    return Math.min(HUNT_AB_MAX.min, Math.round(n * 100) / 100);
+  }
+  function huntAbInt(v) {
+    if (v === null || v === undefined || v === '') return null;
+    const n = Number(v);
+    if (!Number.isFinite(n) || n < 0) return null;
+    return Math.min(HUNT_AB_MAX.int, Math.round(n));
+  }
+  function huntAbExample() {
+    return { a: Object.assign({}, HUNT_AB_EXAMPLE.a), b: Object.assign({}, HUNT_AB_EXAMPLE.b), own: HUNT_AB_EXAMPLE.own };
+  }
+  function huntAbEmpty() {
+    const side = () => ({ name: '', min: null, exp: null, gald: null, pot: null, price: null });
+    return { a: side(), b: side(), own: null };
+  }
+  function huntAbSideFromRaw(raw, def) {
+    const o = Object.assign({}, def);
+    if (!raw || typeof raw !== 'object') return o;
+    if (typeof raw.name === 'string') o.name = raw.name.slice(0, 24);
+    if (Object.prototype.hasOwnProperty.call(raw, 'min')) o.min = huntAbMin(raw.min);
+    ['exp', 'gald', 'pot', 'price'].forEach((k) => { if (Object.prototype.hasOwnProperty.call(raw, k)) o[k] = huntAbInt(raw[k]); });
+    return o;
+  }
+  function readHuntAb() {
+    const raw = store.json(HUNT_AB_KEY, null);
+    if (!raw || typeof raw !== 'object' || !raw.a || !raw.b) return huntAbExample();
+    return {
+      a: huntAbSideFromRaw(raw.a, HUNT_AB_EXAMPLE.a),
+      b: huntAbSideFromRaw(raw.b, HUNT_AB_EXAMPLE.b),
+      own: Object.prototype.hasOwnProperty.call(raw, 'own') ? huntAbInt(raw.own) : null
+    };
+  }
+  function huntAbFromDom() {
+    const side = (key) => {
+      const ids = HUNT_AB_IDS[key];
+      const el = (id) => document.getElementById(id);
+      const val = (id) => { const e = el(id); return e ? e.value : ''; };
+      return {
+        name: String(val(ids.name)).slice(0, 24),
+        min: huntAbMin(val(ids.min)), exp: huntAbInt(val(ids.exp)), gald: huntAbInt(val(ids.gald)),
+        pot: huntAbInt(val(ids.pot)), price: huntAbInt(val(ids.price))
+      };
+    };
+    const ownEl = document.getElementById('habOwn');
+    return { a: side('a'), b: side('b'), own: ownEl ? huntAbInt(ownEl.value) : null };
+  }
+  function huntAbSyncInputs() {
+    const st = state.huntAb; if (!st) return;
+    const set = (id, v) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = v == null ? '' : String(v); };
+    ['a', 'b'].forEach((key) => {
+      const ids = HUNT_AB_IDS[key];
+      set(ids.name, st[key].name || '');
+      set(ids.min, st[key].min); set(ids.exp, st[key].exp); set(ids.gald, st[key].gald);
+      set(ids.pot, st[key].pot); set(ids.price, st[key].price);
+    });
+    set('habOwn', st.own);
+  }
+  function huntAbCalcSide(side) {
+    const min = side.min;
+    if (!(min > 0)) return null;
+    const exp = side.exp == null ? 0 : side.exp;
+    const gald = side.gald == null ? 0 : side.gald;
+    const pot = side.pot == null ? 0 : side.pot;
+    const price = side.price == null ? 0 : side.price;
+    const perMin = { exp: exp / min, gald: gald / min, pot: pot / min };
+    const perHour = { exp: perMin.exp * 60, gald: perMin.gald * 60, pot: perMin.pot * 60 };
+    const secPerPot = pot > 0 ? (min * 60) / pot : null;
+    const potionCostHour = perHour.pot * price;
+    const netHour = perHour.gald - potionCostHour;
+    return {
+      min, exp, gald, pot, price, perMin, perHour, secPerPot, potionCostHour, netHour,
+      h24: { pot: perHour.pot * 24, cost: potionCostHour * 24, gald: perHour.gald * 24, net: netHour * 24 },
+      h48: { pot: perHour.pot * 48, cost: potionCostHour * 48, gald: perHour.gald * 48, net: netHour * 48 }
+    };
+  }
+  function updateHuntAb(save) {
+    const st = state.huntAb;
+    const box = $('#toolHuntAb'); if (!box || !st) return;
+    if (save) store.set(HUNT_AB_KEY, JSON.stringify(st));
+    const A = huntAbCalcSide(st.a), Bc = huntAbCalcSide(st.b);
+    const nameA = String(st.a.name || '').trim() || '사냥터 A';
+    const nameB = String(st.b.name || '').trim() || '사냥터 B';
+    const setTxt = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+    setTxt('habHeadA', `사냥터 A · ${nameA}`);
+    setTxt('habHeadB', `사냥터 B · ${nameB}`);
+    const body = $('#habTableBody'), winners = $('#habWinners'), msg = $('#habMsg'), wrap = $('#habTableWrap');
+    if (!A || !Bc) {
+      if (winners) winners.innerHTML = '';
+      if (body) body.innerHTML = '';
+      if (wrap) wrap.hidden = true;
+      if (msg) { msg.hidden = false; msg.textContent = '사냥터 A · B의 측정 시간(분)을 0보다 크게 입력하면 시간당 효율과 24시간 · 48시간 물약값을 비교해 드려요.'; }
+      return;
+    }
+    if (msg) { msg.hidden = true; msg.textContent = ''; }
+    if (wrap) wrap.hidden = false;
+    const f0 = (v) => fmtNum(Math.round(v));
+    const f1 = (v) => (Math.round(v * 10) / 10).toFixed(1);
+    const f2 = (v) => (Math.round(v * 100) / 100).toFixed(2);
+    const g = (v) => `${fmtNum(Math.round(v))} G`;
+    const EPS = 1e-9;
+    const cmpHigh = (x, y) => (Math.abs(x - y) <= EPS ? 0 : (x > y ? 1 : -1));
+    const wExp = cmpHigh(A.perHour.exp, Bc.perHour.exp);
+    const effA = A.pot <= 0 ? Infinity : A.secPerPot;
+    const effB = Bc.pot <= 0 ? Infinity : Bc.secPerPot;
+    const wPot = (effA === effB) ? 0 : (effA > effB ? 1 : -1);
+    const wNet = cmpHigh(A.h24.net, Bc.h24.net);
+    const winName = (w) => (w > 0 ? `사냥터 A · ${nameA}` : (w < 0 ? `사냥터 B · ${nameB}` : '무승부'));
+    const edge = (w) => (w > 0 ? '<span class="hab-edge is-a">A 우세</span>' : (w < 0 ? '<span class="hab-edge is-b">B 우세</span>' : '<span class="hab-edge is-tie">무승부</span>'));
+    const secTxt = (c) => (c.secPerPot == null ? '—' : `${f1(c.secPerPot)}초`);
+    const own = st.own;
+    const ownTxt = (c) => {
+      if (own == null) return '—';
+      if (c.perHour.pot <= 0) return '물약 소모 없음';
+      const h = own / c.perHour.pot;
+      return `${f1(h)}시간 (약 ${f1(h / 24)}일)`;
+    };
+    if (winners) {
+      winners.innerHTML = `
+        <div class="hab-win" data-hab-win="exp"><span class="hab-win-k">시간당 경험치 우세</span><b class="hab-win-v">${esc(winName(wExp))}</b><small>${f0(A.perHour.exp)} vs ${f0(Bc.perHour.exp)} /시간</small></div>
+        <div class="hab-win" data-hab-win="pot"><span class="hab-win-k">물약 효율 우세 (1병당 평균 초)</span><b class="hab-win-v">${esc(winName(wPot))}</b><small>${secTxt(A)} vs ${secTxt(Bc)} · 시간당 ${f0(A.perHour.pot)}병 vs ${f0(Bc.perHour.pot)}병</small></div>
+        <div class="hab-win" data-hab-win="net"><span class="hab-win-k">24시간 순수익 우세</span><b class="hab-win-v">${esc(winName(wNet))}</b><small>${g(A.h24.net)} vs ${g(Bc.h24.net)}</small></div>`;
+    }
+    const rows = [
+      { k: 'exp', l: '시간당 경험치', a: f0(A.perHour.exp), b: f0(Bc.perHour.exp), e: edge(wExp) },
+      { k: 'gald', l: '시간당 갈리드', a: g(A.perHour.gald), b: g(Bc.perHour.gald), e: '' },
+      { k: 'potmin', l: '분당 물약', a: `${f2(A.perMin.pot)}병`, b: `${f2(Bc.perMin.pot)}병`, e: '' },
+      { k: 'pothour', l: '시간당 물약', a: `${f0(A.perHour.pot)}병`, b: `${f0(Bc.perHour.pot)}병`, e: edge(wPot) },
+      { k: 'potsec', l: '1병당 평균 초 (간격)', a: secTxt(A), b: secTxt(Bc), e: '' },
+      { k: 'own', l: `보유 물약${own == null ? '' : ` (${fmtNum(own)}개)`} 지속 가능 시간`, a: ownTxt(A), b: ownTxt(Bc), e: '' },
+      { k: 'h24pot', l: '24시간 예상 물약', a: `${f0(A.h24.pot)}병`, b: `${f0(Bc.h24.pot)}병`, e: '' },
+      { k: 'h24cost', l: '24시간 물약값', a: g(A.h24.cost), b: g(Bc.h24.cost), e: '' },
+      { k: 'h24gald', l: '24시간 예상 획득 갈리드', a: g(A.h24.gald), b: g(Bc.h24.gald), e: '' },
+      { k: 'h24net', l: '24시간 순수익 (획득 − 물약값)', a: g(A.h24.net), b: g(Bc.h24.net), e: edge(wNet) },
+      { k: 'h48pot', l: '48시간 예상 물약', a: `${f0(A.h48.pot)}병`, b: `${f0(Bc.h48.pot)}병`, e: '' },
+      { k: 'h48cost', l: '48시간 물약값', a: g(A.h48.cost), b: g(Bc.h48.cost), e: '' },
+      { k: 'h48gald', l: '48시간 예상 획득 갈리드', a: g(A.h48.gald), b: g(Bc.h48.gald), e: '' },
+      { k: 'h48net', l: '48시간 순수익 (획득 − 물약값)', a: g(A.h48.net), b: g(Bc.h48.net), e: '' }
+    ];
+    if (body) {
+      body.innerHTML = rows.map((r) => `<tr data-hab-row="${r.k}"><td class="hab-rowlab">${r.l}</td><td class="hab-val is-a">${r.a}</td><td class="hab-val is-b">${r.b}</td><td class="hab-edge-cell">${r.e || '<span class="hab-edge is-none">—</span>'}</td></tr>`).join('');
+    }
+  }
+  function initHuntAb() {
+    const box = $('#toolHuntAb'); if (!box) return;
+    if (!state.huntAb) state.huntAb = readHuntAb();
+    huntAbSyncInputs();
+    updateHuntAb(true);
+    box.addEventListener('input', (e) => {
+      const t = e.target; if (!t || !t.id || t.id === 'habExample' || t.id === 'habReset') return;
+      state.huntAb = huntAbFromDom();
+      updateHuntAb(true);
+    });
+    box.addEventListener('click', (e) => {
+      if (e.target.closest('#habExample')) {
+        state.huntAb = huntAbExample();
+        huntAbSyncInputs();
+        updateHuntAb(true);
+        toast('📋 오늘 실측 예시(북서 대고원 · 중앙 웅덩이 지대)를 채웠어요');
+        return;
+      }
+      if (e.target.closest('#habReset')) {
+        state.huntAb = huntAbEmpty();
+        huntAbSyncInputs();
+        updateHuntAb(true);
+      }
+    });
+  }
+
   // 도구 초기화
   function initTools() {
     updateSoya(); updateBundle(); loadCompareFromStorage(); updateCompare(false);
@@ -4972,7 +5166,6 @@
       $('#' + id).addEventListener('input', () => updateCompare(true));
     });
     $('#cmpImportBtn').addEventListener('click', () => applyCompareImport($('#cmpImport').value));
-    renderGather();
     renderJobs();
     state.quiz.picks = (() => { const p = store.json(K.quiz, [null, null, null]); return Array.isArray(p) && p.length === 3 ? p : [null, null, null]; })();
     renderQuiz();
@@ -4999,6 +5192,12 @@
     });
     $('#faqList').innerHTML = D.FAQ.map((f, i) => `<details class="faq-item"${i === 0 ? ' open' : ''}><summary>${esc(f.q)}</summary><div class="faq-a">${esc(f.a)}</div></details>`).join('');
     initInfoBackupTool();
+    const tsub = $('#toolsSubtabs');
+    if (tsub) tsub.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-tools-pane]');
+      if (b) showToolsPane(b.dataset.toolsPane);
+    });
+    initHuntAb();
   }
 
   // ════════════════════ 전역 이벤트 ════════════════════
@@ -5020,6 +5219,13 @@
     // 홈 위젯 / 바로가기 위임
     $('#homeHero').addEventListener('click', () => {});
     document.addEventListener('click', (e) => {
+      const tj = e.target.closest('[data-tips-jump]');
+      if (tj) {
+        const tid = tj.dataset.tipsJump;
+        switchTab('tips');
+        if (tid && window.EL_TIPS && window.EL_TIPS.open) window.EL_TIPS.open(tid);
+        return;
+      }
       const q = e.target.closest('[data-quick-tab]');
       if (q) {
         if (q.dataset.quickCodex) {
@@ -5029,7 +5235,10 @@
         switchTab(q.dataset.quickTab);
         if (q.dataset.quickAnchor) {
           const el = document.getElementById(q.dataset.quickAnchor);
-          if (el && el.scrollIntoView) setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30);
+          if (el) {
+            if (q.dataset.quickTab === 'tools') { const pn = toolsPaneOf(el); if (pn) showToolsPane(pn, true); }
+            if (el.scrollIntoView) setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30);
+          }
         }
         return;
       }
@@ -5113,6 +5322,7 @@
         } else toast('📚 도감으로 이동했어요');
       } else {
         switchTab('tools');
+        showToolsPane('guide', true);
         setTimeout(() => { const el = $('#toolFaq'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
         toast('📖 공식 가이드 · FAQ로 이동했어요');
       }
@@ -5148,10 +5358,17 @@
     updateTickers();
     setInterval(updateTickers, 1000);
     if (location.hash && location.hash.startsWith('#sim=')) switchTab('sim', { noScroll: true });
+    else if (location.hash && location.hash.startsWith('#tools=')) { switchTab('tools', { noScroll: true }); showToolsPane(location.hash.slice('#tools='.length), true); }
+    else if (location.hash && /^#tool[A-Za-z]/.test(location.hash) && document.getElementById(location.hash.slice(1))) openTools(location.hash.slice(1));
     else switchTab('home', { noScroll: true });
+    window.addEventListener('hashchange', () => {
+      const h = location.hash || '';
+      if (h.startsWith('#tools=')) { switchTab('tools', { noScroll: true }); showToolsPane(h.slice('#tools='.length), true); }
+      else if (/^#tool[A-Za-z]/.test(h) && document.getElementById(h.slice(1))) openTools(h.slice(1));
+    });
   }
 
-  window.EL_APP = { toast, switchTab, openMap, copyText, openCodex, openTabletSim, openResearchSim, ensureTabletSim: () => { ensureTabletSim(false); }, ensureGuildSim: () => { ensureGuildSim(false); } };
+  window.EL_APP = { toast, switchTab, openMap, copyText, openCodex, openTabletSim, openResearchSim, ensureTabletSim: () => { ensureTabletSim(false); }, ensureGuildSim: () => { ensureGuildSim(false); }, openTools, showToolsPane };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

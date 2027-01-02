@@ -32,7 +32,7 @@
           <button type="button" class="tab-btn" data-tab="tips">꿀팁</button>
           <button type="button" class="tab-btn" data-tab="sim">시뮬레이터</button>
           <button type="button" class="tab-btn" data-tab="daily">하루 숙제</button>
-          <button type="button" class="tab-btn" data-tab="tools">도구·계산기</button>
+          <button type="button" class="tab-btn" data-tab="tools">도구</button>
         </div>
       </nav>
       <div class="header-tools">
@@ -485,123 +485,192 @@
         <div id="simPaneMana" class="sim-pane" role="tabpanel" aria-label="마나회복 수급 체크·합계 계산기" hidden></div>
       </section>
 
-      <!-- 🧮 도구 -->
+      <!-- 🧮 도구 (el-v27: 도구 → 계산기 · 직업 도감 · 가이드·FAQ · 백업 하위 탭) -->
       <section id="tab-tools" class="tab-panel" aria-labelledby="toolsTitle" hidden>
         <div class="panel-head">
-          <h2 id="toolsTitle" class="panel-title">도구 &amp; 아이템·장비 비교 허브</h2>
+          <h2 id="toolsTitle" class="panel-title">도구 — 계산기 · 직업 도감 · 가이드</h2>
           <p class="panel-desc">모두 이 브라우저에서 오프라인으로 계산되고, 기록은 이 기기에만 저장돼요. 로그인·서버 전송 없음.</p>
         </div>
+        <div class="tools-subtabs" id="toolsSubtabs" role="tablist" aria-label="도구 하위 메뉴">
+          <button type="button" class="tools-subtab is-active" data-tools-pane="calc" role="tab" aria-selected="true">계산기</button>
+          <button type="button" class="tools-subtab" data-tools-pane="jobs" role="tab" aria-selected="false">직업 도감</button>
+          <button type="button" class="tools-subtab" data-tools-pane="guide" role="tab" aria-selected="false">가이드·FAQ</button>
+          <button type="button" class="tools-subtab" data-tools-pane="backup" role="tab" aria-selected="false">백업</button>
+        </div>
 
-        <div class="tools-grid">
-          <!-- 소야 -->
-          <article class="card tool-card" id="toolSoya">
-            <h3 class="card-title">소야 5% 수수료 계산기</h3>
-            <p class="card-desc">소야 개인상점 판매 수수료 5% · 최대 등록 총액 10억 갈리드. 1:1 직접 거래는 0%.</p>
-            <div class="form-grid">
-              <label>개당 판매가 (G)<input id="soyaPrice" type="number" min="0" step="1" inputmode="numeric" value="10000"></label>
-              <label>판매 개수<input id="soyaQty" type="number" min="0" step="1" inputmode="numeric" value="10"></label>
-            </div>
-            <div class="result-rows" id="soyaSellOut">
-              <div><span>총 판매 금액</span><b id="soyaTotal">100,000 G</b></div>
-              <div><span>수수료 (5%)</span><b id="soyaFee">-5,000 G</b></div>
-              <div class="result-main"><span>실제 수령 갈리드</span><b id="soyaNet">95,000 G</b></div>
-            </div>
-            <hr class="sep">
-            <div class="form-grid single">
-              <label>받고 싶은 실수령 갈리드 (G)<input id="soyaGoal" type="number" min="0" step="1" inputmode="numeric" value="100000"></label>
-            </div>
-            <div class="result-rows">
-              <div><span>예상 수수료 (5%)</span><b id="soyaRevFee">5,264 G</b></div>
-              <div class="result-main"><span>소야 등록 권장가 (역산)</span><b id="soyaReq">105,264 G</b></div>
-            </div>
-            <p class="fine" id="soyaCapNote">최대 등록 총액 10억 갈리드 이내인지 확인하세요.</p>
-          </article>
+        <div class="tools-pane" id="toolsPaneCalc" data-tools-pane-body="calc" role="tabpanel" aria-label="계산기">
+          <div class="tools-grid">
+            <!-- 실측 사냥터 A vs B & 24시간 물약값 (el-v27) -->
+            <article class="card tool-card wide" id="toolHuntAb">
+              <h3 class="card-title">실측 사냥터 A vs B &amp; 24시간 물약값</h3>
+              <p class="card-desc">직접 잰 측정 시간 · 경험치 · 갈리드 · 소모 물약을 넣으면 시간당 효율과 24시간 · 48시간 물약값, 순수익을 1:1로 비교해요. 기본 물약 단가는 <b>힐링 포션 3ml = 85 G/병</b>(실측 385,764 G ÷ 4,538병 ≈ 85.01 G) — 다른 ml · 다른 포션은 확인된 구매가가 없으니 물약 단가 칸에 직접 입력해 주세요.</p>
+              <div class="hab-grid">
+                <fieldset class="hab-box hab-a">
+                  <legend>사냥터 A</legend>
+                  <label>사냥터 이름<input id="habAName" type="text" maxlength="24" autocomplete="off" value="북서 대고원"></label>
+                  <label>측정 시간 (분)<input id="habAMin" type="number" min="0" step="0.01" inputmode="decimal" value="30"></label>
+                  <label>획득 경험치<input id="habAExp" type="number" min="0" step="1" inputmode="numeric" value="3536747"></label>
+                  <label>획득 갈리드<input id="habAGald" type="number" min="0" step="1" inputmode="numeric" value="3022"></label>
+                  <label>소모 물약 (개)<input id="habAPot" type="number" min="0" step="1" inputmode="numeric" value="61"></label>
+                  <label>물약 단가 (G)<input id="habAPrice" type="number" min="0" step="1" inputmode="numeric" value="85"></label>
+                </fieldset>
+                <fieldset class="hab-box hab-b">
+                  <legend>사냥터 B</legend>
+                  <label>사냥터 이름<input id="habBName" type="text" maxlength="24" autocomplete="off" value="중앙 웅덩이 지대"></label>
+                  <label>측정 시간 (분)<input id="habBMin" type="number" min="0" step="0.01" inputmode="decimal" value="15.83"></label>
+                  <label>획득 경험치<input id="habBExp" type="number" min="0" step="1" inputmode="numeric" value="2230668"></label>
+                  <label>획득 갈리드<input id="habBGald" type="number" min="0" step="1" inputmode="numeric" value="1377"></label>
+                  <label>소모 물약 (개)<input id="habBPot" type="number" min="0" step="1" inputmode="numeric" value="159"></label>
+                  <label>물약 단가 (G)<input id="habBPrice" type="number" min="0" step="1" inputmode="numeric" value="85"></label>
+                </fieldset>
+              </div>
+              <div class="hab-tools">
+                <label class="hab-own">보유 물약 개수 <small>(선택)</small><input id="habOwn" type="number" min="0" step="1" inputmode="numeric" placeholder="예: 6,665" value="6665"></label>
+                <div class="hab-acts">
+                  <button type="button" class="btn small ghost" id="habExample">예시 채우기</button>
+                  <button type="button" class="btn small ghost" id="habReset">입력 비우기</button>
+                </div>
+                <span class="esim-hint hab-save" id="habSaveNote">이 기기에 자동 저장 (el_m_hunt_ab)</span>
+              </div>
+              <div class="hab-winners" id="habWinners" aria-live="polite"></div>
+              <p class="hab-msg" id="habMsg" hidden></p>
+              <div class="table-scroll hab-table-wrap" id="habTableWrap">
+                <table class="data-table hab-table" id="habTable">
+                  <thead><tr><th>항목</th><th id="habHeadA">사냥터 A</th><th id="habHeadB">사냥터 B</th><th>우세</th></tr></thead>
+                  <tbody id="habTableBody"></tbody>
+                </table>
+              </div>
+              <p class="esim-hint hab-formula" id="habFormula">산식 — 시간당 경험치·갈리드 = 획득량 ÷ 측정 시간(분) × 60 · 분당 물약 = 소모 물약 ÷ 측정 시간(분) · 시간당 물약 = 분당 물약 × 60 · 1병당 평균 초 = 측정 시간(초) ÷ 소모 물약 · 보유 물약 지속 가능 시간 = 보유 개수 ÷ 시간당 물약 · 24시간(48시간) 예상 물약 수 = 시간당 물약 × 24(48) · 물약값 = 예상 물약 수 × 물약 단가 · 예상 획득 갈리드 = 시간당 갈리드 × 24(48) · 순수익 = 예상 획득 갈리드 − 물약값 · 기본 물약 단가 85 G/병은 힐링 포션 3ml 실측(385,764 G ÷ 4,538병 ≈ 85.01 G) · 다른 ml·다른 포션 단가는 직접 입력 · 표시 수치는 반올림</p>
+            </article>
+              <!-- 소야 -->
+              <article class="card tool-card" id="toolSoya">
+                <h3 class="card-title">소야 5% 수수료 계산기</h3>
+                <p class="card-desc">소야 개인상점 판매 수수료 5% · 최대 등록 총액 10억 갈리드. 1:1 직접 거래는 0%.</p>
+                <div class="form-grid">
+                  <label>개당 판매가 (G)<input id="soyaPrice" type="number" min="0" step="1" inputmode="numeric" value="10000"></label>
+                  <label>판매 개수<input id="soyaQty" type="number" min="0" step="1" inputmode="numeric" value="10"></label>
+                </div>
+                <div class="result-rows" id="soyaSellOut">
+                  <div><span>총 판매 금액</span><b id="soyaTotal">100,000 G</b></div>
+                  <div><span>수수료 (5%)</span><b id="soyaFee">-5,000 G</b></div>
+                  <div class="result-main"><span>실제 수령 갈리드</span><b id="soyaNet">95,000 G</b></div>
+                </div>
+                <hr class="sep">
+                <div class="form-grid single">
+                  <label>받고 싶은 실수령 갈리드 (G)<input id="soyaGoal" type="number" min="0" step="1" inputmode="numeric" value="100000"></label>
+                </div>
+                <div class="result-rows">
+                  <div><span>예상 수수료 (5%)</span><b id="soyaRevFee">5,264 G</b></div>
+                  <div class="result-main"><span>소야 등록 권장가 (역산)</span><b id="soyaReq">105,264 G</b></div>
+                </div>
+                <p class="fine" id="soyaCapNote">최대 등록 총액 10억 갈리드 이내인지 확인하세요.</p>
+              </article>
+              <!-- 묶음 비교 -->
+              <article class="card tool-card" id="toolBundle">
+                <h3 class="card-title">묶음 상품 개당 단가 A vs B</h3>
+                <p class="card-desc">별가루·생명의 결정·포션·광석을 묶음으로 살 때 개당 단가를 비교해요.</p>
+                <div class="bundle-grid">
+                  <fieldset class="bundle-box">
+                    <legend>묶음 A</legend>
+                    <label>총 가격 (G)<input id="bunAPrice" type="number" min="0" step="1" inputmode="numeric" value="45000"></label>
+                    <label>개수<input id="bunACount" type="number" min="1" step="1" inputmode="numeric" value="50"></label>
+                    <output id="bunAUnit">개당 900 G</output>
+                  </fieldset>
+                  <fieldset class="bundle-box">
+                    <legend>묶음 B</legend>
+                    <label>총 가격 (G)<input id="bunBPrice" type="number" min="0" step="1" inputmode="numeric" value="82000"></label>
+                    <label>개수<input id="bunBCount" type="number" min="1" step="1" inputmode="numeric" value="100"></label>
+                    <output id="bunBUnit">개당 820 G</output>
+                  </fieldset>
+                </div>
+                <p class="result-main center" id="bunResult">묶음 B가 개당 80 갈리드 (8.9%) 더 저렴해요</p>
+              </article>
+              <!-- 장비 비교 -->
+              <article class="card tool-card wide" id="toolCompare">
+                <h3 class="card-title">장비 · 아이템 비교 틀 (+0 ~ +12)</h3>
+                <p class="card-desc">검증되지 않은 841종 DB를 베끼지 않고, <b>직접 입력하는 비교 계산기</b>만 제공해요. 인게임 툴팁의 기본 수치·강화 증가량을 넣고 A/B를 비교하세요. 직접 만든 비교 값(CSV) 불러오기 지원.</p>
+                <div class="compare-grid">
+                  <fieldset class="compare-box">
+                    <legend>아이템 A</legend>
+                    <label>이름<input id="cmpAName" type="text" value="장비 A" maxlength="30"></label>
+                    <label>기본 주스탯 (예: 공격력)<input id="cmpABase" type="number" min="0" step="1" inputmode="numeric" value="100"></label>
+                    <label>강화 단계 (+0~+12)<input id="cmpAStep" type="number" min="0" max="12" step="1" inputmode="numeric" value="0"></label>
+                    <label>강화 1단계당 증가량<input id="cmpAPer" type="number" min="0" step="1" inputmode="numeric" value="5"></label>
+                    <label>추가 옵션 합계<input id="cmpAExtra" type="number" step="1" inputmode="numeric" value="0"></label>
+                    <output id="cmpATotal">합계: 100</output>
+                  </fieldset>
+                  <fieldset class="compare-box">
+                    <legend>아이템 B</legend>
+                    <label>이름<input id="cmpBName" type="text" value="장비 B" maxlength="30"></label>
+                    <label>기본 주스탯 (예: 공격력)<input id="cmpBBase" type="number" min="0" step="1" inputmode="numeric" value="120"></label>
+                    <label>강화 단계 (+0~+12)<input id="cmpBStep" type="number" min="0" max="12" step="1" inputmode="numeric" value="6"></label>
+                    <label>강화 1단계당 증가량<input id="cmpBPer" type="number" min="0" step="1" inputmode="numeric" value="4"></label>
+                    <label>추가 옵션 합계<input id="cmpBExtra" type="number" step="1" inputmode="numeric" value="0"></label>
+                    <output id="cmpBTotal">합계: 144</output>
+                  </fieldset>
+                </div>
+                <p class="result-main center" id="cmpResult">B가 A보다 44 높아요</p>
+                <div class="compare-import">
+                  <label class="sr-only" for="cmpImport">비교 값 불러오기</label>
+                  <textarea id="cmpImport" rows="2" placeholder="이름,기본,단계,단계당증가,추가옵션 (한 줄에 A, 다음 줄에 B) — 예: 장비 A,100,3,5,0"></textarea>
+                  <button type="button" class="btn" id="cmpImportBtn">불러오기</button>
+                </div>
+              </article>
+          </div>
+        </div>
 
-          <!-- 묶음 비교 -->
-          <article class="card tool-card" id="toolBundle">
-            <h3 class="card-title">묶음 상품 개당 단가 A vs B</h3>
-            <p class="card-desc">별가루·생명의 결정·포션·광석을 묶음으로 살 때 개당 단가를 비교해요.</p>
-            <div class="bundle-grid">
-              <fieldset class="bundle-box">
-                <legend>묶음 A</legend>
-                <label>총 가격 (G)<input id="bunAPrice" type="number" min="0" step="1" inputmode="numeric" value="45000"></label>
-                <label>개수<input id="bunACount" type="number" min="1" step="1" inputmode="numeric" value="50"></label>
-                <output id="bunAUnit">개당 900 G</output>
-              </fieldset>
-              <fieldset class="bundle-box">
-                <legend>묶음 B</legend>
-                <label>총 가격 (G)<input id="bunBPrice" type="number" min="0" step="1" inputmode="numeric" value="82000"></label>
-                <label>개수<input id="bunBCount" type="number" min="1" step="1" inputmode="numeric" value="100"></label>
-                <output id="bunBUnit">개당 820 G</output>
-              </fieldset>
-            </div>
-            <p class="result-main center" id="bunResult">묶음 B가 개당 80 갈리드 (8.9%) 더 저렴해요</p>
-          </article>
+        <div class="tools-pane" id="toolsPaneJobs" data-tools-pane-body="jobs" role="tabpanel" aria-label="직업 도감" hidden>
+          <div class="tools-grid">
+              <!-- 직업 도감 -->
+              <article class="card tool-card wide" id="toolJobs">
+                <h3 class="card-title">전투 7직업 &amp; 생활 8직업 도감 + 성향별 직업 찾기</h3>
+                <p class="card-desc">직업별 무기·역할·특징을 한눈에 보고, 3문항 성향 퀴즈로 내게 맞는 직업을 찾아요. 육성·스킬북·패시브 심화는 꿀팁 게시판과 이어져요.</p>
+                <div class="tip-links">
+                  <button type="button" class="btn small ghost" data-tips-jump="job-settings">꿀팁 — 7직업별 핵심 세팅 가이드</button>
+                  <button type="button" class="btn small ghost" data-tips-jump="passive-special-skills">패시브·특수 스킬 효과 도감</button>
+                  <button type="button" class="btn small ghost" data-tips-jump="skillbook-guide">전 직업 스킬북 총정리</button>
+                </div>
+                <div id="jobCodex"></div>
+                <div class="quiz-box" id="classQuiz"></div>
+              </article>
+          </div>
+        </div>
 
-          <!-- 장비 비교 -->
-          <article class="card tool-card wide" id="toolCompare">
-            <h3 class="card-title">장비 · 아이템 비교 틀 (+0 ~ +12)</h3>
-            <p class="card-desc">검증되지 않은 841종 DB를 베끼지 않고, <b>직접 입력하는 비교 계산기</b>만 제공해요. 인게임 툴팁의 기본 수치·강화 증가량을 넣고 A/B를 비교하세요. 직접 만든 비교 값(CSV) 불러오기 지원.</p>
-            <div class="compare-grid">
-              <fieldset class="compare-box">
-                <legend>아이템 A</legend>
-                <label>이름<input id="cmpAName" type="text" value="장비 A" maxlength="30"></label>
-                <label>기본 주스탯 (예: 공격력)<input id="cmpABase" type="number" min="0" step="1" inputmode="numeric" value="100"></label>
-                <label>강화 단계 (+0~+12)<input id="cmpAStep" type="number" min="0" max="12" step="1" inputmode="numeric" value="0"></label>
-                <label>강화 1단계당 증가량<input id="cmpAPer" type="number" min="0" step="1" inputmode="numeric" value="5"></label>
-                <label>추가 옵션 합계<input id="cmpAExtra" type="number" step="1" inputmode="numeric" value="0"></label>
-                <output id="cmpATotal">합계: 100</output>
-              </fieldset>
-              <fieldset class="compare-box">
-                <legend>아이템 B</legend>
-                <label>이름<input id="cmpBName" type="text" value="장비 B" maxlength="30"></label>
-                <label>기본 주스탯 (예: 공격력)<input id="cmpBBase" type="number" min="0" step="1" inputmode="numeric" value="120"></label>
-                <label>강화 단계 (+0~+12)<input id="cmpBStep" type="number" min="0" max="12" step="1" inputmode="numeric" value="6"></label>
-                <label>강화 1단계당 증가량<input id="cmpBPer" type="number" min="0" step="1" inputmode="numeric" value="4"></label>
-                <label>추가 옵션 합계<input id="cmpBExtra" type="number" step="1" inputmode="numeric" value="0"></label>
-                <output id="cmpBTotal">합계: 144</output>
-              </fieldset>
-            </div>
-            <p class="result-main center" id="cmpResult">B가 A보다 44 높아요</p>
-            <div class="compare-import">
-              <label class="sr-only" for="cmpImport">비교 값 불러오기</label>
-              <textarea id="cmpImport" rows="2" placeholder="이름,기본,단계,단계당증가,추가옵션 (한 줄에 A, 다음 줄에 B) — 예: 장비 A,100,3,5,0"></textarea>
-              <button type="button" class="btn" id="cmpImportBtn">불러오기</button>
-            </div>
-          </article>
+        <div class="tools-pane" id="toolsPaneGuide" data-tools-pane-body="guide" role="tabpanel" aria-label="가이드·FAQ" hidden>
+          <div class="tools-grid">
+            <!-- 채광 & 낚시 → 꿀팁 게시판 「채광·낚시 생활 효율표」로 이동 (el-v27 중복 정리) -->
+            <article class="card tool-card wide" id="toolGather">
+              <h3 class="card-title">채광(발굴) &amp; 낚시 가이드</h3>
+              <p class="card-desc">광맥 6종 · 곡괭이 4종 · 발굴 레벨 보너스 · 원석 세공 · 낚싯대·배 · 어부의 증표 · <b>낚시터 22곳</b>(로랜시아 · 에필로리아 · 세르니카)을 꿀팁 게시판 한 글로 모았어요. 도구 탭에 있던 같은 내용의 표는 그 글로 옮겨 중복을 정리했습니다.</p>
+              <div class="gather-links">
+                <button type="button" class="btn small primary" data-tips-jump="gathering-fishing">꿀팁 게시판 「채광·낚시 생활 효율표」 열기</button>
+                <span class="esim-hint">광맥 6종 · 곡괭이 4종 · 낚시터 22곳 · 어부의 증표 값</span>
+              </div>
+            </article>
+              <!-- FAQ -->
+              <article class="card tool-card wide" id="toolFaq">
+                <h3 class="card-title">초보 FAQ &amp; 핵심 공략 요약</h3>
+                <div id="faqList" class="faq-list"></div>
+              </article>
+          </div>
+        </div>
 
-          <!-- 채광 & 낚시 -->
-          <article class="card tool-card wide" id="toolGather">
-            <h3 class="card-title">채광(발굴) &amp; 낚시 가이드</h3>
-            <div id="miningBox"></div>
-            <div id="fishingBox"></div>
-          </article>
-
-          <!-- 직업 도감 -->
-          <article class="card tool-card wide" id="toolJobs">
-            <h3 class="card-title">전투 7직업 &amp; 생활 8직업 도감 + 성향별 직업 찾기</h3>
-            <div id="jobCodex"></div>
-            <div class="quiz-box" id="classQuiz"></div>
-          </article>
-
-          <!-- 내정보 백업 -->
-          <article class="card tool-card wide" id="toolBackup">
-            <h3 class="card-title">내정보 백업 · 불러오기 (엑셀)</h3>
-            <p class="card-desc">수집품도감에서 체크한 완료 항목을 엑셀 파일(.xlsx)로 저장하고, 다른 기기·브라우저에서 그대로 불러올 수 있어요. 파일은 이 브라우저 안에서만 만들어지고 어디에도 전송되지 않아요.</p>
-            <div class="backup-actions">
-              <button type="button" class="btn primary" id="backupExport">내정보 백업하기 (엑셀)</button>
-              <label class="btn ghost file-btn">내정보 불러오기 (엑셀)<input type="file" id="backupFile" accept=".xlsx,.csv,.tsv" hidden></label>
-            </div>
-            <div id="backupMsg" class="coll-msg" hidden></div>
-          </article>
-
-          <!-- FAQ -->
-          <article class="card tool-card wide" id="toolFaq">
-            <h3 class="card-title">초보 FAQ &amp; 핵심 공략 요약</h3>
-            <div id="faqList" class="faq-list"></div>
-          </article>
+        <div class="tools-pane" id="toolsPaneBackup" data-tools-pane-body="backup" role="tabpanel" aria-label="백업" hidden>
+          <div class="tools-grid">
+              <!-- 내정보 백업 -->
+              <article class="card tool-card wide" id="toolBackup">
+                <h3 class="card-title">내정보 백업 · 불러오기 (엑셀)</h3>
+                <p class="card-desc">수집품도감에서 체크한 완료 항목을 엑셀 파일(.xlsx)로 저장하고, 다른 기기·브라우저에서 그대로 불러올 수 있어요. 파일은 이 브라우저 안에서만 만들어지고 어디에도 전송되지 않아요.</p>
+                <div class="backup-actions">
+                  <button type="button" class="btn primary" id="backupExport">내정보 백업하기 (엑셀)</button>
+                  <label class="btn ghost file-btn">내정보 불러오기 (엑셀)<input type="file" id="backupFile" accept=".xlsx,.csv,.tsv" hidden></label>
+                </div>
+                <div id="backupMsg" class="coll-msg" hidden></div>
+              </article>
+          </div>
         </div>
       </section>
+
     </main>
 
   </div>

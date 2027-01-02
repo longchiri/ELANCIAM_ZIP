@@ -2772,8 +2772,10 @@ html[data-theme="dark"] .mcalc-summary::before { color: var(--gold-bright); }
 .mb-skill-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; cursor: pointer; }
 .mb-skill-top { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; min-width: 0; }
 .mb-skill-top .mb-grade { margin-top: 0; }
-.mb-stage { flex: 0 0 auto; display: inline-flex; align-self: center; border: 2px solid var(--olive-deep); border-radius: 3px; overflow: hidden; }
-.mb-stage-btn { min-width: 32px; min-height: 34px; padding: 2px 6px; border: 0; border-right: 1px solid var(--olive-deep); background: linear-gradient(180deg, var(--panel), var(--panel-2)); color: var(--ink-soft); font-family: var(--font-px); font-size: 11px; font-weight: 700; line-height: 1; cursor: pointer; }
+.mb-stage { flex: 0 0 auto; display: inline-flex; align-items: stretch; align-self: center; border: 2px solid var(--olive-deep); border-radius: 3px; overflow: hidden; }
+.mb-stage-btn { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 34px; min-height: 34px; padding: 2px 8px; border: 0; border-right: 1px solid var(--olive-deep); background: linear-gradient(180deg, var(--panel), var(--panel-2)); color: var(--ink-soft); font-family: var(--font-px); font-size: 11px; font-weight: 700; line-height: 1; white-space: nowrap; cursor: pointer; }
+.mb-stage-btn[data-mb-stage-set="2"] { min-width: 38px; }
+.mb-stage-btn[data-mb-stage-set="3"] { min-width: 44px; }
 .mb-stage-btn:last-child { border-right: 0; }
 .mb-stage-btn:hover { color: var(--ink); }
 .mb-stage-btn.is-active { background: linear-gradient(180deg, var(--olive-hi), var(--olive-2)); color: #fffce8; }
@@ -2833,7 +2835,9 @@ html[data-theme="dark"] .mb-diff.is-bad { color: #ff9b8a; }
   .mb-grid .esim-inline select, .mb-grid .esim-inline input { width: 100%; min-width: 0; }
   .mb-grid .mb-dbl { flex-direction: row; align-items: center; justify-content: flex-start; gap: 6px; }
   .mb-skill { gap: 6px; padding: 7px 6px; }
-  .mb-stage-btn { min-width: 28px; min-height: 32px; padding: 2px 4px; font-size: 10.5px; }
+  .mb-stage-btn { min-width: 32px; min-height: 32px; padding: 2px 6px; font-size: 11px; }
+  .mb-stage-btn[data-mb-stage-set="2"] { min-width: 36px; }
+  .mb-stage-btn[data-mb-stage-set="3"] { min-width: 42px; }
   .tl-track, .tl-axis { grid-template-columns: 62px minmax(0, 1fr); }
   .tl-lane, .tl-axis-inner { margin: 0 11px; }
   .tl-name { font-size: 11px; padding-right: 4px; }
@@ -2906,4 +2910,94 @@ html[data-theme="dark"] .mb-pot-row.is-cur .mb-pot-ml b { color: var(--accent); 
   .mb-pot-num { font-size: 10px; }
   .mb-pot-ml b { font-size: 11.5px; }
   .mb-pot-badge { font-size: 8.5px; padding: 0 3px; }
+}
+
+/* ══════════ el-v27: 도구 → 계산기 하위 탭 · 실측 사냥터 A vs B & 24시간 물약값 · 7직업 추천 배지 · III 칩 보강 ══════════ */
+.tools-subtabs { display: flex; flex-wrap: wrap; gap: 4px; align-items: flex-end; margin-bottom: 10px; }
+.tools-subtab {
+  font-family: var(--font-disp); font-weight: 700; font-size: 13px; padding: 7px 14px 6px; min-height: 36px; white-space: nowrap;
+  border-radius: 3px 3px 0 0; border: 2px solid var(--olive-deep); border-bottom: 0;
+  background: linear-gradient(180deg, var(--olive-3), var(--olive-deep)); color: #d9d194; cursor: pointer;
+}
+.tools-subtab:hover { color: #fff5c8; }
+.tools-subtab.is-active { background: linear-gradient(180deg, var(--olive-hi), var(--olive-2)); color: #fffce8; border-color: #b3a84a; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35); }
+.tools-pane { min-width: 0; }
+.tools-pane[hidden] { display: none !important; }
+.gather-links, .tip-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 8px; }
+.tip-links { margin: 8px 0 4px; }
+
+.hab-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.hab-box { border: 2px solid var(--line); padding: 10px; margin: 0; border-radius: 4px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 8px; background: var(--panel-2); min-width: 0; }
+.hab-box legend { font-family: var(--font-disp); font-weight: 700; font-size: 13px; padding: 0 6px; }
+.hab-box label { display: grid; gap: 3px; font-size: 12px; color: var(--ink-soft); min-width: 0; }
+.hab-box label:first-of-type { grid-column: 1 / -1; }
+.hab-box input { width: 100%; min-height: 40px; padding: 5px 9px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 4px; font-size: 13px; }
+.hab-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 10px; margin-top: 10px; }
+.hab-own { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--ink-soft); }
+.hab-own small { font-weight: 400; font-size: 10.5px; }
+.hab-own input { width: 150px; min-height: 40px; padding: 5px 9px; border: 2px solid var(--line); background: var(--panel-2); color: var(--ink); border-radius: 4px; }
+.hab-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.hab-save { margin-left: auto; }
+.hab-winners { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.hab-win { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 2px solid var(--gold-deep); border-left: 4px solid var(--gold); border-radius: 3px; background: linear-gradient(180deg, var(--panel-2), var(--panel-3)); min-width: 0; }
+.hab-win-k { font-size: 11px; font-weight: 700; color: var(--ink-soft); }
+.hab-win-v { font-family: var(--font-disp); font-size: 15px; color: var(--ink); overflow-wrap: anywhere; }
+.hab-win small { font-family: var(--font-px); font-size: 10.5px; color: var(--ink-soft); overflow-wrap: anywhere; }
+.hab-msg { margin: 10px 0 0; padding: 8px 10px; border: 2px dashed var(--line); border-radius: 3px; background: var(--panel); font-size: 12.5px; color: var(--ink); overflow-wrap: anywhere; }
+.hab-msg[hidden] { display: none; }
+.hab-table-wrap { margin-top: 10px; border: 2px solid var(--line); border-radius: 3px; background: var(--panel); }
+.hab-table-wrap[hidden] { display: none; }
+.hab-table { margin-top: 0 !important; font-size: 12.5px; }
+.hab-table thead th { white-space: normal; word-break: keep-all; }
+.hab-table td { border-color: var(--line-soft); }
+.hab-rowlab { font-weight: 700; color: var(--ink); }
+.hab-val { font-family: var(--font-px); white-space: nowrap; text-align: right !important; }
+.hab-table th:nth-child(2), .hab-table th:nth-child(3) { text-align: right; }
+.hab-edge-cell { white-space: nowrap; text-align: center !important; }
+.hab-edge { display: inline-block; padding: 0 5px; border: 1px solid; border-radius: 2px; font-size: 10.5px; font-weight: 700; line-height: 1.6; white-space: nowrap; }
+.hab-edge.is-a { border-color: #2d6b4e; background: #e4efd8; color: #1f4a14; }
+.hab-edge.is-b { border-color: #3d7ea6; background: #e2f0fa; color: #14486b; }
+.hab-edge.is-tie, .hab-edge.is-none { border-color: var(--line); background: var(--chip); color: var(--ink-soft); }
+html[data-theme="dark"] .hab-edge.is-a { background: #24381c; color: #c8f0a8; border-color: #5d9a3c; }
+html[data-theme="dark"] .hab-edge.is-b { background: #16364a; color: #bfe3fa; border-color: #3d7ea6; }
+.hab-formula { padding: 6px 8px; border: 1px dashed var(--line); border-radius: 3px; background: var(--panel); line-height: 1.55; }
+
+/* el-v27: 스킬 행 추천 배지 (✅ 유지 / ⚠️ 고민 / ❌ OFF) — 라벨 밖 추천 줄은 클릭해도 체크가 바뀌지 않음 */
+.mb-skill-main { cursor: default; }
+.mb-skill-label { display: flex; flex-direction: column; gap: 1px; min-width: 0; cursor: pointer; }
+.mb-rec { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; margin-top: 3px; min-width: 0; }
+.mb-rec-badge { display: inline-block; flex: 0 0 auto; padding: 0 5px; border: 1px solid; border-radius: 2px; font-size: 10.5px; font-weight: 700; line-height: 1.6; white-space: nowrap; }
+.mb-rec-badge.is-keep { border-color: #2d6b4e; background: #e4efd8; color: #1f4a14; }
+.mb-rec-badge.is-think { border-color: #b8741a; background: #fdf0d8; color: #7a4700; }
+.mb-rec-badge.is-off { border-color: #a3311f; background: #fbe0d8; color: #7c1f10; }
+.mb-rec-badge.is-none { border-color: var(--line); background: var(--chip); color: var(--ink-soft); }
+html[data-theme="dark"] .mb-rec-badge.is-keep { background: #24381c; border-color: #5d9a3c; color: #c8f0a8; }
+html[data-theme="dark"] .mb-rec-badge.is-think { background: #3d2c10; border-color: #c98a2a; color: #ffd79a; }
+html[data-theme="dark"] .mb-rec-badge.is-off { background: #3d1a13; border-color: #b8482e; color: #ffc2b0; }
+.mb-rec-net { font-family: var(--font-px); font-size: 10.5px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
+.mb-rec-net.is-plus { color: #1f6a2a; }
+.mb-rec-net.is-minus { color: #b3261e; }
+html[data-theme="dark"] .mb-rec-net.is-plus { color: #9be38f; }
+html[data-theme="dark"] .mb-rec-net.is-minus { color: #ff9b8a; }
+.mb-rec-why { flex: 1 1 100%; font-size: 10.5px; line-height: 1.45; color: var(--ink-soft); overflow-wrap: anywhere; }
+.mb-rec-sum { margin: 0; padding: 7px 9px; border: 2px solid var(--line); border-left: 4px solid var(--olive); border-radius: 3px; background: var(--panel-2); font-size: 12px; font-weight: 700; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
+.mb-rec-sum.is-empty { font-family: var(--font-body); font-weight: 600; color: var(--ink-soft); }
+.mb-rec-legend { font-weight: 400; font-size: 11px; color: var(--ink-soft); }
+.mb-calc-link { margin: 2px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.mb-calc-link .btn { min-height: 36px; padding: 5px 10px; font-size: 12px; white-space: normal; text-align: left; max-width: 100%; border-radius: 3px; }
+
+@media (max-width: 600px) {
+  .tools-subtabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; margin-bottom: 8px; }
+  .tools-subtab { padding: 7px 2px 6px; font-size: 11.5px; text-align: center; border: 2px solid var(--olive-deep); border-radius: 3px; min-width: 0; }
+  .tools-subtab.is-active { border-color: #b3a84a; }
+  .hab-grid { grid-template-columns: minmax(0, 1fr); }
+  .hab-winners { grid-template-columns: minmax(0, 1fr); }
+  .hab-own { flex: 1 1 140px; }
+  .hab-own input { width: 100%; }
+  .hab-save { margin-left: 0; flex: 1 1 100%; }
+  .hab-table { font-size: 11px; }
+  .hab-table th, .hab-table td { padding: 4px 5px; }
+  .hab-val { white-space: normal; }
+  .mb-rec-badge { font-size: 10px; }
+  .mb-calc-link .btn { flex: 1 1 100%; }
 }

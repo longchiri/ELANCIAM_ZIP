@@ -764,7 +764,7 @@
       id: 'gathering-fishing',
       cat: 'hunt',
       title: '채광·낚시 생활 효율표',
-      summary: '광맥 6종 체력·발굴 경험치, 곡괭이 4종과 제작, 발굴 레벨 보너스, 낚싯대 3종·배 2종·어부의 증표 값.',
+      summary: '광맥 6종 체력·발굴 경험치, 곡괭이 4종과 제작, 발굴 레벨 보너스, 낚싯대 3종·배 2종·어부의 증표 값, 낚시터 22곳(로랜시아·에필로리아·세르니카) 요구 Lv·대표 어종.',
       body: `
         <h4 class="tp-h">광맥 6종 — 체력 · 발굴 경험치</h4>
         <div class="table-scroll"><table class="tp-table">
@@ -831,7 +831,44 @@
             <tr><td>신화</td><td>어부의 증표 50개</td></tr>
           </tbody>
         </table></div>
-        <p class="tp-note">세르니카 광산 1층은 데이터에 광맥(거친 12 · 단단한 20 · 반짝이는 28)만 있고 체력·경험치·드롭이 비어 있어 수치를 적지 않았습니다.</p>`
+        <p class="tp-note">세르니카 광산 1층은 데이터에 광맥(거친 12 · 단단한 20 · 반짝이는 28)만 있고 체력·경험치·드롭이 비어 있어 수치를 적지 않았습니다.</p>
+        <h4 class="tp-h">낚시터 22곳 — 대륙 · 요구 Lv · 구분 · 대표 어종</h4>
+        <p class="tp-p">로랜시아 · 에필로리아 13곳 + 세르니카 9곳. 자연인 전직은 낚시 Lv.5이고, 어종 도감 293건(+v1.2.6 174건 확장)으로 영구 스탯을 올려요. 고급 이상 어종은 어부의 증표로 바꿔 구름돌 상인에게 쓰세요.</p>
+        <div class="table-scroll"><table class="tp-table" data-tp-table="fishing-spots">
+          <thead><tr><th>#</th><th>낚시터</th><th>대륙</th><th>요구 Lv</th><th>구분</th><th>대표 어종 · 메모</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>잔잔한 호숫가</td><td>로랜시아</td><td>Lv.0</td><td>민물</td><td>치어·붕어·피라미·잉어·메기</td></tr>
+            <tr><td>2</td><td>고요한 내해</td><td>로랜시아</td><td>Lv.0</td><td>선상</td><td>조개·갈치·갯장어·복어·가래상어 (배 필요)</td></tr>
+            <tr><td>3</td><td>성곽 절벽 해안</td><td>로랜시아</td><td>Lv.2</td><td>해안</td><td>실치·전갱이·전어·보리멸·홍합</td></tr>
+            <tr><td>4</td><td>얼어붙은 호수</td><td>에필로리아</td><td>Lv.3</td><td>민물</td><td>빙어·버들치·자치·둑중개·곤들매기 (그레파 5단계)</td></tr>
+            <tr><td>5</td><td>잊혀진 바다</td><td>로랜시아</td><td>Lv.5</td><td>해안</td><td>실치·전갱이·고등어·학꽁치·오징어</td></tr>
+            <tr><td>6</td><td>외딴 섬 해안</td><td>로랜시아</td><td>Lv.10</td><td>해안</td><td>실치·전갱이·서대·광어·한치</td></tr>
+            <tr><td>7</td><td>숨겨진 바다</td><td>로랜시아</td><td>Lv.20</td><td>해안</td><td>실치·전갱이·문어·청어·대구</td></tr>
+            <tr><td>8</td><td>눈보라 빙호</td><td>에필로리아</td><td>Lv.25</td><td>민물</td><td>빙어·버들치·열목어·서릿돔·빙하연어</td></tr>
+            <tr><td>9</td><td>모래턱 해안</td><td>로랜시아</td><td>Lv.10</td><td>해안</td><td>참서대·성게·까나리 · 황금: 홍어</td></tr>
+            <tr><td>10</td><td>서쪽 바위여울</td><td>로랜시아</td><td>Lv.15</td><td>해안</td><td>별돔·까치복·꼴뚜기 · 황금: 전구어</td></tr>
+            <tr><td>11</td><td>물안개 먼바다</td><td>로랜시아</td><td>Lv.20</td><td>선상</td><td>갈치·삼치·쥐치 · 황금: 괭이상어 (배 필요)</td></tr>
+            <tr><td>12</td><td>외딴섬 여울</td><td>로랜시아</td><td>Lv.30</td><td>특수 미끼</td><td>신화 산갈치 · 황금오징어 · 유물 링 3종</td></tr>
+            <tr><td>13</td><td>서리벼랑 물가</td><td>에필로리아</td><td>Lv.15</td><td>민물</td><td>금강모치·어름치·점농어 · 황금: 연어</td></tr>
+            <tr><td>14</td><td>잿빛 호숫가</td><td>세르니카</td><td>Lv.5</td><td>민물</td><td>뱀장어 · 은어</td></tr>
+            <tr><td>15</td><td>잿빛 호수 서안</td><td>세르니카</td><td>Lv.10</td><td>민물</td><td>검은 비단잉어 · 달빛금붕어</td></tr>
+            <tr><td>16</td><td>붉은 들판 해안</td><td>세르니카</td><td>Lv.20</td><td>해안</td><td>쏠배감펭 · 불꽃가오리</td></tr>
+            <tr><td>17</td><td>남녘 모래톱</td><td>세르니카</td><td>Lv.25</td><td>해안</td><td>양태 · 황금투구게</td></tr>
+            <tr><td>18</td><td>동굴길 물가</td><td>세르니카</td><td>Lv.25</td><td>민물</td><td>끄리 · 황쏘가리</td></tr>
+            <tr><td>19</td><td>저택 그늘못</td><td>세르니카</td><td>Lv.30</td><td>민물</td><td>자라 · 칠성장어</td></tr>
+            <tr><td>20</td><td>북서쪽 먼바다</td><td>세르니카</td><td>Lv.30</td><td>선상</td><td>개복치 · 고래상어 (배 장착 필수)</td></tr>
+            <tr><td>21</td><td>북풍 여울</td><td>세르니카</td><td>Lv.35</td><td>해안</td><td>늑대고기 · 북풍돛새치</td></tr>
+            <tr><td>22</td><td>오우거 곶</td><td>세르니카</td><td>Lv.40</td><td>해안</td><td>혹돔 · 오우거곰치</td></tr>
+          </tbody>
+        </table></div>
+        <h4 class="tp-h">발굴 · 광산 운영 메모</h4>
+        <ul class="tp-list">
+          <li>광산 입구 NPC 도르만에게서 기본 픽액스(10,000G)를 사서 무기 칸에 장착하면 발굴이 열린다. 발굴 Lv.5에 광부 전직.</li>
+          <li>로랜시아 광산(1~4층)과 에필로리아 광산(1~4층)은 주간 7시간을 공유하며 매주 월 05:00 초기화.</li>
+          <li>광산 이용권으로 30분씩 최대 3시간 추가 충전(초기화 후에도 보관).</li>
+          <li>테스시온·엘리시온 원석은 10개 → 세공 Lv.0으로 1개, 다시 세공 Lv.20으로 테사리온·엘사리온.</li>
+        </ul>
+`
     },
     {
       id: 'mana-potion-cooking',
