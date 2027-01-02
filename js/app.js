@@ -97,6 +97,30 @@
     store.set(K.theme, state.theme);
   }
 
+  // ── el-v28: URL 해시 동기화 — 새로고침해도 같은 탭·하위 탭·글·카드가 열리게 ──
+  function setUrlHash(h) {
+    const target = !h ? '' : (h.charAt(0) === '#' ? h : '#' + h);
+    if ((location.hash || '') === target) return;
+    try { history.replaceState(null, '', location.pathname + location.search + target); }
+    catch (e) { try { location.hash = target.replace(/^#/, ''); } catch (e2) {} }
+  }
+  function hashForTab(tab) {
+    if (tab === 'tools') return '#tools=' + (TOOLS_PANES.indexOf(state.toolsPane) >= 0 ? state.toolsPane : 'calc');
+    if (tab === 'tips') {
+      const ts = window.EL_TIPS && window.EL_TIPS.state ? window.EL_TIPS.state() : null;
+      return ts && ts.id ? '#tips=' + encodeURIComponent(ts.id) : '#tips';
+    }
+    if (tab === 'codex') return '#codex=' + encodeURIComponent(cx.tab || 'items');
+    if (tab === 'map') return state.map.selected ? '#map=' + encodeURIComponent(state.map.selected) : '#map';
+    if (tab === 'sim') { const h = location.hash || ''; if (h.indexOf('#sim=') === 0) return h; return '#sim'; }
+    return '#' + tab;
+  }
+  function syncTabHash(tab) { setUrlHash(hashForTab(tab || state.tab)); }
+  function syncTipsHash(id) {
+    if (state.tab !== 'tips') return;
+    setUrlHash(id ? '#tips=' + encodeURIComponent(id) : '#tips');
+  }
+
   // ── 탭 라우팅 ──
   function switchTab(tab, opts = {}) {
     const valid = ['home', 'map', 'codex', 'quests', 'tips', 'daily', 'sim', 'tools'];
@@ -110,6 +134,7 @@
     if (tab === 'tips' && window.EL_TIPS && window.EL_TIPS.show) window.EL_TIPS.show();
     if (tab === 'tools') showToolsPane(state.toolsPane, true);
     if (!opts.noScroll) window.scrollTo({ top: 0, behavior: 'auto' });
+    if (!opts.noHash) syncTabHash(tab);
   }
 
   // ── el-v27: 도구 하위 탭 (계산기 · 직업 도감 · 가이드·FAQ · 백업) ──
@@ -123,18 +148,55 @@
       b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
     $$('#tab-tools [data-tools-pane-body]').forEach((pn) => { pn.hidden = pn.dataset.toolsPaneBody !== name; });
-    if (!silent) { try { history.replaceState(null, '', location.pathname + location.search + (name === 'calc' ? '' : '#tools=' + name)); } catch (e) {} }
+    if (!silent && state.tab === 'tools') setUrlHash('#tools=' + name);
   }
   function toolsPaneOf(el) {
     const pn = el && el.closest ? el.closest('[data-tools-pane-body]') : null;
     return pn ? pn.dataset.toolsPaneBody : null;
   }
   function openTools(anchorId) {
+    let id = anchorId || '';
+    let el = id ? document.getElementById(id) : null;
+    if (!el && id) {
+      const cand = 'tool' + id.charAt(0).toUpperCase() + id.slice(1);
+      if (document.getElementById(cand)) { id = cand; el = document.getElementById(cand); }
+    }
     switchTab('tools');
-    const el = anchorId ? document.getElementById(anchorId) : null;
     const pn = el ? toolsPaneOf(el) : null;
     showToolsPane(pn || 'calc', true);
+    if (id) setUrlHash('#' + id); else syncTabHash('tools');
     if (el && el.scrollIntoView) setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 40);
+  }
+  function applyHash(h) {
+    h = h || '';
+    if (!h || h === '#' || h === '#home') { switchTab('home', { noScroll: true, noHash: !h || h === '#' }); return; }
+    if (h.indexOf('#sim=') === 0 || h === '#sim') { switchTab('sim', { noScroll: true }); return; }
+    if (h === '#tools' || h === '#tools=calc') { showToolsPane('calc', true); switchTab('tools', { noScroll: true }); return; }
+    if (h.indexOf('#tools=') === 0) { showToolsPane(h.slice(7), true); switchTab('tools', { noScroll: true }); return; }
+    if (/^#tool[A-Za-z]/.test(h) && document.getElementById(h.slice(1))) { openTools(h.slice(1)); return; }
+    if (h.indexOf('#tips=') === 0) {
+      let id = h.slice(6); try { id = decodeURIComponent(id); } catch (e) {}
+      switchTab('tips', { noScroll: true });
+      if (window.EL_TIPS && window.EL_TIPS.open) window.EL_TIPS.open(id);
+      return;
+    }
+    if (h === '#tips') { switchTab('tips', { noScroll: true }); return; }
+    if (h.indexOf('#codex=') === 0) {
+      let t = h.slice(7); try { t = decodeURIComponent(t); } catch (e) {}
+      switchTab('codex', { noScroll: true });
+      openCodex(t);
+      return;
+    }
+    if (h === '#codex') { switchTab('codex', { noScroll: true }); return; }
+    if (h.indexOf('#map=') === 0) {
+      let pid = h.slice(5); try { pid = decodeURIComponent(pid); } catch (e) {}
+      switchTab('map', { noScroll: true });
+      openMap(null, pid);
+      return;
+    }
+    if (h === '#map') { switchTab('map', { noScroll: true }); return; }
+    if (h === '#quests' || h === '#daily') { switchTab(h.slice(1), { noScroll: true }); return; }
+    switchTab('home', { noScroll: true });
   }
 
   // ════════════════════ 홈 (클래식 3단 웹 포털) ════════════════════
@@ -664,6 +726,7 @@
     state.map.selected = p.id;
     if (opts.move) centerOnPin(p);
     renderMapMarks(); renderMapList(); showMapCard(p);
+    if (state.tab === 'map') setUrlHash('#map=' + encodeURIComponent(p.id));
   }
 
   function resolveMapPin(world, pinId) {
@@ -692,6 +755,7 @@
       }
       pickPin(pin.id, { move: true });
     }
+    setUrlHash(hashForTab('map'));
     if (mapStage && mapStage.scrollIntoView) mapStage.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
 
@@ -1643,7 +1707,7 @@
         ${itemIconHTML(r[13], r[0], 32)}
         ${gradeTag(r[1])}
         <span class="cx-main"><b class="cx-name">${esc(r[0])}</b><small>${esc([r[2], r[3], r[7]].filter(Boolean).join(' · '))}</small></span>
-        <span class="cx-side">${r[6] != null ? fmtNum(r[6]) + ' G' : (r[12] ? '강화 +' + r[12].length : '')}</span>
+        <span class="cx-side">${r[6] != null ? '판매 ' + fmtNum(r[6]) + ' G' : (r[12] ? '강화 +' + r[12].length : '')}</span>
       </div>`;
     }
     if (tab === 'monsters') {
@@ -3422,6 +3486,7 @@
     closeCodexModal();
     renderCodexSubtabs();
     codexShown();
+    if (state.tab === 'codex') setUrlHash('#codex=' + encodeURIComponent(cx.tab));
   }
 
   // ════════════════════ el-v15: 제작법 계산기 (N회 확정 재료 · 확률 기반 기대값) ════════════════════
@@ -3669,6 +3734,7 @@
       if (t.id === 'recipes') { cx.recView = 'crafts'; cx.recIng = ''; }
       closeCodexModal();
       codexShown();
+      if (state.tab === 'codex') setUrlHash('#codex=' + encodeURIComponent(cx.tab));
     });
     const gOpen = $('#guildSimOpen');
     if (gOpen) gOpen.addEventListener('click', () => { openTabletSim(); });
@@ -5069,11 +5135,14 @@
     const box = $('#toolHuntAb'); if (!box || !st) return;
     if (save) store.set(HUNT_AB_KEY, JSON.stringify(st));
     const A = huntAbCalcSide(st.a), Bc = huntAbCalcSide(st.b);
-    const nameA = String(st.a.name || '').trim() || '사냥터 A';
-    const nameB = String(st.b.name || '').trim() || '사냥터 B';
+    const nameA = String(st.a.name || '').trim();
+    const nameB = String(st.b.name || '').trim();
+    // el-v28: 이름을 비워 fallback 이름을 쓸 때 「사냥터 A · 사냥터 A」로 겹치지 않게
+    const labelA = nameA ? `사냥터 A · ${nameA}` : '사냥터 A';
+    const labelB = nameB ? `사냥터 B · ${nameB}` : '사냥터 B';
     const setTxt = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
-    setTxt('habHeadA', `사냥터 A · ${nameA}`);
-    setTxt('habHeadB', `사냥터 B · ${nameB}`);
+    setTxt('habHeadA', labelA);
+    setTxt('habHeadB', labelB);
     const body = $('#habTableBody'), winners = $('#habWinners'), msg = $('#habMsg'), wrap = $('#habTableWrap');
     if (!A || !Bc) {
       if (winners) winners.innerHTML = '';
@@ -5095,7 +5164,7 @@
     const effB = Bc.pot <= 0 ? Infinity : Bc.secPerPot;
     const wPot = (effA === effB) ? 0 : (effA > effB ? 1 : -1);
     const wNet = cmpHigh(A.h24.net, Bc.h24.net);
-    const winName = (w) => (w > 0 ? `사냥터 A · ${nameA}` : (w < 0 ? `사냥터 B · ${nameB}` : '무승부'));
+    const winName = (w) => (w > 0 ? labelA : (w < 0 ? labelB : '무승부'));
     const edge = (w) => (w > 0 ? '<span class="hab-edge is-a">A 우세</span>' : (w < 0 ? '<span class="hab-edge is-b">B 우세</span>' : '<span class="hab-edge is-tie">무승부</span>'));
     const secTxt = (c) => (c.secPerPot == null ? '—' : `${f1(c.secPerPot)}초`);
     const own = st.own;
@@ -5224,6 +5293,7 @@
         const tid = tj.dataset.tipsJump;
         switchTab('tips');
         if (tid && window.EL_TIPS && window.EL_TIPS.open) window.EL_TIPS.open(tid);
+        if (tid) setUrlHash('#tips=' + encodeURIComponent(tid)); else syncTabHash('tips');
         return;
       }
       const q = e.target.closest('[data-quick-tab]');
@@ -5237,6 +5307,7 @@
           const el = document.getElementById(q.dataset.quickAnchor);
           if (el) {
             if (q.dataset.quickTab === 'tools') { const pn = toolsPaneOf(el); if (pn) showToolsPane(pn, true); }
+            setUrlHash('#' + q.dataset.quickAnchor);
             if (el.scrollIntoView) setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30);
           }
         }
@@ -5339,6 +5410,7 @@
   // ════════════════════ 초기화 ════════════════════
   function init() {
     applyTheme();
+    // el-v28: 해시 기반 진입은 init 끝에서 applyHash 가 처리
     renderHomeHero();
     renderNoticeBoard();
     renderHomeBoard();
@@ -5357,18 +5429,15 @@
     initGlobal();
     updateTickers();
     setInterval(updateTickers, 1000);
-    if (location.hash && location.hash.startsWith('#sim=')) switchTab('sim', { noScroll: true });
-    else if (location.hash && location.hash.startsWith('#tools=')) { switchTab('tools', { noScroll: true }); showToolsPane(location.hash.slice('#tools='.length), true); }
-    else if (location.hash && /^#tool[A-Za-z]/.test(location.hash) && document.getElementById(location.hash.slice(1))) openTools(location.hash.slice(1));
-    else switchTab('home', { noScroll: true });
+    applyHash(location.hash || '');
     window.addEventListener('hashchange', () => {
       const h = location.hash || '';
-      if (h.startsWith('#tools=')) { switchTab('tools', { noScroll: true }); showToolsPane(h.slice('#tools='.length), true); }
-      else if (/^#tool[A-Za-z]/.test(h) && document.getElementById(h.slice(1))) openTools(h.slice(1));
+      if (h.indexOf('#sim=') === 0) { switchTab('sim', { noScroll: true }); return; }
+      applyHash(h);
     });
   }
 
-  window.EL_APP = { toast, switchTab, openMap, copyText, openCodex, openTabletSim, openResearchSim, ensureTabletSim: () => { ensureTabletSim(false); }, ensureGuildSim: () => { ensureGuildSim(false); }, openTools, showToolsPane };
+  window.EL_APP = { toast, switchTab, openMap, copyText, openCodex, openTabletSim, openResearchSim, ensureTabletSim: () => { ensureTabletSim(false); }, ensureGuildSim: () => { ensureGuildSim(false); }, openTools, showToolsPane, syncTipsHash, setUrlHash };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

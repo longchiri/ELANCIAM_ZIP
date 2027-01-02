@@ -1798,6 +1798,11 @@
     else { curId = null; renderList(); lv.hidden = false; av.hidden = true; av.innerHTML = ''; }
   }
 
+  // el-v28: 꿀팁 글 열기/닫기·분류 전환을 URL 해시(#tips=id)와 동기화 — 새로고침해도 같은 글
+  function syncHash() {
+    try { if (window.EL_APP && window.EL_APP.syncTipsHash) window.EL_APP.syncTipsHash(curId); } catch (e) {}
+  }
+
   function show() {
     ensureBuilt();
     setView();
@@ -1808,6 +1813,7 @@
     curId = id;
     ensureBuilt();
     setView();
+    syncHash();
     const board = $('#tipsBoard');
     if (board && board.scrollIntoView) board.scrollIntoView({ block: 'start', behavior: 'auto' });
     return true;
@@ -1817,6 +1823,7 @@
     curId = null;
     ensureBuilt();
     setView();
+    syncHash();
     const board = $('#tipsBoard');
     if (board && board.scrollIntoView) board.scrollIntoView({ block: 'start', behavior: 'auto' });
   }
@@ -1827,6 +1834,7 @@
     curId = null;
     ensureBuilt();
     setView();
+    syncHash();
   }
 
   function onBoardClick(e) {

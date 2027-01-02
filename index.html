@@ -488,7 +488,7 @@
       <!-- 🧮 도구 (el-v27: 도구 → 계산기 · 직업 도감 · 가이드·FAQ · 백업 하위 탭) -->
       <section id="tab-tools" class="tab-panel" aria-labelledby="toolsTitle" hidden>
         <div class="panel-head">
-          <h2 id="toolsTitle" class="panel-title">도구 — 계산기 · 직업 도감 · 가이드</h2>
+          <h2 id="toolsTitle" class="panel-title">도구 — 계산기 · 직업 도감 · 가이드·FAQ · 백업</h2>
           <p class="panel-desc">모두 이 브라우저에서 오프라인으로 계산되고, 기록은 이 기기에만 저장돼요. 로그인·서버 전송 없음.</p>
         </div>
         <div class="tools-subtabs" id="toolsSubtabs" role="tablist" aria-label="도구 하위 메뉴">
@@ -530,7 +530,7 @@
                   <button type="button" class="btn small ghost" id="habExample">예시 채우기</button>
                   <button type="button" class="btn small ghost" id="habReset">입력 비우기</button>
                 </div>
-                <span class="esim-hint hab-save" id="habSaveNote">이 기기에 자동 저장 (el_m_hunt_ab)</span>
+                <span class="esim-hint hab-save" id="habSaveNote">이 기기에 자동 저장</span>
               </div>
               <div class="hab-winners" id="habWinners" aria-live="polite"></div>
               <p class="hab-msg" id="habMsg" hidden></p>
@@ -540,7 +540,7 @@
                   <tbody id="habTableBody"></tbody>
                 </table>
               </div>
-              <p class="esim-hint hab-formula" id="habFormula">산식 — 시간당 경험치·갈리드 = 획득량 ÷ 측정 시간(분) × 60 · 분당 물약 = 소모 물약 ÷ 측정 시간(분) · 시간당 물약 = 분당 물약 × 60 · 1병당 평균 초 = 측정 시간(초) ÷ 소모 물약 · 보유 물약 지속 가능 시간 = 보유 개수 ÷ 시간당 물약 · 24시간(48시간) 예상 물약 수 = 시간당 물약 × 24(48) · 물약값 = 예상 물약 수 × 물약 단가 · 예상 획득 갈리드 = 시간당 갈리드 × 24(48) · 순수익 = 예상 획득 갈리드 − 물약값 · 기본 물약 단가 85 G/병은 힐링 포션 3ml 실측(385,764 G ÷ 4,538병 ≈ 85.01 G) · 다른 ml·다른 포션 단가는 직접 입력 · 표시 수치는 반올림</p>
+              <p class="esim-hint hab-formula" id="habFormula">산식 — 시간당 경험치·갈리드 = 획득량 ÷ 측정 시간(분) × 60 · 분당 물약 = 소모 물약 ÷ 측정 시간(분) · 시간당 물약 = 분당 물약 × 60 · 1병당 평균 초 = 측정 시간(초) ÷ 소모 물약 · 보유 물약 지속 가능 시간 = 보유 개수 ÷ 시간당 물약 · 24시간(48시간) 예상 물약 수 = 시간당 물약 × 24(48) · 물약값 = 예상 물약 수 × 물약 단가 · 예상 획득 갈리드 = 시간당 갈리드 × 24(48) · 순수익 = 예상 획득 갈리드 − 물약값 · 기본 물약 단가 85 G/병은 힐링 포션 3ml 실측(385,764 G ÷ 4,538병 ≈ 85.01 G) · 다른 ml·다른 포션 단가는 직접 입력 · 표시는 반올림, 24·48시간 계산은 반올림 전 값 기준</p>
             </article>
               <!-- 소야 -->
               <article class="card tool-card" id="toolSoya">
@@ -588,7 +588,7 @@
               <!-- 장비 비교 -->
               <article class="card tool-card wide" id="toolCompare">
                 <h3 class="card-title">장비 · 아이템 비교 틀 (+0 ~ +12)</h3>
-                <p class="card-desc">검증되지 않은 841종 DB를 베끼지 않고, <b>직접 입력하는 비교 계산기</b>만 제공해요. 인게임 툴팁의 기본 수치·강화 증가량을 넣고 A/B를 비교하세요. 직접 만든 비교 값(CSV) 불러오기 지원.</p>
+                <p class="card-desc">인게임 툴팁의 기본 수치와 강화 1단계당 증가량을 직접 넣어 <b>A/B를 비교하는 계산기</b>예요. 강화 단계(+0~+12)에 따른 합계를 자동으로 계산하고, 직접 만든 비교 값(CSV)을 불러올 수도 있어요.</p>
                 <div class="compare-grid">
                   <fieldset class="compare-box">
                     <legend>아이템 A</legend>
@@ -641,7 +641,7 @@
             <!-- 채광 & 낚시 → 꿀팁 게시판 「채광·낚시 생활 효율표」로 이동 (el-v27 중복 정리) -->
             <article class="card tool-card wide" id="toolGather">
               <h3 class="card-title">채광(발굴) &amp; 낚시 가이드</h3>
-              <p class="card-desc">광맥 6종 · 곡괭이 4종 · 발굴 레벨 보너스 · 원석 세공 · 낚싯대·배 · 어부의 증표 · <b>낚시터 22곳</b>(로랜시아 · 에필로리아 · 세르니카)을 꿀팁 게시판 한 글로 모았어요. 도구 탭에 있던 같은 내용의 표는 그 글로 옮겨 중복을 정리했습니다.</p>
+              <p class="card-desc">광맥 6종 · 곡괭이 4종 · 발굴 레벨 보너스 · 원석 세공 · 낚싯대·배 · 어부의 증표 · <b>낚시터 22곳</b>(로랜시아 · 에필로리아 · 세르니카)을 꿀팁 게시판 한 글로 모았어요. 표 전체는 꿀팁 글에서 볼 수 있어요.</p>
               <div class="gather-links">
                 <button type="button" class="btn small primary" data-tips-jump="gathering-fishing">꿀팁 게시판 「채광·낚시 생활 효율표」 열기</button>
                 <span class="esim-hint">광맥 6종 · 곡괭이 4종 · 낚시터 22곳 · 어부의 증표 값</span>
@@ -679,7 +679,7 @@
     <div class="container">
       <p class="footer-brand">ELANCIA_M · 일랜시아 모바일 비공식 팬 가이드</p>
       <p>비공식 팬 가이드 · 기준 버전 v1.2.6 · 최종 확인일 2027-01-02 · 넥슨코리아·게임듀오와 관련이 없습니다.</p>
-      <p>게임 이름과 모든 권리는 각 권리자에게 있어요. 스팀 <b>일랜시아 리플레이 온라인(PARPLE)</b>은 별개 게임(별개의 게임)입니다. 로그인·백엔드·현금거래 없음 · 모든 기록은 이 브라우저에만 저장됩니다.</p>
+      <p>게임 이름과 모든 권리는 각 권리자에게 있어요. 스팀 <b>일랜시아 리플레이 온라인(PARPLE)</b>은 별개의 게임입니다. 로그인·백엔드·현금거래 없음 · 모든 기록은 이 브라우저에만 저장됩니다.</p>
       <p class="footer-links">
         <a href="https://hub.el.gameduo.net/ko" target="_blank" rel="noopener">공식 게임 허브(쿠폰)</a> ·
         <a href="https://play.gameduo.net/el" target="_blank" rel="noopener">공식 홈페이지</a>

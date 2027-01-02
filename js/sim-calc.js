@@ -1,4 +1,7 @@
-/* ELANCIA_M el-v19 → el-v27 — 시뮬레이터 탭의 계산기
+/* ELANCIA_M el-v19 → el-v28 — 시뮬레이터 탭의 계산기
+ *  · el-v28: 자동 추천 가정 명시(리메듐을 쿨타임마다 사용한다고 가정 — 여유 사냥터·AI 모드에선 실제 마나 여유가 더 클 수 있어요) ·
+ *      ❌ OFF 이유 문구 완화(24시간 무중단·리메듐 상시 발동 가정 시 초과) · 순수지 라벨 기준 구분(✅ 유지 = 이 스킬 반영 후 남는 예산 +X/초 · ⚠️/❌ = 남은 예산 대비 −X/초) ·
+ *      ⚠️ 고민 1개일 때 「하나만 선택 권장」 숨김(2개 이상만) · 사용자 화면 내부 localStorage 키 제거 · 계산기 바로가기 버튼 2개 역할별 라벨 구분.
  *  · el-v27 (#mbRecSummary · #mbPlanApply): 7직업 스킬 자동 추천 — 마나회복(초당) · 최대마나 · 단계(I/II/III) · 리메듐 · 더블어택 기준 24시간 예산으로
  *      ✅ 유지 / ⚠️ 고민 / ❌ OFF 분류 배지 + 스킬별 초당 MP · 순수지 · 추천 이유 한 줄 · 원클릭 「추천 조합 적용」 · 24시간 예산 그리디를 mbPlan24 와 공유.
  *      마나 · 전투력 화면에서 도구 → 계산기 「실측 사냥터 A vs B & 24시간 물약값」으로 가는 계산기 바로가기 버튼.
@@ -107,6 +110,8 @@
   const MB_REC_LABEL = { keep: '✅ 유지', think: '⚠️ 고민', off: '❌ OFF', none: '마나회복 입력 전' };
   const MB_REC_THINK_MIN = 0.10;   // ⚠️ 고민 경계 — 24시간 예산 부족분이 이 값 이하이면 경계 스킬
   const MB_REC_THINK_RATIO = 0.12; // 마나회복의 12% 까지 ⚠️ 고민으로 분류
+  // el-v28: 자동 추천 계산 가정 — 24시간 예산은 리메듐을 쿨타임마다 계속 쓴다는 전제
+  const MB_REC_ASSUME = '리메듐을 쿨타임마다 사용한다고 가정(여유 사냥터·AI 모드에선 덜 돌아 실제 마나 여유가 더 클 수 있어요)';
   const B = { built: false, st: null, renderedJob: null, rec24: null };
   const MB_FALLBACK_GRADE = '고급';
   let MB_SKILLS = [];
@@ -244,7 +249,7 @@
         <div class="wcalc-slots" id="wardSlots"></div>
         <div class="wcalc-acts">
           <button type="button" class="btn small ghost" id="wardReset">전체 초기화</button>
-          <span class="esim-note" id="wardSaveNote">이 기기에 자동 저장 (el_m_wardrobe_sim)</span>
+          <span class="esim-note" id="wardSaveNote">이 기기에 자동 저장</span>
         </div>
       </section>
       <section class="esim-card">
@@ -476,7 +481,7 @@
     setSel('manaNeck', st.neck); setSel('manaRing1', st.ring1); setSel('manaRing2', st.ring2);
     ARMOR_SLOTS.forEach((as) => setSel(as.input, st[as.key]));
     const gsel = $('#manaGuild'); if (gsel) gsel.value = String(s.guild);
-    const gl = $('#manaGuildLoad'); if (gl) { gl.disabled = s.guildFromSim == null; gl.title = s.guildFromSim == null ? '저장된 길드 연구 기록(el_m_guild_sim)이 없어요' : `길드 연구 시뮬레이터의 마나 순환 Lv.${s.guildFromSim} 을 그대로 불러옵니다`; }
+    const gl = $('#manaGuildLoad'); if (gl) { gl.disabled = s.guildFromSim == null; gl.title = s.guildFromSim == null ? '저장된 길드 연구 기록이 없어요' : `길드 연구 시뮬레이터의 마나 순환 Lv.${s.guildFromSim} 을 그대로 불러옵니다`; }
     const r6 = $('#manaRes6'); if (r6) r6.checked = !!st.res6;
     const r12 = $('#manaRes12'); if (r12) r12.checked = !!st.res12;
     const bd = $('#manaBard'); if (bd) bd.checked = !!st.bard;
@@ -501,7 +506,7 @@
     const wn = $('#manaWardNote');
     if (wn) {
       const parts = MANA_LINE_ORDER.map((k) => { const sl = SLOT_BY_KEY[k]; const ok = s.lv[k] >= sl.manaAt; return `${sl.label} ${s.lv[k]}/${sl.manaAt}${ok ? ' ✓' : ''}`; });
-      wn.textContent = (s.wardN ? '의상실 계산기(el_m_wardrobe_sim)에서 자동 반영 — ' : '저장된 의상실 기록 없음(el_m_wardrobe_sim) — ') + parts.join(' · ');
+      wn.textContent = (s.wardN ? '의상실 계산기에서 자동 반영 — ' : '저장된 의상실 기록 없음 — ') + parts.join(' · ');
     }
     const cn = $('#manaCollNote');
     if (cn) cn.textContent = `체크 ${s.collN} / ${COLL_MANA_KEYS.length}건 → ${fmtManaTenths(s.collT)} · 최대 +3.6 (수집품도감에서 체크한 마나회복 항목 자동 반영)`;
@@ -511,10 +516,10 @@
         gn.textContent = `직접 고른 Lv.${s.guild} 적용 중 — 수동 선택은 저장돼 새로고침·재방문에도 Lv.0으로 덮이지 않아요 (길드 연구 시뮬레이터 기록: ${s.guildFromSim == null ? '없음' : 'Lv.' + s.guildFromSim}). 「길드 시뮬 값 불러오기」로 다시 맞출 수 있어요`;
       } else if (s.guildFromSim != null) {
         gn.textContent = s.guildFromSim > 0
-          ? `길드 연구 시뮬레이터(el_m_guild_sim)에서 마나 순환 Lv.${s.guildFromSim} 불러옴`
-          : `길드 연구 시뮬레이터(el_m_guild_sim) 기록이 Lv.0 이라 자동 반영하지 않음 — 저장된 Lv.${s.guild} 적용 중 (Lv.0 자동 저장으로 덮지 않아요)`;
+          ? `길드 연구 시뮬레이터에서 마나 순환 Lv.${s.guildFromSim} 불러옴`
+          : `길드 연구 시뮬레이터 기록이 Lv.0 이라 자동 반영하지 않음 — 저장된 Lv.${s.guild} 적용 중 (Lv.0 자동 저장으로 덮지 않아요)`;
       } else {
-        gn.textContent = '저장된 길드 연구 기록이 없어 아래 레벨을 직접 고릅니다 (el_m_guild_sim)';
+        gn.textContent = '저장된 길드 연구 기록이 없어 아래 레벨을 직접 고릅니다';
       }
     }
   }
@@ -735,7 +740,7 @@
       return '주력기지만 24시간 예산에 들어와요';
     }
     if (r.cls === 'think') return `켜면 24시간 기준 ${mbFmt2(r.deficit)}/초 부족 — 마나 바닥·스킬 밀림, 딜·효율 보고 ON/OFF 결정`;
-    return `24시간 기준 ${mbFmt2(r.deficit)}/초 초과 — 지금 마나회복이면 빼는 걸 권장`;
+    return `24시간 무중단·리메듐 상시 발동 가정 시 ${mbFmt2(r.deficit)}/초 초과 — 여유 사냥터·AI 모드에선 실제 마나 여유가 더 클 수 있어요`;
   }
 
   // 24시간 밀리지 않는 선(예산 = 마나회복 + 최대마나/86400 − 리메듐·더블어택)에서
@@ -823,7 +828,7 @@
           <button type="button" class="btn small ghost" id="mbClear">체크 해제</button>
           <span class="esim-hint" id="mbStageTip">단계를 올리면 쿨타임이 짧아져 초당 마나 소모가 커집니다 — 리메듐 II 7초 · III 6초 외에는 추정치예요.</span>
         </div>
-        <p class="esim-hint" id="mbRecLegend">자동 추천 규칙 (7직업 공통) — 24시간 예산 = 마나회복 + 최대마나 ÷ 86,400 − 리메듐 · 더블어택 · ✅ 유지 = 예산 안에서 우선 켜는 스킬 (버프·회복 → 저소모 기본 공격기 → 희귀 → 영웅 → 전설 순) · ⚠️ 고민 = 켜면 24시간은 밀리지만 부족분이 작아 딜·효율을 보고 정할 경계 스킬 · ❌ OFF = 소모가 커서 24시간 사냥에서는 빼는 스킬 · 스킬 I/II/III 단계를 바꾸면 소모가 달라져 추천도 다시 바뀝니다.</p>
+        <p class="esim-hint" id="mbRecLegend">자동 추천 규칙 (7직업 공통) — 24시간 예산 = 마나회복 + 최대마나 ÷ 86,400 − 리메듐 · 더블어택 · ✅ 유지 = 예산 안에서 우선 켜는 스킬 (버프·회복 → 저소모 기본 공격기 → 희귀 → 영웅 → 전설 순) · ⚠️ 고민 = 켜면 24시간은 밀리지만 부족분이 작아 딜·효율을 보고 정할 경계 스킬 · ❌ OFF = 소모가 커서 24시간 사냥에서는 빼는 스킬 · 스킬 I/II/III 단계를 바꾸면 소모가 달라져 추천도 다시 바뀝니다 · 리메듐을 쿨타임마다 사용한다고 가정(여유 사냥터·AI 모드에선 덜 돌아 실제 마나 여유가 더 클 수 있어요).</p>
       </section>
       <section class="esim-card" id="mbTimelineCard">
         <div class="esim-cardhead">
@@ -850,7 +855,7 @@
         </div>
         <p class="mb-combat-tip" id="mbCombatTip">전투 설정 팁 — <b>설정 → 전투</b> → 회복·버프 스킬 마나 무시 = 사용 · 스킬 사용 마나(이상) = 10~40%</p>
         <p class="esim-hint" id="mbSustainNote">마나회복은 1초마다 차는 양 기준 · 마나 물약·전투 회복 제외 · 스킬 1단계 확정 / II·III 쿨 감소는 추정치</p>
-        <p class="mb-calc-link"><button type="button" class="btn small ghost" id="mbSustainAbOpen" data-open-tools="huntAb">계산기 바로가기 — 실측 사냥터 A vs B &amp; 24시간 물약값</button></p>
+        <p class="mb-calc-link"><button type="button" class="btn small ghost" id="mbSustainAbOpen" data-open-tools="huntAb">계산기 바로가기 — 사냥터 물약값 · 24시간 비용</button></p>
       </section>
       <section class="esim-card" id="mbHpCard">
         <div class="esim-cardhead">
@@ -905,7 +910,7 @@
         <p class="mb-hunt-msg" id="mbHuntMsg" hidden></p>
         <p class="mb-hunt-mana" id="mbHuntManaTip" hidden>현재 마나 부족 — 솔플 시 1~2단계 낮은 쾌적 사냥터 권장 + 리메듐 마나 무시 설정</p>
         <p class="esim-hint" id="mbHuntNote">정렬: 밀집도 내림차순 → 마리수 내림차순 · 200마리 이상은 「몰림 주의」 · 던전·광산·수련장·길드던전 제외한 24시간 필드 기준</p>
-        <p class="mb-calc-link"><button type="button" class="btn small ghost" id="mbHuntAbOpen" data-open-tools="huntAb">계산기 바로가기 — 실측 사냥터 A vs B &amp; 24시간 물약값</button></p>
+        <p class="mb-calc-link"><button type="button" class="btn small ghost" id="mbHuntAbOpen" data-open-tools="huntAb">계산기 바로가기 — 사냥터 A vs B 실측 비교</button></p>
       </section>`;
   }
 
@@ -1225,11 +1230,13 @@
     }
     sum.className = 'mb-rec-sum';
     if (rec.impossible) {
-      sum.textContent = `24시간 예산 ${mbFmt2(rec.budget)}/초 — 리메듐·더블어택만으로도 24시간이 부족해요. ${st.job} 스킬 ${rec.counts.off}개 모두 ❌ OFF 권장 (리메듐 단계를 낮추거나 전투 설정에서 회복·버프 스킬 마나 무시를 켜 보세요).`;
+      sum.textContent = `24시간 예산 ${mbFmt2(rec.budget)}/초 — 리메듐·더블어택만으로도 24시간이 부족해요. ${st.job} 스킬 ${rec.counts.off}개 모두 ❌ OFF 권장 (리메듐 단계를 낮추거나 전투 설정에서 회복·버프 스킬 마나 무시를 켜 보세요) · ${MB_REC_ASSUME}`;
       return;
     }
     const parts = [`자동 추천 (${st.job}) — ✅ 유지 ${rec.counts.keep}${rec.sel.length ? ` (${rec.sel.join(', ')})` : ''}`, `⚠️ 고민 ${rec.counts.think}`, `❌ OFF ${rec.counts.off}`, `24시간 예산 ${mbFmt2(rec.budget)}/초`];
-    if (rec.counts.think) parts.push('⚠️ 고민 스킬은 따로 켜면 24시간이 밀려요 — 하나만 선택 권장');
+    // el-v28: 「하나만 선택 권장」은 ⚠️ 고민이 2개 이상일 때만 — 1개면 요약만으로 충분
+    if (rec.counts.think >= 2) parts.push('⚠️ 고민 스킬은 따로 켜면 24시간이 밀려요 — 하나만 선택 권장');
+    parts.push(MB_REC_ASSUME);
     sum.textContent = parts.join(' · ');
   }
 
@@ -1278,8 +1285,9 @@
         row.dataset.mbRec = r.cls;
         if (badge) { badge.textContent = MB_REC_LABEL[r.cls]; badge.className = `mb-rec-badge is-${r.cls}`; }
         if (netEl) {
-          const plus = r.net >= -1e-9;
-          netEl.textContent = plus ? `순수지 +${mbFmt2(Math.max(0, r.net))}/초` : `순수지 −${mbFmt2(r.deficit)}/초`;
+          // el-v28: 기준 라벨 구분 — ✅ 유지 = 이 스킬 반영 후 남는 예산 · ⚠️ 고민/❌ OFF = 남은 예산 대비 부족분
+          const plus = r.cls === 'keep';
+          netEl.textContent = plus ? `이 스킬 반영 후 남는 예산 +${mbFmt2(Math.max(0, r.net))}/초` : `남은 예산 대비 −${mbFmt2(r.deficit)}/초`;
           netEl.className = `mb-rec-net ${plus ? 'is-plus' : 'is-minus'}`;
         }
         if (whyEl) whyEl.textContent = mbRecWhy(s, r);

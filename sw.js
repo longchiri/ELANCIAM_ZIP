@@ -1,5 +1,5 @@
-/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v27: 도구 → 계산기 하위 탭 개편 · 실측 사냥터 A vs B & 24시간 물약값 계산기 · 7직업 ✅ 유지/⚠️ 고민/❌ OFF 자동 추천 · 스킬 III 칩 잘림 수정) */
-const CACHE = 'el-v27';
+/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v28: UX·표기 9종 폴리시 — 자동 추천 가정 명시 · 순수지 라벨 기준 · 사냥터 이름 빈칸 중복 수정 · URL 해시 동기화 · 내부 키 숨김) */
+const CACHE = 'el-v28';
 const ASSETS = [
   './', './index.html', './css/style.css',
   './js/data.js', './js/mapdata.js', './js/sim.js', './js/sim-enh.js', './js/sim-res.js', './js/sim-calc.js', './js/collxlsx.js', './js/notices.js', './js/tips.js', './js/app.js',
