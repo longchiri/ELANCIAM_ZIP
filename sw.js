@@ -1,5 +1,5 @@
-/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v28: UX·표기 9종 폴리시 — 자동 추천 가정 명시 · 순수지 라벨 기준 · 사냥터 이름 빈칸 중복 수정 · URL 해시 동기화 · 내부 키 숨김) */
-const CACHE = 'el-v28';
+/* ELANCIA_M 서비스 워커 — 오프라인 우선 캐시 (el-v29: 꿀팁 4편 신규 + 2편 보강/정정 — 지식·생명의 결정 드랍처 · 도감 방어력·방어관통 초간단 수급처 · 무기 어빌 수련 업적 보상표 & 신체 단련 I~III · 전설 펫 비교표 · 별자리 신화와 창조 12~19단계 · 루카 시험 8단계 선행·m132~m144 보상) */
+const CACHE = 'el-v29';
 const ASSETS = [
   './', './index.html', './css/style.css',
   './js/data.js', './js/mapdata.js', './js/sim.js', './js/sim-enh.js', './js/sim-res.js', './js/sim-calc.js', './js/collxlsx.js', './js/notices.js', './js/tips.js', './js/app.js',
